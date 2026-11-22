@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.pnpm-store/
+.DS_Store
+.env
+.env.*
+*.log
+*.tgz
+*.zip
+.serena/
+.worktrees/
+coverage/
+playwright-report/
+test-results/

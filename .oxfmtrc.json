@@ -1,0 +1,6 @@
+{
+  "printWidth": 120,
+  "singleQuote": true,
+  "sortPackageJson": false,
+  "ignorePatterns": ["node_modules", "dist", ".pnpm-store", "coverage", "playwright-report", "test-results"]
+}
