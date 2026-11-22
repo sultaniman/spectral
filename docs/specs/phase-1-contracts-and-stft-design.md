@@ -126,6 +126,8 @@ Before allocating coefficient arrays, check the dimensions and compute `channelC
 - Generate windows, multiply samples, and compute the FFT in Float64 for both output modes. Float32 output rounds each component on storage. Reject coefficients that become nonfinite in computation or storage with `RangeError`. Empty input skips window and FFT setup.
 - The time axis starts at zero seconds and steps by `hopSize / sampleRate`. The frequency axis starts at zero hertz and steps by `sampleRate / fftSize`.
 
+The internal backend is an iterative radix-2 FFT implemented in TypeScript. It reuses Float64 transform buffers and twiddle tables and a Uint32 permutation table across frames and channels. These arrays use 28 bytes per FFT point. The analyzer also allocates one Float64 FFT input frame and one Float64 window. Axis steps and the final frame time must be representable as finite numbers, and both steps must be positive. Otherwise, `stft()` throws `RangeError`.
+
 For mono input `[1, 0, 0, 0, 0, 1, 0, 0]` at 8 Hz with a rectangular window and `fftSize = windowLength = hopSize = 4`, the result has shape `{ frameCount: 2, binCount: 3 }`. Time coordinates are `[0, 0.5]` seconds and frequency coordinates are `[0, 2, 4]` hertz.
 
 | STFT frame | Real by bin  | Imaginary by bin |
@@ -160,4 +162,4 @@ For each frame, let `S` be the sum of the absolute values of the Float64 windowe
 | Float32          | `1e-7`       | `1e-5`  |
 | Float64          | `1e-12`      | `1e-10` |
 
-Centered framing, full two-sided spectra, additional scaling conventions, and named reference compatibility profiles are later API decisions. The choice of FFT backend remains open.
+Centered framing, full two-sided spectra, additional scaling conventions, and named reference compatibility profiles are later API decisions.

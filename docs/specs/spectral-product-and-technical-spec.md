@@ -332,7 +332,7 @@ Adapters may manage framework lifecycle and event forwarding. They must not dupl
 
 These examples illustrate required information, not final API names.
 
-The [Phase 1 contracts and batch STFT draft](../superpowers/specs/2026-11-19-phase-1-contracts-and-stft-design.md) specifies the proposed TypeScript shapes and first numerical convention.
+The [Phase 1 contracts and batch STFT draft](phase-1-contracts-and-stft-design.md) specifies the proposed TypeScript shapes and first numerical convention.
 
 ### 4.1 In-memory audio
 

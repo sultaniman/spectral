@@ -1,8 +1,8 @@
 # Spectral core package plan
 
-**Status** Proposed.
+**Status** Implemented.
 
-[Product specification](../docs/specs/spectral-product-and-technical-spec.md) · [Phase 1 design](../docs/superpowers/specs/2026-11-19-phase-1-contracts-and-stft-design.md)
+[Product specification](../specs/spectral-product-and-technical-spec.md) · [Phase 1 design](../specs/phase-1-contracts-and-stft-design.md)
 
 ## Package boundary
 
@@ -30,7 +30,7 @@ The first package owns forward FFT and windowing because the batch transform use
 
 - Keep the batch API synchronous as drafted. A worker can wrap it when off-thread execution is introduced.
 - Give the package a public `src/index.ts`, strict TypeScript configuration, browser-compatible ESM output, and declaration output. Use the existing pnpm scripts and tooling.
-- Choose a Float64 browser-compatible FFT backend before broadening the initial slice. Record its implementation identity, license, supported sizes, and workspace requirements. Keep backend selection internal.
+- Use an internal TypeScript radix-2 FFT with Float64 computation and reusable workspace. The Phase 1 specification records its size and workspace limits.
 - Use the Phase 1 draft as the numerical contract, including output precision, one-sided raw coefficients, frame coordinates, and the proposed output budget.
 - Keep the initial public API small enough to demonstrate with one PCM input and an inspectable result.
 
@@ -41,4 +41,4 @@ The first package owns forward FFT and windowing because the batch transform use
 3. Complete the Phase 1 windows, precision modes, channel handling, and boundary cases.
 4. Check numerical results against versioned Python fixtures and record measured error.
 
-See the [implementation checklist](todo.md) for dependencies and acceptance criteria.
+See the [implementation checklist](core-implementation-checklist.md) for dependencies and acceptance criteria.
