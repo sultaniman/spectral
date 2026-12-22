@@ -1,7 +1,17 @@
 export { matchesPrecision, validatePcm } from './pcm.js';
 export type { AudioChunk, AudioSource, PcmSamples, PcmSignal, Precision } from './pcm.js';
-export { stft } from './stft/stft.js';
-export type { StftChannelData, StftExecutionOptions, StftOptions, StftResult, UniformAxis } from './stft/types.js';
+export { stft, stftBlock } from './stft/stft.js';
+export { stftChunks, readStftBlocks } from './stft/chunks.js';
+export type { ChunkedStftOptions } from './stft/chunks.js';
+export type {
+  StftBlock,
+  StftChunk,
+  StftChannelData,
+  StftExecutionOptions,
+  StftOptions,
+  StftResult,
+  UniformAxis,
+} from './stft/types.js';
 export { magnitudeSpectrogram, powerSpectrogram } from './stft/spectrogram.js';
 export type { SpectrogramResult } from './stft/spectrogram.js';
 export { decibelSpectrogram } from './stft/decibels.js';

@@ -11,3 +11,10 @@ export type {
   SelectionUpdate,
   SpectralController,
 } from './types.js';
+
+export type {
+  TileLoadRequest,
+  TiledAnalysisOptions,
+  TiledAnalysisProvider,
+  TiledAnalysisSnapshot,
+} from './tiled-analysis.js';

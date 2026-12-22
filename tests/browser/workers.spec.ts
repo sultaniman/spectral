@@ -1,9 +1,9 @@
 import { fileURLToPath } from 'node:url';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 const origin = 'http://spectral.test';
 
-test('a module worker analyzes PCM and integrates with the controller', async ({ page }) => {
+async function serveWorkerModules(page: Page): Promise<void> {
   await page.route(`${origin}/`, (route) =>
     route.fulfill({
       contentType: 'text/html',
@@ -11,7 +11,7 @@ test('a module worker analyzes PCM and integrates with the controller', async ({
     }),
   );
 
-  for (const name of ['core', 'annotations', 'visualization', 'controller', 'workers']) {
+  for (const name of ['core', 'annotations', 'visualization', 'controller', 'workers', 'render-canvas']) {
     const path = fileURLToPath(new URL(`../../packages/${name}/dist/index.js`, import.meta.url));
     await page.route(`${origin}/${name}.js`, (route) => route.fulfill({ contentType: 'text/javascript', path }));
   }
@@ -21,6 +21,10 @@ test('a module worker analyzes PCM and integrates with the controller', async ({
     route.fulfill({ contentType: 'text/javascript', path: workerPath }),
   );
   await page.goto(`${origin}/`);
+}
+
+test('a module worker analyzes PCM and integrates with the controller', async ({ page }) => {
+  await serveWorkerModules(page);
 
   const outcome = await page.evaluate(async () => {
     const urls = { core: '/core.js', controller: '/controller.js', workers: '/workers.js' };
@@ -165,4 +169,277 @@ test('a module worker analyzes PCM and integrates with the controller', async ({
   expect(outcome.stale).toBe(true);
   expect(outcome.installed).toBe(true);
   expect(outcome.value).toBe(outcome.expected.channels[1][0]);
+});
+
+test('workers yield bounded Mel tiles with global coordinates for a sequential source', async ({ page }) => {
+  await serveWorkerModules(page);
+
+  const outcome = await page.evaluate(async () => {
+    const coreUrl = '/core.js';
+    const workerUrl = '/workers.js';
+    const visualizationUrl = '/visualization.js';
+    const { stft, powerSpectrogram, melSpectrogram, decibelSpectrogram } = (await import(
+      coreUrl
+    )) as typeof import('../../packages/core/src/index.js');
+    const { analyzeAudioSource } = (await import(workerUrl)) as typeof import('../../packages/workers/src/index.js');
+    const { createSpectrogramModel } = (await import(
+      visualizationUrl
+    )) as typeof import('../../packages/visualization/src/index.js');
+
+    const samples = Float32Array.from({ length: 37 }, (_, i) => Math.sin(i / 3));
+    const pcm = {
+      sampleRate: 8000,
+      frameCount: samples.length,
+      sampleUnit: null,
+      precision: 'float32' as const,
+      channels: [samples],
+    };
+    const reads: { start: number; count: number }[] = [];
+    let position = 0;
+    const source: import('../../packages/core/src/index.js').AudioSource = {
+      sampleRate: pcm.sampleRate,
+      sampleUnit: null,
+      channelCount: 1,
+      frameCount: null,
+      precision: 'float32',
+      seekable: false,
+      async read(start, count, signal) {
+        signal?.throwIfAborted();
+        if (start !== position) throw new Error('Nonsequential source read');
+
+        reads.push({ start, count });
+        const values = samples.slice(start, start + count);
+        position += values.length;
+        return { startFrame: start, frameCount: values.length, channels: [values] };
+      },
+    };
+    const plan = {
+      output: 'mel' as const,
+      stft: { fftSize: 16, windowLength: 8, hopSize: 3, window: 'hann-periodic', precision: 'float32' } as const,
+      mel: { bandCount: 4, minFrequency: 0, maxFrequency: 4000, scale: 'htk', normalization: 'none' } as const,
+      decibels: { reference: 1, floorDb: -80 },
+    };
+    const expected = decibelSpectrogram(
+      melSpectrogram(powerSpectrogram(stft(pcm, plan.stft)), plan.mel),
+      plan.decibels,
+    );
+    const starts: number[] = [];
+    const values: number[] = [];
+    let globalCoordinates = true;
+    let backpressure = true;
+    const limits = { framesPerChunk: 2, maxReadFrames: 4, maxInputBytes: 64 };
+
+    for await (const chunk of analyzeAudioSource(source, plan, limits)) {
+      const { result, startFrame } = chunk;
+      starts.push(startFrame);
+      values.push(...result.channels[0]);
+      const model = createSpectrogramModel(result);
+      globalCoordinates &&= model.time.extent?.min === startFrame * (plan.stft.hopSize / pcm.sampleRate);
+      globalCoordinates &&= model.valueAt(0, 0, 0) === expected.channels[0][startFrame * result.shape.binCount];
+
+      const count = reads.length;
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      backpressure &&= reads.length === count;
+    }
+
+    // Cancel a second iterator after receiving a partial result. The next pull must reject without another read.
+    position = 0;
+    const abort = new AbortController();
+    const iterator = analyzeAudioSource(source, plan, { ...limits, signal: abort.signal });
+    await iterator.next();
+    const readsBeforeAbort = reads.length;
+    abort.abort();
+    let cancelled = false;
+    try {
+      await iterator.next();
+    } catch (error) {
+      cancelled = error instanceof DOMException && error.name === 'AbortError';
+    }
+
+    return {
+      starts,
+      values,
+      expected: Array.from(expected.channels[0]),
+      boundedReads: reads.every(({ count }) => count > 0 && count <= limits.maxReadFrames),
+      globalCoordinates,
+      backpressure,
+      cancelled: cancelled && reads.length === readsBeforeAbort,
+      originalAttached: samples.length === 37,
+    };
+  });
+
+  expect(outcome.starts).toEqual([0, 2, 4, 6, 8, 10, 12]);
+  expect(outcome.values).toEqual(outcome.expected);
+  expect(outcome.boundedReads).toBe(true);
+  expect(outcome.globalCoordinates).toBe(true);
+  expect(outcome.backpressure).toBe(true);
+  expect(outcome.cancelled).toBe(true);
+  expect(outcome.originalAttached).toBe(true);
+});
+
+test('a shared controller loads viewport tiles, reuses overlap and renders cached values', async ({ page }) => {
+  await serveWorkerModules(page);
+
+  const outcome = await page.evaluate(async () => {
+    const urls = {
+      core: '/core.js',
+      workers: '/workers.js',
+      controller: '/controller.js',
+      visualization: '/visualization.js',
+      renderer: '/render-canvas.js',
+    };
+    const { stft, powerSpectrogram, melSpectrogram, decibelSpectrogram } = (await import(
+      urls.core
+    )) as typeof import('../../packages/core/src/index.js');
+    const { createWorkerTiledAnalysisProvider } = (await import(
+      urls.workers
+    )) as typeof import('../../packages/workers/src/index.js');
+    const { createController } = (await import(
+      urls.controller
+    )) as typeof import('../../packages/controller/src/index.js');
+    const { createSpectrogramModel } = (await import(
+      urls.visualization
+    )) as typeof import('../../packages/visualization/src/index.js');
+    const { drawSpectrogram } = (await import(
+      urls.renderer
+    )) as typeof import('../../packages/render-canvas/src/index.js');
+
+    const samples = Float32Array.from({ length: 64 }, (_, i) => Math.sin(i * 0.3));
+    const pcm = {
+      sampleRate: 8000,
+      sampleUnit: null,
+      frameCount: samples.length,
+      precision: 'float32' as const,
+      channels: [samples],
+    };
+    const reads: { start: number; count: number }[] = [];
+    const source: import('../../packages/core/src/index.js').AudioSource = {
+      sampleRate: pcm.sampleRate,
+      sampleUnit: pcm.sampleUnit,
+      frameCount: pcm.frameCount,
+      precision: 'float32',
+      channelCount: 1,
+      seekable: true,
+      async read(start, count, signal) {
+        signal?.throwIfAborted();
+        reads.push({ start, count });
+        const channel = samples.slice(start, start + count);
+        return { startFrame: start, frameCount: channel.length, channels: [channel] };
+      },
+    };
+    const plan = {
+      output: 'power' as const,
+      stft: { fftSize: 8, windowLength: 8, hopSize: 2, window: 'hann-periodic', precision: 'float32' } as const,
+    };
+    const controller = createController();
+    const ready = async () => {
+      const current = controller.getSnapshot();
+      if (current.analysis.status === 'ready') return current;
+      if (current.analysis.status === 'error') throw current.analysis.error;
+      await new Promise<void>((resolve, reject) => {
+        const unsubscribe = controller.subscribe(() => {
+          const { analysis } = controller.getSnapshot();
+          if (analysis.status === 'ready') {
+            unsubscribe();
+            resolve();
+          } else if (analysis.status === 'error') {
+            unsubscribe();
+            reject(analysis.error);
+          }
+        });
+      });
+      return controller.getSnapshot();
+    };
+    controller.setSource(source);
+    controller.startTiledAnalysis({
+      provider: createWorkerTiledAnalysisProvider(plan, { maxReadFrames: 8 }),
+      framesPerTile: 4,
+      maxTiles: 2,
+      maxBytes: 160,
+    });
+    const initial = await ready();
+    const limited =
+      initial.tiled?.limited === true && initial.tiled.cachedTiles === 2 && initial.tiled.cachedBytes <= 160;
+    const missing = initial.tiled?.model.valueAt(0, 0, 0) === undefined;
+    if (!initial.viewport) throw new Error('Missing global viewport');
+    const step = plan.stft.hopSize / pcm.sampleRate;
+    const frequencyHz = initial.viewport.frequencyHz;
+    controller.setViewport({ timeSeconds: { min: 0, max: 8 * step }, frequencyHz });
+    const visible = await ready();
+    if (!visible.tiled || !visible.viewport || !visible.viewportModel || !visible.display.intensity)
+      throw new Error('Missing visible tile state');
+
+    const dense = createSpectrogramModel(powerSpectrogram(stft(pcm, plan.stft)));
+    const draw = (model: import('../../packages/visualization/src/index.js').SpectrogramReadModel) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 8;
+      canvas.height = 5;
+      const context = canvas.getContext('2d')!;
+      drawSpectrogram(context, {
+        model,
+        viewport: visible.viewport,
+        viewportModel: visible.viewportModel,
+        channelIndex: 0,
+        intensity: visible.display.intensity!,
+        colorMap: visible.display.colorMap,
+      });
+      return Array.from(context.getImageData(0, 0, canvas.width, canvas.height).data);
+    };
+    const tiledPixels = draw(visible.tiled.model);
+    const densePixels = draw(dense);
+    const readout = visible.tiled.model.query(0, 5 * step, 0);
+    const parity = readout?.frameIndex === 5 && readout.value === dense.valueAt(0, 5, 0);
+    const beforePan = reads.length;
+    controller.setViewport({ timeSeconds: { min: 4 * step, max: 12 * step }, frequencyHz });
+    const panned = await ready();
+    const newReads = reads.slice(beforePan);
+    const beforeDisplay = reads.length;
+    controller.setColorMap('magma');
+    controller.setViewport({
+      timeSeconds: { min: 4 * step, max: 12 * step },
+      frequencyHz: { min: frequencyHz.min, max: frequencyHz.max / 2 },
+    });
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    const displayReused = reads.length === beforeDisplay;
+    const cacheBounded = panned.tiled?.cachedBytes === 160 && panned.tiled.cachedTiles === 2;
+
+    const mel = { bandCount: 4, minFrequency: 0, maxFrequency: 4000, scale: 'htk', normalization: 'none' } as const;
+    const decibels = { reference: 1, floorDb: -80 };
+    controller.startTiledAnalysis({
+      provider: createWorkerTiledAnalysisProvider({ ...plan, output: 'mel', mel, decibels }, { maxReadFrames: 8 }),
+      framesPerTile: 4,
+      maxTiles: 2,
+      maxBytes: 288,
+    });
+    const melSnapshot = await ready();
+    const melDense = decibelSpectrogram(melSpectrogram(powerSpectrogram(stft(pcm, plan.stft)), mel), decibels);
+    const melParity = melSnapshot.tiled?.model.valueAt(0, 5, 0) === melDense.channels[0][5 * melDense.shape.binCount];
+    const melBudget = melSnapshot.tiled?.cachedBytes === 288 && melSnapshot.tiled.cachedTiles === 2;
+    controller.dispose();
+
+    return {
+      limited,
+      missing,
+      parity,
+      tiledPixels,
+      densePixels,
+      displayReused,
+      cacheBounded,
+      melParity,
+      melBudget,
+      overlapReused: newReads.length > 0 && newReads.every(({ start }) => start >= 8 * plan.stft.hopSize),
+      boundedReads: reads.every(({ count }) => count <= 8),
+    };
+  });
+
+  expect(outcome.limited).toBe(true);
+  expect(outcome.missing).toBe(true);
+  expect(outcome.parity).toBe(true);
+  expect(outcome.tiledPixels).toEqual(outcome.densePixels);
+  expect(outcome.overlapReused).toBe(true);
+  expect(outcome.displayReused).toBe(true);
+  expect(outcome.cacheBounded).toBe(true);
+  expect(outcome.melParity).toBe(true);
+  expect(outcome.melBudget).toBe(true);
+  expect(outcome.boundedReads).toBe(true);
 });

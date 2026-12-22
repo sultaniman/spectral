@@ -1,0 +1,209 @@
+import { describe, expect, it, vi } from 'vitest';
+import { powerSpectrogram, stft, type AudioSource } from '@spectral/core';
+import { createTiledAnalysisSession, type TileLoadRequest } from '../src/tiled-analysis.js';
+
+function setup(frameCount = 40) {
+  const source: AudioSource = {
+    precision: 'float32',
+    sampleRate: 8,
+    sampleUnit: null,
+    channelCount: 1,
+    frameCount,
+    seekable: true,
+    read: vi.fn(),
+  };
+  const make = (start: number, count: number) => {
+    const pcm = {
+      precision: 'float32' as const,
+      sampleRate: 8,
+      sampleUnit: null,
+      frameCount: count * 2,
+      channels: [new Float32Array(count * 2)],
+    };
+    const result = powerSpectrogram(
+      stft(pcm, { fftSize: 4, windowLength: 4, hopSize: 2, window: 'rectangular', precision: 'float32' }),
+    );
+    return { ...result, axes: { ...result.axes, time: { ...result.axes.time, start: start * result.axes.time.step } } };
+  };
+  const provider = {
+    describe: () => make(0, 0),
+    loadTile: vi.fn((request: TileLoadRequest) => make(request.startFrame, request.endFrame - request.startFrame)),
+  };
+  return { source, make, provider };
+}
+const flush = async () => {
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+};
+
+describe('tiled analysis session', () => {
+  it('starts empty and handles empty requests without loading', async () => {
+    const { source, provider } = setup();
+    const change = vi.fn();
+    const session = createTiledAnalysisSession(source, { provider, framesPerTile: 4 }, change);
+    expect(change).not.toHaveBeenCalled();
+    session.request({ start: 3, endExclusive: 3 });
+    await flush();
+    expect(provider.loadTile).not.toHaveBeenCalled();
+    expect(change.mock.lastCall?.[1]).toEqual({ status: 'ready' });
+  });
+
+  it('loads the short final tile when a full tile exceeds the budget', async () => {
+    const { source, provider } = setup(18);
+    const session = createTiledAnalysisSession(source, { provider, framesPerTile: 4, maxBytes: 12 }, vi.fn());
+    session.request({ start: 0, endExclusive: 9 });
+    await flush();
+    expect(provider.loadTile).toHaveBeenCalledOnce();
+    expect(provider.loadTile.mock.calls[0][0]).toMatchObject({ startFrame: 8, endFrame: 9 });
+    expect(session.getSnapshot()).toMatchObject({ cachedTiles: 1, cachedBytes: 12, limited: true });
+  });
+
+  it('evicts least recently used off-target tiles and avoids repeat reads', async () => {
+    const { source, provider } = setup();
+    const session = createTiledAnalysisSession(source, { provider, framesPerTile: 4, maxTiles: 2 }, vi.fn());
+    for (const start of [0, 4, 0, 8]) {
+      session.request({ start, endExclusive: start + 4 });
+      await flush();
+    }
+    expect(provider.loadTile.mock.calls.map(([r]) => r.startFrame)).toEqual([0, 4, 8]);
+    expect(session.getSnapshot().model.tiles.map((tile) => tile.startFrame)).toEqual([0, 8]);
+  });
+
+  it('retries failures only after a new request', async () => {
+    const { source, provider } = setup();
+    provider.loadTile.mockImplementationOnce(() => {
+      throw new Error('failed');
+    });
+    const change = vi.fn();
+    const session = createTiledAnalysisSession(source, { provider, framesPerTile: 4 }, change);
+    session.request({ start: 0, endExclusive: 4 });
+    await flush();
+    expect(change.mock.lastCall?.[1].status).toBe('error');
+    expect(provider.loadTile).toHaveBeenCalledOnce();
+    session.request({ start: 0, endExclusive: 4 });
+    await flush();
+    expect(change.mock.lastCall?.[1].status).toBe('ready');
+    expect(provider.loadTile).toHaveBeenCalledTimes(2);
+  });
+
+  it('ignores stale responses and permits reentrant cancellation', async () => {
+    const { source, make } = setup();
+    let resolve!: (value: ReturnType<typeof make>) => void;
+    const provider = {
+      describe: () => make(0, 0),
+      loadTile: vi.fn(
+        () =>
+          new Promise<ReturnType<typeof make>>((r) => {
+            resolve = r;
+          }),
+      ),
+    };
+    const change = vi.fn();
+    const session = createTiledAnalysisSession(source, { provider, framesPerTile: 4 }, change);
+    session.request({ start: 0, endExclusive: 4 });
+    await flush();
+    const signal = provider.loadTile.mock.calls[0][0].signal;
+    session.cancel();
+    expect(signal.aborted).toBe(true);
+    resolve(make(0, 4));
+    await flush();
+    expect(session.getSnapshot().cachedTiles).toBe(0);
+    expect(change.mock.lastCall?.[1].status).toBe('cancelled');
+  });
+  it('cancels from a running callback before provider invocation', async () => {
+    const { source, provider } = setup();
+    let session: ReturnType<typeof createTiledAnalysisSession>;
+    session = createTiledAnalysisSession(source, { provider, framesPerTile: 4 }, (_snapshot, state) => {
+      if (state.status === 'running') session.cancel();
+    });
+    session.request({ start: 0, endExclusive: 4 });
+    await flush();
+    expect(provider.loadTile).not.toHaveBeenCalled();
+  });
+
+  it('rejects invalid results and retries on request', async () => {
+    const { source, provider, make } = setup();
+    provider.loadTile.mockImplementationOnce(() => make(0, 3));
+    const change = vi.fn();
+    const session = createTiledAnalysisSession(source, { provider, framesPerTile: 4 }, change);
+    session.request({ start: 0, endExclusive: 4 });
+    await flush();
+    expect(change.mock.lastCall?.[1].status).toBe('error');
+    expect(session.getSnapshot().cachedTiles).toBe(0);
+    session.request({ start: 0, endExclusive: 4 });
+    await flush();
+    expect(change.mock.lastCall?.[1].status).toBe('ready');
+  });
+
+  it('reports an error when no tile fits the budget', async () => {
+    const { source, provider } = setup();
+    const change = vi.fn();
+    const session = createTiledAnalysisSession(source, { provider, framesPerTile: 4, maxBytes: 1 }, change);
+    session.request({ start: 0, endExclusive: 20 });
+    await flush();
+    expect(change.mock.lastCall?.[1].status).toBe('error');
+    expect(provider.loadTile).not.toHaveBeenCalled();
+  });
+
+  it('caps a huge viewport before enumerating or loading any tiles', async () => {
+    const { source, provider } = setup(1_000_000_000_000);
+    const session = createTiledAnalysisSession(
+      source,
+      { provider, framesPerTile: 4, maxTiles: 2, maxBytes: 96 },
+      vi.fn(),
+    );
+    session.request({ start: 0, endExclusive: 500_000_000_000 });
+    await flush();
+    const snapshot = session.getSnapshot();
+    expect(snapshot.limited).toBe(true);
+    expect(snapshot.cachedTiles).toBe(2);
+    expect(snapshot.cachedBytes).toBe(96);
+    expect(snapshot.requestedFrames.endExclusive - snapshot.requestedFrames.start).toBe(8);
+    expect(provider.loadTile).toHaveBeenCalledTimes(2);
+  });
+
+  it('retains a pending overlap and aborts obsolete work without overwriting reentrant requests', async () => {
+    const { source, make } = setup();
+    const pending: Array<{ request: TileLoadRequest; resolve: (value: ReturnType<typeof make>) => void }> = [];
+    const provider = {
+      describe: () => make(0, 0),
+      loadTile: vi.fn(
+        (request: TileLoadRequest) =>
+          new Promise<ReturnType<typeof make>>((resolve) => pending.push({ request, resolve })),
+      ),
+    };
+    const change = vi.fn();
+    const session = createTiledAnalysisSession(source, { provider, framesPerTile: 4, maxTiles: 2 }, change);
+    session.request({ start: 0, endExclusive: 4 });
+    await flush();
+    session.request({ start: 1, endExclusive: 5 });
+    expect(pending[0].request.signal.aborted).toBe(false);
+    // The obsolete request's abort listener chooses a newer target before the replacement can start.
+    pending[0].request.signal.addEventListener('abort', () => session.request({ start: 12, endExclusive: 16 }));
+    session.request({ start: 8, endExclusive: 12 });
+    await flush();
+    expect(pending[0].request.signal.aborted).toBe(true);
+    expect(pending.map(({ request }) => request.startFrame)).toEqual([0, 12]);
+    pending[0].resolve(make(0, 4));
+    pending[1].resolve(make(12, 4));
+    await flush();
+    expect(session.getSnapshot().requestedFrames).toEqual({ start: 12, endExclusive: 16 });
+    expect(session.getSnapshot().model.tiles.map((tile) => tile.startFrame)).toEqual([12]);
+    expect(change.mock.lastCall?.[1].status).toBe('ready');
+  });
+
+  it('charges actual backing buffer sizes and rejects an oversized result view', async () => {
+    const { source, provider, make } = setup();
+    provider.loadTile.mockImplementationOnce(() => {
+      const result = make(0, 4);
+      const backing = new Float32Array(100);
+      return { ...result, channels: [backing.subarray(0, result.channels[0].length)] };
+    });
+    const change = vi.fn();
+    const session = createTiledAnalysisSession(source, { provider, framesPerTile: 4, maxBytes: 48 }, change);
+    session.request({ start: 0, endExclusive: 4 });
+    await flush();
+    expect(change.mock.lastCall?.[1].status).toBe('error');
+    expect(session.getSnapshot().cachedBytes).toBe(0);
+    expect(session.getSnapshot().cachedTiles).toBe(0);
+  });
+});

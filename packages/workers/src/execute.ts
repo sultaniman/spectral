@@ -1,5 +1,6 @@
 import {
   stft,
+  stftBlock,
   magnitudeSpectrogram,
   powerSpectrogram,
   melSpectrogram,
@@ -39,7 +40,12 @@ function stageCount(plan: WorkerAnalysisPlan): number {
   }
 }
 
-function runPipeline(pcm: PcmSignal, plan: WorkerAnalysisPlan, completed: <T>(result: T) => T): WorkerAnalysisResult {
+function runPipeline(
+  pcm: PcmSignal,
+  plan: WorkerAnalysisPlan,
+  completed: <T>(result: T) => T,
+  block?: { startFrame: number; frameCount: number },
+): WorkerAnalysisResult {
   if (plan.output === 'rms') {
     return completed(rmsEnergy(pcm, plan.rms, plan.execution));
   }
@@ -48,7 +54,9 @@ function runPipeline(pcm: PcmSignal, plan: WorkerAnalysisPlan, completed: <T>(re
     return completed(waveformEnvelope(pcm, plan.waveform, plan.execution));
   }
 
-  const complex = completed(stft(pcm, plan.stft, plan.execution));
+  const complex = completed(
+    block ? stftBlock({ ...block, pcm }, plan.stft, plan.execution) : stft(pcm, plan.stft, plan.execution),
+  );
   if (plan.output === 'stft') {
     return complex;
   }
@@ -95,6 +103,7 @@ export function executeAnalysis<P extends WorkerAnalysisPlan>(
   pcm: PcmSignal,
   plan: P,
   reportProgress?: (fraction: number) => void,
+  block?: { startFrame: number; frameCount: number },
 ): WorkerResultFor<P> {
   const total = stageCount(plan);
   let done = 0;
@@ -104,5 +113,5 @@ export function executeAnalysis<P extends WorkerAnalysisPlan>(
   };
 
   reportProgress?.(0);
-  return runPipeline(pcm, plan, completed) as WorkerResultFor<P>;
+  return runPipeline(pcm, plan, completed, block) as WorkerResultFor<P>;
 }

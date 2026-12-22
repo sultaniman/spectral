@@ -1,6 +1,8 @@
+import { ANALYSIS_WORKER_PROTOCOL_VERSION } from '../src/protocol.js';
+import { executeAnalysis } from '../src/execute.js';
 import { describe, expect, it, vi } from 'vitest';
 import { powerSpectrogram, stft, type PcmSignal } from '@spectral/core';
-import { createWorkerAnalysisExecutor, createWorkerAnalyzer } from '../src/client.js';
+import { createWorkerAnalysisExecutor, createWorkerAnalyzer, analyzeAudioSource } from '../src/client.js';
 
 class FakeWorker extends EventTarget {
   postMessage = vi.fn();
@@ -21,7 +23,7 @@ const plan = {
   stft: { fftSize: 4, windowLength: 4, hopSize: 2, window: 'rectangular', precision: 'float32' },
 } as const;
 const power = powerSpectrogram(stft(pcm, plan.stft));
-const response = (id: number, extra: object) => ({ version: 1, id, ...extra });
+const response = (id: number, extra: object) => ({ version: ANALYSIS_WORKER_PROTOCOL_VERSION, id, ...extra });
 
 describe('worker analyzer', () => {
   it('copies input, reports progress, and cleans up on success', async () => {
@@ -177,5 +179,98 @@ describe('worker analyzer', () => {
     const invalid = analyzer.analyze(pcm, plan);
     worker.send(response(2, { type: 'result', result: { ...power, channels: [new Float32Array(0)] } }));
     await expect(invalid).rejects.toThrow('protocol');
+  });
+});
+
+describe('incremental worker analysis', () => {
+  const samples = new Float32Array([1, 2, 3, 4, 5, 6, 7, 8]);
+  function source() {
+    return {
+      sampleRate: 8000,
+      frameCount: samples.length,
+      channelCount: 1,
+      precision: 'float32' as const,
+      sampleUnit: null,
+      seekable: true,
+      read: vi.fn(async (startFrame: number, frameCount: number) => ({
+        startFrame,
+        frameCount,
+        channels: [samples.slice(startFrame, startFrame + frameCount)],
+      })),
+    };
+  }
+  function factory(workers: FakeWorker[], mutate?: (result: typeof power) => unknown) {
+    return () => {
+      const worker = new FakeWorker();
+      workers.push(worker);
+      worker.postMessage.mockImplementation((request) => {
+        queueMicrotask(() => {
+          try {
+            const result = executeAnalysis(request.pcm, request.plan, undefined, request.block) as typeof power;
+            worker.send(response(request.id, { type: 'result', result: mutate ? mutate(result) : result }));
+          } catch (error) {
+            worker.send(
+              response(request.id, {
+                type: 'error',
+                error: { name: (error as Error).name, message: (error as Error).message },
+              }),
+            );
+          }
+        });
+      });
+      return worker as unknown as Worker;
+    };
+  }
+
+  it('reads bounded blocks on demand and retains caller buffers', async () => {
+    const input = source();
+    const workers: FakeWorker[] = [];
+    const iterator = analyzeAudioSource(input, plan, {
+      framesPerChunk: 1,
+      maxReadFrames: 2,
+      createWorker: factory(workers),
+    });
+    const first = await iterator.next();
+    expect(first.value?.result.shape.frameCount).toBe(1);
+    expect(input.read).toHaveBeenCalledTimes(2);
+    expect(workers).toHaveLength(1);
+    const second = await iterator.next();
+    expect(second.value?.startFrame).toBe(1);
+    expect(second.value?.result.axes.time.start).toBe(2 / 8000);
+    await iterator.return(undefined);
+    expect(workers.every((worker) => worker.terminate.mock.calls.length === 1)).toBe(true);
+    expect(samples).toEqual(new Float32Array([1, 2, 3, 4, 5, 6, 7, 8]));
+  });
+
+  it.each(['shape', 'time'])('rejects malformed block %s and permits a fresh attempt', async (field) => {
+    const workers: FakeWorker[] = [];
+    const invalid = factory(workers, (result) =>
+      field === 'shape'
+        ? { ...result, shape: { ...result.shape, frameCount: 2 } }
+        : { ...result, axes: { ...result.axes, time: { ...result.axes.time, start: 5 } } },
+    );
+    await expect(
+      analyzeAudioSource(source(), plan, { framesPerChunk: 1, createWorker: invalid }).next(),
+    ).rejects.toThrow('protocol');
+    await expect(
+      analyzeAudioSource(source(), plan, { framesPerChunk: 1, createWorker: factory(workers) }).next(),
+    ).resolves.toMatchObject({ done: false });
+    expect(workers.every((worker) => worker.terminate.mock.calls.length === 1)).toBe(true);
+  });
+
+  it('aborts an active worker and enforces the plan execution budget', async () => {
+    const worker = new FakeWorker();
+    const controller = new AbortController();
+    const pending = analyzeAudioSource(source(), plan, {
+      signal: controller.signal,
+      createWorker: () => worker as unknown as Worker,
+    }).next();
+    await vi.waitFor(() => expect(worker.postMessage).toHaveBeenCalledOnce());
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    expect(worker.terminate).toHaveBeenCalledOnce();
+    await expect(
+      analyzeAudioSource(source(), { ...plan, execution: { maxOutputBytes: 1 } }, { createWorker: factory([]) }).next(),
+    ).rejects.toThrow();
   });
 });

@@ -13,6 +13,7 @@ import type {
   SpectrogramData,
   SpectrogramModel,
   Viewport,
+  ViewportAxes,
   ViewportModel,
   ViewportOptions,
 } from '@spectral/visualization';
@@ -58,7 +59,7 @@ export function snapshotViewport(model: ViewportModel, viewport: Viewport): View
 }
 
 export function prepareViewport(
-  spectrogram: SpectrogramModel | undefined,
+  spectrogram: ViewportAxes | undefined,
   options: ViewportOptions,
   previous: Viewport | undefined,
 ): { viewportModel: ViewportModel | undefined; viewport: Viewport | undefined } {
@@ -112,7 +113,7 @@ export function waveTimeRange(
 
 export function prepareIntensity(
   options: IntensityMappingOptions | undefined,
-  result: SpectrogramData | undefined,
+  result: Pick<SpectrogramData, 'quantity'> | undefined,
 ): IntensityMapper | undefined {
   if (
     options?.mode === 'decibels' &&
@@ -188,9 +189,10 @@ export function prepareResultState(
   }
 
   let intensity = previous.display.intensity;
+  const previousQuantity = previous.tiled?.model.metadata.quantity ?? previous.result?.quantity;
   if (
     !intensity ||
-    (previous.result && previous.result.quantity !== result.quantity) ||
+    (previousQuantity !== undefined && previousQuantity !== result.quantity) ||
     (intensity.options.mode === 'decibels' && intensity.options.sourceQuantity !== result.quantity)
   )
     intensity = prepareIntensity(undefined, result);

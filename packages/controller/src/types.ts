@@ -1,3 +1,4 @@
+import type { TiledAnalysisOptions, TiledAnalysisSnapshot } from './tiled-analysis.js';
 import type { Annotation } from '@spectral/annotations';
 import type { AudioSource, PcmSignal } from '@spectral/core';
 import type {
@@ -61,6 +62,7 @@ export interface ControllerSnapshot {
   readonly analysis: AnalysisState;
   readonly result: SpectrogramData | undefined;
   readonly spectrogram: SpectrogramModel | undefined;
+  readonly tiled: TiledAnalysisSnapshot | undefined;
   readonly viewportModel: ViewportModel | undefined;
   readonly viewport: Viewport | undefined;
   readonly timeRange: NumericRange | undefined;
@@ -84,6 +86,8 @@ export interface SpectralController {
   setSource(source: ControllerSource | undefined, sourceId?: string): void;
   setResult(result: SpectrogramData | undefined, sourceId?: string): void;
   analyze(executor: AnalysisExecutor): Promise<SpectrogramData | undefined>;
+  startTiledAnalysis(options: TiledAnalysisOptions): void;
+  refreshTiledAnalysis(): void;
   cancel(): void;
   setViewportOptions(options: ViewportOptions): void;
   setViewport(viewport: Viewport): void;

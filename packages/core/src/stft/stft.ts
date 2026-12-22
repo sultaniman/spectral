@@ -7,6 +7,7 @@ import { validatePcm, type PcmSamples, type PcmSignal } from '../pcm.js';
 import type {
   Float32StftResult,
   Float64StftResult,
+  StftBlock,
   StftChannelData,
   StftExecutionOptions,
   StftOptions,
@@ -14,7 +15,7 @@ import type {
   StftResultMetadata,
 } from './types.js';
 
-function validateOptions(options: StftOptions): void {
+export function validateStftOptions(options: StftOptions): void {
   const { fftSize, windowLength, hopSize, window, precision } = options;
 
   if (!isSupportedFftSize(fftSize)) {
@@ -112,14 +113,41 @@ export function stft(
 ): Float64StftResult;
 export function stft(input: PcmSignal, options: StftOptions, execution?: StftExecutionOptions): StftResult;
 export function stft(input: PcmSignal, options: StftOptions, execution?: StftExecutionOptions): StftResult {
-  validateOptions(options);
-  validatePcm(input);
+  return stftBlock(
+    { startFrame: 0, frameCount: Math.ceil(input.frameCount / options.hopSize), pcm: input },
+    options,
+    execution,
+  );
+}
 
+/** Analyze explicitly selected frames from a PCM block, including its available right halo. */
+export function stftBlock(block: StftBlock, options: StftOptions, execution?: StftExecutionOptions): StftResult {
+  validateStftOptions(options);
+  validatePcm(block.pcm);
+
+  const { startFrame, frameCount, pcm: input } = block;
   const { fftSize, windowLength, hopSize, window, precision } = options;
   const { sampleRate, sampleUnit, channelLabels } = input;
 
-  // Include every frame whose start falls inside the input, even if its window extends past EOF.
-  const { frameCount, timeStep, lastFrameTime } = frameGeometry(input.frameCount, hopSize, sampleRate);
+  if (
+    !Number.isSafeInteger(startFrame) ||
+    startFrame < 0 ||
+    !Number.isSafeInteger(startFrame * hopSize) ||
+    !Number.isSafeInteger(frameCount) ||
+    frameCount < 0 ||
+    frameCount > Math.ceil(input.frameCount / hopSize)
+  ) {
+    throw new RangeError('STFT block frame coordinates must be nonnegative safe integers within the PCM block');
+  }
+
+  const lastFrame = startFrame + Math.max(0, frameCount - 1);
+  if (!Number.isSafeInteger(lastFrame) || !Number.isSafeInteger(lastFrame * hopSize)) {
+    throw new RangeError('STFT block last sample offset must be a safe integer');
+  }
+
+  const { timeStep } = frameGeometry(input.frameCount, hopSize, sampleRate);
+  const startTime = startFrame * timeStep;
+  const lastFrameTime = lastFrame * timeStep;
 
   // Real-input FFTs have conjugate symmetry, leaving N/2 + 1 distinct one-sided bins.
   const binCount = fftSize / 2 + 1;
@@ -128,7 +156,12 @@ export function stft(input: PcmSignal, options: StftOptions, execution?: StftExe
 
   // Frame starts are spaced by the hop duration. FFT bins are spaced by sampleRate / fftSize.
   const frequencyStep = sampleRate / fftSize;
-  if (!Number.isFinite(timeStep) || !Number.isFinite(lastFrameTime) || frequencyStep === 0) {
+  if (
+    !Number.isFinite(timeStep) ||
+    !Number.isFinite(startTime) ||
+    !Number.isFinite(lastFrameTime) ||
+    frequencyStep === 0
+  ) {
     throw new RangeError('sampleRate and STFT settings must produce representable axis coordinates');
   }
 
@@ -141,7 +174,7 @@ export function stft(input: PcmSignal, options: StftOptions, execution?: StftExe
     ...copyChannelLabels(channelLabels),
     shape: { frameCount, binCount },
     axes: {
-      time: { start: 0, step: timeStep, unit: 'seconds' },
+      time: { start: startTime, step: timeStep, unit: 'seconds' },
       frequency: { start: 0, step: frequencyStep, unit: 'hertz' },
     },
     configuration: {

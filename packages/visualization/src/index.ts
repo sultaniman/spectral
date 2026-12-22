@@ -3,8 +3,15 @@ export type { AxisModel } from './axes.js';
 export type { NumericRange, PositionRange } from './ranges.js';
 export { createFrequencyScale, createLinearScale } from './scales.js';
 export type { CoordinateScale, FrequencyScale } from './scales.js';
-export { createSpectrogramModel } from './spectrogram.js';
-export type { SpectralValue, SpectrogramData, SpectrogramModel } from './spectrogram.js';
+export { createSpectrogramModel, createTiledSpectrogramModel, validateSpectrogramTile } from './spectrogram.js';
+export type {
+  SpectralValue,
+  SpectrogramData,
+  SpectrogramModel,
+  SpectrogramReadModel,
+  SpectrogramTile,
+  TiledSpectrogramModel,
+} from './spectrogram.js';
 export { visibleCellRange } from './visible-cells.js';
 export type { IndexRange } from './visible-cells.js';
 export { createViewportModel } from './viewport.js';

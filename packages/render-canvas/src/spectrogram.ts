@@ -2,7 +2,7 @@ import {
   lookupColorIndex,
   type ColorMap,
   type IntensityMapper,
-  type SpectrogramModel,
+  type SpectrogramReadModel,
   type Viewport,
   type ViewportModel,
 } from '@spectral/visualization';
@@ -15,7 +15,7 @@ export interface SpectrogramCanvasContext {
 }
 
 export interface DrawSpectrogramOptions {
-  readonly model: SpectrogramModel;
+  readonly model: SpectrogramReadModel;
   readonly viewportModel: ViewportModel | undefined;
   readonly viewport: Viewport | undefined;
   readonly channelIndex: number;
@@ -99,6 +99,8 @@ export function drawSpectrogram(context: SpectrogramCanvasContext, options: Draw
       if (frame < 0) continue;
 
       const value = model.valueAt(channelIndex, frame, bin);
+      if (value === undefined) continue;
+
       const color = lookupColorIndex(intensity.toIntensity(value), colorTableSize) * RGBA_BYTES_PER_PIXEL;
       const pixel = (y * width + x) * RGBA_BYTES_PER_PIXEL;
       data[pixel] = table[color];

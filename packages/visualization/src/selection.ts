@@ -1,6 +1,6 @@
 import type { CursorScales } from './cursor.js';
 import type { NumericRange, PositionRange } from './ranges.js';
-import type { SpectrogramModel } from './spectrogram.js';
+import type { SpectrogramReadModel } from './spectrogram.js';
 import { visibleCellRange, type IndexRange } from './visible-cells.js';
 
 /** A source-relative, half-open time interval and optional half-open frequency interval. */
@@ -146,7 +146,7 @@ export function projectSelection(
 
 /** Return all cells with positive intersection with the selection. */
 export function selectedSpectrogramCells(
-  model: SpectrogramModel,
+  model: SpectrogramReadModel,
   selection: Selection,
 ): { readonly frames: IndexRange; readonly bins: IndexRange } {
   validateSelection(selection);

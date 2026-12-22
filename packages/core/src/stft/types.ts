@@ -1,4 +1,4 @@
-import type { PcmSamples, Precision } from '../pcm.js';
+import type { PcmSamples, PcmSignal, Precision } from '../pcm.js';
 import type { StftWindow } from '../dsp/window.js';
 
 export interface StftOptions {
@@ -69,3 +69,15 @@ export interface Float64StftResult extends StftResultMetadata {
 
 /** Raw one-sided coefficients with coordinates and the effective transform settings. */
 export type StftResult = Float32StftResult | Float64StftResult;
+
+/** PCM beginning at a global STFT frame, with any available right halo. */
+export interface StftBlock {
+  readonly startFrame: number;
+  readonly frameCount: number;
+  readonly pcm: PcmSignal;
+}
+
+export interface StftChunk<R = StftResult> {
+  readonly startFrame: number;
+  readonly result: R;
+}

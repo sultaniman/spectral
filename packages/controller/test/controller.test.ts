@@ -279,3 +279,134 @@ describe('headless controller', () => {
     expect(controller.getSnapshot()).toBe(final);
   });
 });
+
+describe('tiled controller', () => {
+  it('loads the viewport, retries after cancellation, and ignores replaced work', async () => {
+    const controller = createController();
+    const signal = pcm(32);
+    const source: AudioSource = {
+      precision: 'float32',
+      sampleRate: signal.sampleRate,
+      sampleUnit: signal.sampleUnit,
+      frameCount: signal.frameCount,
+      channelCount: 2,
+      seekable: true,
+      read: async () => {
+        throw new Error('provider owns reads');
+      },
+    };
+    const metadata = power(pcm(0));
+    const pending: Array<{
+      resolve: (value: ReturnType<typeof power>) => void;
+      start: number;
+      end: number;
+      signal: AbortSignal;
+    }> = [];
+    const loadTile = vi.fn(
+      ({ startFrame, endFrame, signal }: { startFrame: number; endFrame: number; signal: AbortSignal }) =>
+        new Promise<ReturnType<typeof power>>((resolve) =>
+          pending.push({ resolve, start: startFrame, end: endFrame, signal }),
+        ),
+    );
+    const tile = (start: number, end: number) => {
+      const result = power(pcm((end - start) * 4));
+      return {
+        ...result,
+        axes: { ...result.axes, time: { ...result.axes.time, start: start * result.axes.time.step } },
+      };
+    };
+    controller.setSource(source);
+    controller.startTiledAnalysis({ provider: { describe: () => metadata, loadTile }, framesPerTile: 2, maxTiles: 1 });
+    await vi.waitFor(() => expect(pending).toHaveLength(1));
+    expect(controller.getSnapshot().result).toBeUndefined();
+    expect(controller.getSnapshot().tiled?.limited).toBe(true);
+    controller.cancel();
+    expect(pending[0].signal.aborted).toBe(true);
+    expect(controller.getSnapshot().analysis.status).toBe('cancelled');
+    controller.refreshTiledAnalysis();
+    await vi.waitFor(() => expect(pending).toHaveLength(2));
+    pending[0].resolve(tile(pending[0].start, pending[0].end));
+    pending[1].resolve(tile(pending[1].start, pending[1].end));
+    await vi.waitFor(() => expect(controller.getSnapshot().tiled?.cachedTiles).toBe(1));
+    const calls = loadTile.mock.calls.length;
+    controller.zoom({ frequency: { factor: 2 } });
+    await Promise.resolve();
+    expect(loadTile).toHaveBeenCalledTimes(calls);
+    controller.setResult(power(signal));
+    expect(controller.getSnapshot().tiled).toBeUndefined();
+    expect(controller.getSnapshot().result).toBeDefined();
+    controller.startTiledAnalysis({ provider: { describe: () => metadata, loadTile }, framesPerTile: 2 });
+    await vi.waitFor(() => expect(pending.length).toBeGreaterThan(2));
+    const last = pending.at(-1)!;
+    controller.setSource(undefined);
+    expect(last.signal.aborted).toBe(true);
+    last.resolve(tile(last.start, last.end));
+    await Promise.resolve();
+    expect(controller.getSnapshot().tiled).toBeUndefined();
+  });
+
+  it('respects cancellation by a subscriber during initial attachment and retries explicitly', async () => {
+    const controller = createController();
+    const input = pcm(32);
+    const source: AudioSource = {
+      precision: 'float32',
+      sampleRate: input.sampleRate,
+      sampleUnit: input.sampleUnit,
+      frameCount: input.frameCount,
+      channelCount: 2,
+      seekable: true,
+      read: vi.fn(),
+    };
+    const loadTile = vi.fn(({ startFrame, endFrame }: { startFrame: number; endFrame: number }) => {
+      const result = power(pcm((endFrame - startFrame) * 4));
+      return {
+        ...result,
+        axes: { ...result.axes, time: { ...result.axes.time, start: startFrame * result.axes.time.step } },
+      };
+    });
+    controller.setSource(source);
+    const unsubscribe = controller.subscribe(() => {
+      if (controller.getSnapshot().analysis.status === 'running') controller.cancel();
+    });
+    controller.startTiledAnalysis({
+      provider: { describe: () => power(pcm(0)), loadTile },
+      framesPerTile: 2,
+      maxTiles: 1,
+    });
+    await Promise.resolve();
+    expect(controller.getSnapshot().analysis.status).toBe('cancelled');
+    expect(loadTile).not.toHaveBeenCalled();
+    unsubscribe();
+    controller.refreshTiledAnalysis();
+    await vi.waitFor(() => expect(controller.getSnapshot().analysis.status).toBe('ready'));
+    expect(loadTile).toHaveBeenCalledOnce();
+    controller.dispose();
+  });
+
+  it('does not replace a newer source when a provider describes reentrantly', () => {
+    const controller = createController();
+    const input = pcm(32);
+    const source: AudioSource = {
+      precision: 'float32',
+      sampleRate: input.sampleRate,
+      sampleUnit: input.sampleUnit,
+      frameCount: input.frameCount,
+      channelCount: 2,
+      seekable: true,
+      read: vi.fn(),
+    };
+    controller.setSource(source);
+    controller.startTiledAnalysis({
+      provider: {
+        describe() {
+          controller.setSource(input);
+          return power(pcm(0));
+        },
+        loadTile: vi.fn(),
+      },
+    });
+    expect(controller.getSnapshot().source).toBe(input);
+    expect(controller.getSnapshot().tiled).toBeUndefined();
+    expect(controller.getSnapshot().analysis.status).toBe('idle');
+  });
+});

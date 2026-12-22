@@ -22,8 +22,11 @@ scope.addEventListener('message', ({ data }) => {
     return;
   }
   try {
-    const result = executeAnalysis(data.pcm, data.plan, (fraction) =>
-      scope.postMessage({ ...base, type: 'progress', fraction }),
+    const result = executeAnalysis(
+      data.pcm,
+      data.plan,
+      (fraction) => scope.postMessage({ ...base, type: 'progress', fraction }),
+      data.block,
     );
     scope.postMessage({ ...base, type: 'result', result }, resultTransferables(result));
   } catch (error) {

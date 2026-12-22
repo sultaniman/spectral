@@ -8,7 +8,7 @@ import {
   type PcmSignal,
   type Precision,
 } from '@spectral/core';
-import { createSpectrogramModel, type SpectrogramData } from '../src/spectrogram.js';
+import { createSpectrogramModel, createTiledSpectrogramModel, type SpectrogramData } from '../src/spectrogram.js';
 
 function results(precision: Precision, empty = false) {
   const samples = empty ? [] : [1, 0, 0, 0, 0, 2, 0, 0];
@@ -130,5 +130,38 @@ describe('spectrogram model', () => {
 
     const decibels = results('float64')[2];
     expect(() => createSpectrogramModel({ ...decibels, valueUnit: 'V' } as SpectrogramData)).toThrow(TypeError);
+  });
+});
+
+describe('tiled spectrogram model', () => {
+  it.each([0, 3])('reads global coordinates and missing frames for transform %s', (index) => {
+    const source = results('float64')[index];
+    const metadata = results('float64', true)[index];
+    const tile = {
+      startFrame: 1,
+      result: { ...source, axes: { ...source.axes, time: { ...source.axes.time, start: source.axes.time.step } } },
+    } as { startFrame: number; result: SpectrogramData };
+    const model = createTiledSpectrogramModel(metadata, 4, [tile]);
+    expect(model.valueAt(0, 0, 0)).toBeUndefined();
+    expect(model.valueAt(0, 1, 0)).toBe(source.channels[0][0]);
+    expect(model.valueAt(0, 2, 0)).toBe(source.channels[0][source.shape.binCount]);
+    expect(model.query(0, model.time.coordinateAt(1), model.frequency.coordinateAt(0))?.frameIndex).toBe(1);
+    expect(model.query(0, model.time.coordinateAt(3), model.frequency.coordinateAt(0))).toBeUndefined();
+    expect(Object.isFrozen(model.tiles)).toBe(true);
+    expect(Object.isFrozen(model.tiles[0])).toBe(true);
+    expect(() => model.valueAt(0, 4, 0)).toThrow();
+  });
+
+  it('rejects invalid metadata, geometry, overlap, and mismatched descriptors', () => {
+    const source = results('float64')[0];
+    const metadata = results('float64', true)[0];
+    const tile = { startFrame: 0, result: source };
+    expect(() => createTiledSpectrogramModel(source, 2, [])).toThrow();
+    expect(() => createTiledSpectrogramModel(metadata, 1, [tile])).toThrow();
+    expect(() => createTiledSpectrogramModel(metadata, 4, [tile, tile])).toThrow();
+    expect(() =>
+      createTiledSpectrogramModel(metadata, 2, [{ ...tile, result: { ...source, valueUnit: 'other' } }]),
+    ).toThrow();
+    expect(() => createTiledSpectrogramModel(metadata, 2, [{ ...tile, startFrame: 1 }])).toThrow();
   });
 });

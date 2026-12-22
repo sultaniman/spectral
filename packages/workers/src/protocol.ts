@@ -84,13 +84,14 @@ export type WorkerResultFor<P extends WorkerAnalysisPlan> = P extends unknown
                     : WaveformEnvelopeResult
   : never;
 export type WorkerAnalysisResult = WorkerResultFor<WorkerAnalysisPlan>;
-export const ANALYSIS_WORKER_PROTOCOL_VERSION = 1 as const;
+export const ANALYSIS_WORKER_PROTOCOL_VERSION = 2 as const;
 export interface WorkerRequest {
   readonly version: typeof ANALYSIS_WORKER_PROTOCOL_VERSION;
   readonly type: 'run';
   readonly id: number;
   readonly pcm: PcmSignal;
   readonly plan: WorkerAnalysisPlan;
+  readonly block?: { readonly startFrame: number; readonly frameCount: number };
 }
 export type WorkerResponse = { readonly version: typeof ANALYSIS_WORKER_PROTOCOL_VERSION; readonly id: number } & (
   | { readonly type: 'progress'; readonly fraction: number }

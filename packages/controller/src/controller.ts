@@ -14,6 +14,8 @@ import {
   type ViewportOptions,
 } from '@spectral/visualization';
 import { createAnalysisRunner } from './analysis.js';
+import { createTiledAnalysisSession } from './tiled-analysis.js';
+import type { TiledAnalysisOptions } from './tiled-analysis.js';
 import {
   createDefaultDisplay,
   prepareIntensity,
@@ -62,6 +64,7 @@ function emptySnapshot(display = createDefaultDisplay()): ControllerSnapshot {
     analysis: IDLE,
     result: undefined,
     spectrogram: undefined,
+    tiled: undefined,
     viewportModel: undefined,
     viewport: undefined,
     timeRange: undefined,
@@ -158,6 +161,22 @@ export function createController(options: ControllerOptions = {}): SpectralContr
     store.publish({ ...previous, ...changes });
   };
 
+  let tiledSession: ReturnType<typeof createTiledAnalysisSession> | undefined;
+  let analysisRevision = 0;
+
+  function detachTiled(): (() => void) | undefined {
+    const old = tiledSession;
+    tiledSession = undefined;
+    return old ? () => old.dispose() : undefined;
+  }
+
+  function requestTiled(): void {
+    const snapshot = store.getSnapshot();
+    if (tiledSession && snapshot.viewport && snapshot.viewportModel) {
+      tiledSession.request(snapshot.viewportModel.visibleRanges(snapshot.viewport).frames);
+    }
+  }
+
   const runner = createAnalysisRunner({
     onState(analysis) {
       patch({ analysis: Object.freeze(analysis) });
@@ -194,10 +213,13 @@ export function createController(options: ControllerOptions = {}): SpectralContr
     };
 
     // Invalidate before publishing, then abort so reentrant listeners see the replacement source.
+    analysisRevision++;
     const stop = runner.detach();
+    const stopTiled = detachTiled();
     try {
       store.publish(next);
     } finally {
+      stopTiled?.();
       stop?.();
     }
   }
@@ -241,10 +263,13 @@ export function createController(options: ControllerOptions = {}): SpectralContr
       result === undefined && prepared.display.intensity !== undefined
         ? Object.freeze({ ...prepared.display, intensity: undefined })
         : prepared.display;
+    analysisRevision++;
     const stop = runner.detach();
+    const stopTiled = detachTiled();
 
     try {
       patch({
+        tiled: undefined,
         ...(replacedSource ? base : {}),
         ...prepared,
         sourceId: identity,
@@ -252,6 +277,7 @@ export function createController(options: ControllerOptions = {}): SpectralContr
         analysis: result === undefined ? IDLE : READY,
       });
     } finally {
+      stopTiled?.();
       stop?.();
     }
   }
@@ -266,12 +292,90 @@ export function createController(options: ControllerOptions = {}): SpectralContr
       throw new TypeError('Expected an analysis executor');
     }
 
+    const revision = ++analysisRevision;
+    if (tiledSession) {
+      const stopTiled = detachTiled();
+      try {
+        const cleared = prepareResultState(undefined, active());
+        patch({
+          tiled: undefined,
+          ...cleared,
+          display: Object.freeze({ ...cleared.display, intensity: undefined }),
+          analysis: IDLE,
+        });
+      } finally {
+        stopTiled?.();
+      }
+      if (
+        analysisRevision !== revision ||
+        store.getSnapshot().source !== source ||
+        tiledSession ||
+        store.getSnapshot().disposed
+      )
+        return undefined;
+    }
     return runner.run(source, executor);
+  }
+
+  function startTiledAnalysis(options: TiledAnalysisOptions): void {
+    const source = active().source;
+    if (!source || !('read' in source) || !source.seekable || source.frameCount === null) {
+      throw new Error('A known-length seekable audio source is required');
+    }
+    const revision = ++analysisRevision;
+    const session = createTiledAnalysisSession(source, options, (tiled, analysis) => {
+      if (tiledSession === session) patch({ tiled, analysis: Object.freeze(analysis) });
+    });
+    const previous = store.getSnapshot();
+    if (analysisRevision !== revision || previous.source !== source || previous.disposed) {
+      session.dispose();
+      return;
+    }
+    const tiled = session.getSnapshot();
+    let viewportOptions = previous.display.viewportOptions;
+    let prepared: ReturnType<typeof prepareViewport>;
+    try {
+      prepared = prepareViewport(tiled.model, viewportOptions, previous.viewport);
+    } catch {
+      viewportOptions = snapshotViewportOptions({ frequencyScale: 'linear' });
+      prepared = prepareViewport(tiled.model, viewportOptions, undefined);
+    }
+    const previousQuantity = previous.tiled?.model.metadata.quantity ?? previous.result?.quantity;
+    const existingIntensity = previous.display.intensity;
+    const quantity = tiled.model.metadata.quantity;
+    const intensity =
+      existingIntensity &&
+      (previousQuantity === undefined || previousQuantity === quantity) &&
+      (existingIntensity.options.mode !== 'decibels' || existingIntensity.options.sourceQuantity === quantity)
+        ? existingIntensity
+        : prepareIntensity(undefined, tiled.model.metadata);
+    const stop = runner.detach();
+    const stopTiled = detachTiled();
+    tiledSession = session;
+    try {
+      patch({
+        tiled,
+        result: undefined,
+        spectrogram: undefined,
+        ...prepared,
+        timeRange: waveTimeRange(prepared.viewport, previous.sourceDurationSeconds),
+        display: Object.freeze({ ...previous.display, viewportOptions, intensity }),
+        analysis: prepared.viewport ? Object.freeze({ status: 'running', progress: 0 }) : READY,
+      });
+    } finally {
+      stopTiled?.();
+      stop?.();
+    }
+    if (analysisRevision === revision && tiledSession === session) requestTiled();
   }
 
   function cancel(): void {
     active();
+    analysisRevision++;
     const stop = runner.detach();
+    if (tiledSession) {
+      tiledSession.cancel();
+    }
     if (!stop) {
       return;
     }
@@ -290,12 +394,14 @@ export function createController(options: ControllerOptions = {}): SpectralContr
       return;
     }
 
-    const prepared = prepareViewport(previous.spectrogram, viewportOptions, previous.viewport);
+    const prepared = prepareViewport(previous.tiled?.model ?? previous.spectrogram, viewportOptions, previous.viewport);
+    const revision = analysisRevision;
     patch({
       ...prepared,
       timeRange: waveTimeRange(prepared.viewport, previous.sourceDurationSeconds),
       display: Object.freeze({ ...previous.display, viewportOptions }),
     });
+    if (analysisRevision === revision) requestTiled();
   }
 
   function setViewport(viewport: Viewport): void {
@@ -312,7 +418,9 @@ export function createController(options: ControllerOptions = {}): SpectralContr
       return;
     }
 
+    const revision = analysisRevision;
     patch({ viewport: next, timeRange: next.timeSeconds });
+    if (analysisRevision === revision) requestTiled();
   }
 
   function setSelections(selections: readonly Selection[]): void {
@@ -365,6 +473,11 @@ export function createController(options: ControllerOptions = {}): SpectralContr
     setSource,
     setResult,
     analyze,
+    startTiledAnalysis,
+    refreshTiledAnalysis() {
+      active();
+      requestTiled();
+    },
     cancel,
     setViewportOptions,
     setViewport,
@@ -391,7 +504,7 @@ export function createController(options: ControllerOptions = {}): SpectralContr
     },
     setIntensity(options: IntensityMappingOptions | undefined) {
       const previous = active();
-      const intensity = prepareIntensity(options, previous.result);
+      const intensity = prepareIntensity(options, previous.tiled?.model.metadata ?? previous.result);
       if (!sameIntensity(previous.display.intensity, intensity))
         patch({ display: Object.freeze({ ...previous.display, intensity }) });
     },
@@ -451,10 +564,14 @@ export function createController(options: ControllerOptions = {}): SpectralContr
         return;
       }
 
+      analysisRevision++;
+      const runningTiled = tiledSession !== undefined && store.getSnapshot().analysis.status === 'running';
       const stop = runner.detach();
+      const stopTiled = detachTiled();
       try {
-        store.close({ ...emptySnapshot(), analysis: stop ? CANCELLED : IDLE, disposed: true });
+        store.close({ ...emptySnapshot(), analysis: stop || runningTiled ? CANCELLED : IDLE, disposed: true });
       } finally {
+        stopTiled?.();
         stop?.();
       }
     },

@@ -4,6 +4,7 @@ import {
   createColorMap,
   createIntensityMapper,
   createSpectrogramModel,
+  createTiledSpectrogramModel,
   createViewportModel,
   type SpectrogramModel,
 } from '@spectral/visualization';
@@ -182,4 +183,28 @@ describe('drawSpectrogram', () => {
     expect(() => drawSpectrogram(target.context, options(model))).toThrow(RangeError);
     expect(target.putImageData).not.toHaveBeenCalled();
   });
+});
+
+it('renders available tiles identically and leaves missing frames transparent', () => {
+  const { power, model } = models();
+  const metadata = models(true).power;
+  const full = createTiledSpectrogramModel(metadata, 2, [{ startFrame: 0, result: power }]);
+  const denseTarget = canvas(2, 4);
+  const fullTarget = canvas(2, 4);
+  drawSpectrogram(denseTarget.context, options(model));
+  drawSpectrogram(fullTarget.context, { ...options(model), model: full });
+  expect(bytes(fullTarget)).toEqual(bytes(denseTarget));
+  const first = {
+    ...power,
+    shape: { ...power.shape, frameCount: 1 },
+    channels: power.channels.map((channel) => channel.slice(0, power.shape.binCount)),
+  };
+  const sparse = createTiledSpectrogramModel(metadata, 2, [{ startFrame: 0, result: first }]);
+  const target = canvas(2, 4);
+  drawSpectrogram(target.context, { ...options(model), model: sparse });
+  const pixels = bytes(target);
+  for (let row = 0; row < 4; row++) {
+    expect(pixels.slice(row * 8, row * 8 + 4)).toEqual(bytes(denseTarget).slice(row * 8, row * 8 + 4));
+    expect(pixels.slice(row * 8 + 4, row * 8 + 8)).toEqual([0, 0, 0, 0]);
+  }
 });

@@ -1,5 +1,13 @@
 import type { AnalysisExecutor } from '@spectral/controller';
-import { matchesPrecision, type PcmSignal, type Precision } from '@spectral/core';
+import {
+  matchesPrecision,
+  readStftBlocks,
+  type AudioSource,
+  type ChunkedStftOptions,
+  type StftChunk,
+  type PcmSignal,
+  type Precision,
+} from '@spectral/core';
 import {
   ANALYSIS_WORKER_PROTOCOL_VERSION,
   type SpectrogramAnalysisPlan,
@@ -155,7 +163,7 @@ function matchesResult(plan: WorkerAnalysisPlan, value: unknown, source: PcmSign
   return Array.from(channels).every((channel) => hasBuffer(channel, precision, length));
 }
 
-export function createWorkerAnalyzer(options: WorkerAnalyzerOptions = {}): WorkerAnalyzer {
+function createInternalWorkerAnalyzer(options: WorkerAnalyzerOptions = {}) {
   let disposed = false;
   let nextId = 0;
   let active: { signal?: AbortSignal; cancel: () => void } | undefined;
@@ -167,7 +175,9 @@ export function createWorkerAnalyzer(options: WorkerAnalyzerOptions = {}): Worke
   function analyze<P extends WorkerAnalysisPlan>(
     pcm: PcmSignal,
     plan: P,
-    runOptions: WorkerRunOptions = {},
+    runOptions: WorkerRunOptions & {
+      readonly block?: { readonly startFrame: number; readonly frameCount: number };
+    } = {},
   ): Promise<WorkerResultFor<P>> {
     const { signal, reportProgress } = runOptions;
     if (active?.signal?.aborted) active.cancel();
@@ -260,7 +270,18 @@ export function createWorkerAnalyzer(options: WorkerAnalyzerOptions = {}): Worke
           } catch (error) {
             fail(error);
           }
-        } else if (message.type === 'result' && matchesResult(job, message.result, input)) {
+        } else if (
+          message.type === 'result' &&
+          matchesResult(job, message.result, input) &&
+          (!runOptions.block ||
+            (record(message.result) &&
+              record(message.result.shape) &&
+              message.result.shape.frameCount === runOptions.block.frameCount &&
+              record(message.result.axes) &&
+              record(message.result.axes.time) &&
+              message.result.axes.time.start ===
+                runOptions.block.startFrame * (('stft' in job ? job.stft.hopSize : 0) / input.sampleRate)))
+        ) {
           finish({ type: 'result', result: message.result as WorkerResultFor<P> });
         } else if (
           message.type === 'error' &&
@@ -314,6 +335,7 @@ export function createWorkerAnalyzer(options: WorkerAnalyzerOptions = {}): Worke
           id,
           pcm: snapshot.pcm,
           plan: job,
+          ...(runOptions.block ? { block: runOptions.block } : {}),
         };
         worker.postMessage(request, snapshot.transfer);
       } catch (error) {
@@ -335,6 +357,10 @@ export function createWorkerAnalyzer(options: WorkerAnalyzerOptions = {}): Worke
   };
 }
 
+export function createWorkerAnalyzer(options: WorkerAnalyzerOptions = {}): WorkerAnalyzer {
+  return createInternalWorkerAnalyzer(options);
+}
+
 export function createWorkerAnalysisExecutor(
   plan: SpectrogramAnalysisPlan,
   options?: WorkerAnalyzerOptions,
@@ -352,4 +378,40 @@ export function createWorkerAnalysisExecutor(
 
     return analyzer.analyze(source, snapshot, { signal, reportProgress });
   };
+}
+
+export type ChunkedAnalysisPlan = SpectrogramAnalysisPlan | Extract<WorkerAnalysisPlan, { output: 'stft' }>;
+export interface ChunkedWorkerOptions extends Omit<ChunkedStftOptions, 'maxOutputBytes'> {
+  readonly createWorker?: () => Worker;
+}
+
+/** Pull one bounded result tile per worker job, using the execution budget from the plan. */
+export async function* analyzeAudioSource<P extends ChunkedAnalysisPlan>(
+  source: AudioSource,
+  plan: P,
+  options: ChunkedWorkerOptions = {},
+): AsyncGenerator<StftChunk<WorkerResultFor<P>>, void, unknown> {
+  const settings = { ...options };
+  settings.signal?.throwIfAborted();
+  const snapshot = structuredClone(plan);
+  if (!snapshot || !['stft', 'magnitude', 'power', 'mel'].includes(snapshot.output)) {
+    throw new TypeError('Invalid chunked analysis output');
+  }
+
+  const analyzer = createInternalWorkerAnalyzer({ createWorker: settings.createWorker });
+  try {
+    for await (const block of readStftBlocks(source, snapshot.stft, {
+      ...settings,
+      maxOutputBytes: snapshot.execution?.maxOutputBytes,
+    })) {
+      const result = await analyzer.analyze(block.pcm, snapshot, {
+        signal: settings.signal,
+        block: { startFrame: block.startFrame, frameCount: block.frameCount },
+      });
+      settings.signal?.throwIfAborted();
+      yield { startFrame: block.startFrame, result };
+    }
+  } finally {
+    analyzer.dispose();
+  }
 }

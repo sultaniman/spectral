@@ -1,5 +1,5 @@
 import type { CoordinateScale } from './scales.js';
-import type { SpectralValue, SpectrogramData, SpectrogramModel } from './spectrogram.js';
+import type { SpectralValue, SpectrogramData, SpectrogramReadModel } from './spectrogram.js';
 
 export interface Cursor {
   /** Identifies the plot that supplied the cursor coordinates. */
@@ -79,7 +79,7 @@ export function projectCursor(
 
 /** Read the stored spectral cell under the originating plot's cursor, including its quantity and unit. */
 export function readSpectrogramCursor(
-  model: SpectrogramModel,
+  model: SpectrogramReadModel,
   channelIndex: number,
   cursor: Cursor | undefined,
   viewId: string,
