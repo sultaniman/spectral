@@ -164,4 +164,30 @@ describe('tiled spectrogram model', () => {
     ).toThrow();
     expect(() => createTiledSpectrogramModel(metadata, 2, [{ ...tile, startFrame: 1 }])).toThrow();
   });
+
+  it('uses a peak overview for wide views and retains exact tile queries', () => {
+    const source = results('float64')[0];
+    const metadata = results('float64', true)[0];
+    const overview = {
+      framesPerBucket: 2,
+      channels: metadata.channels.map(() => {
+        const values = new Float64Array(metadata.shape.binCount * 2);
+        values.fill(7, 0, metadata.shape.binCount);
+        values.fill(9, metadata.shape.binCount);
+        return values;
+      }),
+    };
+    const tile = { startFrame: 0, result: source };
+    const wide = createTiledSpectrogramModel(metadata, 4, [tile], { overview, preferOverview: true });
+    expect(wide.displayValueAt(0, 0, 0)).toBe(7);
+    expect(wide.displayValueAt(0, 3, 0)).toBe(9);
+    expect(wide.valueAt(0, 0, 0)).toBe(source.channels[0][0]);
+    expect(wide.valueAt(0, 3, 0)).toBeUndefined();
+    const detail = createTiledSpectrogramModel(metadata, 4, [tile], { overview });
+    expect(detail.displayValueAt(0, 0, 0)).toBe(source.channels[0][0]);
+    expect(detail.displayValueAt(0, 3, 0)).toBe(9);
+    expect(() =>
+      createTiledSpectrogramModel(metadata, 4, [], { overview: { ...overview, framesPerBucket: 1 } }),
+    ).toThrow();
+  });
 });

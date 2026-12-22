@@ -37,5 +37,5 @@ export type {
   SpectralRolloffResult,
   SpectralFluxResult,
 } from './features/spectral.js';
-export { waveformEnvelope } from './waveform.js';
+export { waveformEnvelope, createWaveformBucketEdges } from './waveform.js';
 export type { WaveformEnvelopeOptions, WaveformEnvelopeResult } from './waveform.js';

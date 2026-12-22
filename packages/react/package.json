@@ -11,7 +11,8 @@
   },
   "dependencies": {
     "@spectral/controller": "workspace:*",
-    "@spectral/viewer": "workspace:*"
+    "@spectral/viewer": "workspace:*",
+    "@spectral/player": "workspace:*"
   },
   "peerDependencies": {
     "react": "^18 || ^19"

@@ -14,6 +14,7 @@ export type {
 
 export type {
   TileLoadRequest,
+  OverviewLoadRequest,
   TiledAnalysisOptions,
   TiledAnalysisProvider,
   TiledAnalysisSnapshot,

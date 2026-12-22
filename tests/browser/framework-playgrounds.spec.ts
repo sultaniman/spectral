@@ -55,6 +55,25 @@ for (const framework of ['react', 'solid'] as const) {
     await page.goto(`${origin}/`);
     await expect(page.getByTestId('analysis-status')).toContainText('ready');
 
+    const playbackPosition = page.getByRole('slider', { name: 'Playback position' });
+    await expect(playbackPosition).toBeEnabled();
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
+    await expect(page.getByTestId('player-status')).toHaveText('playing');
+    await expect.poll(async () => Number(await playbackPosition.inputValue())).toBeGreaterThan(0.1);
+    await expect(page.locator('.spectrogram-host [data-layer="playback"] line')).toHaveCount(1);
+    await expect(page.locator('.waveform-host [data-layer="playback"] line')).toHaveCount(1);
+    await page.getByRole('button', { name: 'Pause', exact: true }).click();
+    await expect(page.getByTestId('player-status')).toHaveText('paused');
+    await page.getByRole('button', { name: 'Mute', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Unmute', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Unmute', exact: true }).click();
+    await page.getByRole('checkbox', { name: 'Loop', exact: true }).check();
+    await page.getByRole('checkbox', { name: 'Loop', exact: true }).uncheck();
+    await page.getByRole('combobox', { name: 'Speed', exact: true }).selectOption('1.5');
+    await page.getByRole('combobox', { name: 'Speed', exact: true }).selectOption('1');
+    await page.getByRole('button', { name: 'Stop', exact: true }).click();
+    await expect.poll(async () => Number(await playbackPosition.inputValue())).toBe(0);
+
     const canvas = page.locator('.spectral-spectrogram-canvas');
     const waveform = page.locator('.spectral-waveform-svg');
     const custom = page.getByTestId('custom-spectrum');
@@ -167,6 +186,16 @@ for (const framework of ['react', 'solid'] as const) {
     const initialViewport = await page.getByTestId('viewport-readout').textContent();
     expect(initialViewport).toMatch(/0\.00–\d+\.\d+ s/);
     expect(initialViewport).not.toContain('60.00');
+    const playbackPosition = page.getByRole('slider', { name: 'Playback position' });
+    await expect(playbackPosition).toBeEnabled();
+    const sliderBounds = await playbackPosition.boundingBox();
+    if (!sliderBounds) throw new Error('Missing playback position control');
+    await page.mouse.click(sliderBounds.x + sliderBounds.width * 0.75, sliderBounds.y + sliderBounds.height / 2);
+    await expect.poll(async () => Number(await playbackPosition.inputValue())).toBeGreaterThan(35);
+    await expect(page.getByTestId('viewport-readout')).not.toHaveText(initialViewport ?? '');
+    await expect(page.getByTestId('analysis-status')).toContainText('ready', { timeout: 30000 });
+    await expect(page.locator('.spectrogram-host [data-layer="playback"] line')).toHaveCount(1);
+    await expect(page.getByText('This view exceeds the tile cache.', { exact: false })).toHaveCount(0);
     await expect(page.locator('.spectral-waveform-svg rect').first()).toBeVisible();
     await expect
       .poll(() =>
@@ -177,13 +206,33 @@ for (const framework of ['react', 'solid'] as const) {
       )
       .toBe(255);
 
-    await page.getByRole('button', { name: 'Pan right', exact: true }).click();
-    await expect(page.getByTestId('viewport-readout')).not.toHaveText(initialViewport ?? '');
+    const seekViewport = await page.getByTestId('viewport-readout').textContent();
+    await page.getByRole('button', { name: 'Pan left', exact: true }).click();
+    await expect(page.getByTestId('viewport-readout')).not.toHaveText(seekViewport ?? '');
     await expect(page.getByTestId('analysis-status')).toContainText('ready', { timeout: 30000 });
     await expect(page.getByRole('alert')).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Reset view', exact: true }).click();
-    await expect(page.getByText('This view exceeds the tile cache.', { exact: false })).toBeVisible();
+    await page.getByRole('button', { name: 'Zoom out', exact: true }).click();
+    await expect(page.getByTestId('analysis-mode')).toContainText('Overview', { timeout: 30000 });
+    await expect(page.getByTestId('analysis-status')).toContainText('ready', { timeout: 30000 });
+
+    await page.getByRole('button', { name: 'Fit view', exact: true }).click();
+    await expect(page.getByTestId('viewport-readout')).toContainText('0.00–60.');
+    await expect(page.getByTestId('analysis-mode')).toContainText('Overview');
+    await expect
+      .poll(() =>
+        page.locator('.spectral-spectrogram-canvas').evaluate((element: HTMLCanvasElement) => {
+          const context = element.getContext('2d')!;
+          const width = element.width;
+          const pixels = context.getImageData(0, Math.floor(element.height / 2), width, 1).data;
+          return Array.from({ length: width }, (_, index) => pixels[index * 4 + 3]).every((alpha) => alpha === 255);
+        }),
+      )
+      .toBe(true);
+
+    await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+    await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+    await expect(page.getByTestId('analysis-mode')).toContainText('Tiled');
     await expect(page.getByTestId('analysis-status')).toContainText('ready', { timeout: 30000 });
 
     await page.getByRole('button', { name: 'Load sample', exact: true }).click();

@@ -1,14 +1,24 @@
 import { createSignal, For, Show } from 'solid-js';
 import { render } from 'solid-js/web';
 import { createController } from '@spectral/controller';
-import type { WaveformEnvelopeResult } from '@spectral/core';
+import { createPlayer, connectPlayer } from '@spectral/player';
 import { decodeAudio } from '@spectral/audio-file';
-import { SpectralProvider, SpectrogramViewer, WaveformViewer, createSpectralSnapshot } from '@spectral/solid';
+import {
+  SpectralProvider,
+  PlayerProvider,
+  SpectrogramViewer,
+  WaveformViewer,
+  createSpectralSnapshot,
+} from '@spectral/solid';
 import { createDemoPcm } from '@spectral/playground-shared/demo-audio';
+import { createDemoWave } from '@spectral/playground-shared/playback';
+import { PlayerControls } from './PlayerControls.js';
 import { startPlaygroundAnalysis } from '@spectral/playground-shared/analysis';
 import '@spectral/playground-shared/playground.css';
 
 const controller = createController();
+const player = createPlayer();
+const disconnectPlayer = connectPlayer(player, controller, { followPlayback: true });
 let loadRevision = 0;
 function CustomSpectrum() {
   const snapshot = createSpectralSnapshot();
@@ -26,7 +36,9 @@ function CustomSpectrum() {
       const start = Math.floor((i * model.frequency.count) / count);
       const end = Math.floor(((i + 1) * model.frequency.count) / count);
       for (let bin = start; bin < end; bin++) {
-        const value = model.valueAt(s.channelIndex ?? 0, frame, bin);
+        const value = model.displayValueAt
+          ? model.displayValueAt(s.channelIndex ?? 0, frame, bin)
+          : model.valueAt(s.channelIndex ?? 0, frame, bin);
         if (value !== undefined) maximum = Math.max(maximum, s.display.intensity!.toIntensity(value));
       }
       return maximum;
@@ -76,12 +88,13 @@ function App() {
   const [spectrogram, setSpectrogram] = createSignal(true);
   const [waveform, setWaveform] = createSignal(true);
   const [error, setError] = createSignal('');
-  const [envelope, setEnvelope] = createSignal<WaveformEnvelopeResult>();
   const showError = (cause: unknown) => setError(cause instanceof Error ? cause.message : String(cause));
   function loadSample() {
     loadRevision++;
     setError('');
-    setEnvelope(startPlaygroundAnalysis(controller, createDemoPcm()));
+    const pcm = createDemoPcm();
+    startPlaygroundAnalysis(controller, pcm);
+    player.setSource(createDemoWave(pcm));
   }
   async function loadFile(file: File | undefined) {
     if (!file) return;
@@ -92,7 +105,8 @@ function App() {
       const source = await decodeAudio(await file.arrayBuffer(), context);
       if (revision === loadRevision) {
         setError('');
-        setEnvelope(startPlaygroundAnalysis(controller, source));
+        startPlaygroundAnalysis(controller, source);
+        player.setSource(file);
       }
     } catch (cause) {
       if (revision === loadRevision) showError(cause);
@@ -114,138 +128,148 @@ function App() {
   };
   return (
     <SpectralProvider controller={controller}>
-      <main class="playground">
-        <header class="playground-header">
-          <div>
-            <h1>Spectral playground</h1>
-            <p class="subtitle">Explore audio across time and frequency.</p>
-          </div>
-          <span class="framework-label">Solid</span>
-        </header>
-        <section class="toolbar">
-          <button class="primary" onClick={loadSample}>
-            Load sample
-          </button>
-          <label>
-            Audio file{' '}
-            <input type="file" accept="audio/*" onChange={(event) => void loadFile(event.currentTarget.files?.[0])} />
-          </label>
-          <button onClick={() => controller.zoom({ time: { factor: 2 } })}>Zoom in</button>
-          <button onClick={() => controller.zoom({ time: { factor: 0.5 } })}>Zoom out</button>
-          <button onClick={() => controller.pan({ time: -0.5 })}>Pan left</button>
-          <button onClick={() => controller.pan({ time: 0.5 })}>Pan right</button>
-          <button onClick={() => controller.resetViewport()}>Reset view</button>
-          <label>
-            Palette{' '}
-            <select onChange={(event) => controller.setColorMap(event.currentTarget.value as 'viridis' | 'magma')}>
-              <option value="viridis">Viridis</option>
-              <option value="magma">Magma</option>
-            </select>
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={builtins()}
-              onChange={(event) => setBuiltins(event.currentTarget.checked)}
-            />{' '}
-            Built-in plots
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={spectrogram()}
-              onChange={(event) => setSpectrogram(event.currentTarget.checked)}
-            />{' '}
-            Spectrogram
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={waveform()}
-              onChange={(event) => setWaveform(event.currentTarget.checked)}
-            />{' '}
-            Waveform
-          </label>
-        </section>
-        <p class="status" role="status" data-testid="analysis-status">
-          Analysis: {snapshot().analysis.status}
-        </p>
-        <Show when={error() || analysisError()}>
-          <p class="error" role="alert">
-            {error() || analysisError()}
+      <PlayerProvider player={player}>
+        <main class="playground">
+          <header class="playground-header">
+            <div>
+              <h1>Spectral playground</h1>
+              <p class="subtitle">Explore audio across time and frequency.</p>
+            </div>
+            <span class="framework-label">Solid</span>
+          </header>
+          <section class="toolbar">
+            <button class="primary" onClick={loadSample}>
+              Load sample
+            </button>
+            <label>
+              Audio file{' '}
+              <input type="file" accept="audio/*" onChange={(event) => void loadFile(event.currentTarget.files?.[0])} />
+            </label>
+            <button onClick={() => controller.zoom({ time: { factor: 2 } })}>Zoom in</button>
+            <button onClick={() => controller.zoom({ time: { factor: 0.5 } })}>Zoom out</button>
+            <button onClick={() => controller.pan({ time: -0.5 })}>Pan left</button>
+            <button onClick={() => controller.pan({ time: 0.5 })}>Pan right</button>
+            <button onClick={() => controller.resetViewport()}>Fit view</button>
+            <label>
+              Palette{' '}
+              <select onChange={(event) => controller.setColorMap(event.currentTarget.value as 'viridis' | 'magma')}>
+                <option value="viridis">Viridis</option>
+                <option value="magma">Magma</option>
+              </select>
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={builtins()}
+                onChange={(event) => setBuiltins(event.currentTarget.checked)}
+              />{' '}
+              Built-in plots
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={spectrogram()}
+                onChange={(event) => setSpectrogram(event.currentTarget.checked)}
+              />{' '}
+              Spectrogram
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={waveform()}
+                onChange={(event) => setWaveform(event.currentTarget.checked)}
+              />{' '}
+              Waveform
+            </label>
+          </section>
+          <p class="status" role="status" data-testid="analysis-status">
+            Analysis: {snapshot().analysis.status}
           </p>
-        </Show>
-        <div class="workspace">
-          <div class="main-column">
-            <Show when={builtins() && spectrogram()}>
-              <section class="panel">
-                <div class="panel-header">
-                  <h2>Spectrogram</h2>
-                </div>
-                <SpectrogramViewer class="plot-host spectrogram-host" aria-label="Spectrogram" onError={showError} />
-              </section>
-            </Show>
-            <Show when={builtins() && waveform()}>
-              <section class="panel">
-                <div class="panel-header">
-                  <h2>Waveform</h2>
-                </div>
-                <WaveformViewer
-                  class="plot-host waveform-host"
-                  aria-label="Waveform"
-                  envelope={envelope()}
-                  onError={showError}
-                />
-              </section>
-            </Show>
-          </div>
-          <aside class="side-column">
-            <CustomSpectrum />
-            <section class="panel">
-              <div class="panel-header">
-                <h2>Readout</h2>
-              </div>
-              <dl class="readout">
-                <Show when={snapshot().tiled}>
-                  {(tiled) => (
-                    <div data-testid="analysis-mode">
-                      <dt>Analysis</dt>
-                      <dd>Tiled · {tiled().cachedTiles} cached</dd>
-                    </div>
-                  )}
-                </Show>
-                <div>
-                  <dt>Source</dt>
-                  <dd>{snapshot().sourceDurationSeconds?.toFixed(2) ?? '—'} s</dd>
-                </div>
-                <div data-testid="viewport-readout">
-                  <dt>Viewport</dt>
-                  <dd>{range() ? `${range()!.min.toFixed(2)}–${range()!.max.toFixed(2)} s` : '—'}</dd>
-                </div>
-                <div data-testid="cursor-readout">
-                  <dt>Cursor</dt>
-                  <dd>
-                    {snapshot().cursor
-                      ? `${snapshot().cursor!.timeSeconds.toFixed(2)} s${snapshot().cursor!.frequencyHz === undefined ? '' : ` · ${snapshot().cursor!.frequencyHz!.toFixed(0)} Hz`}`
-                      : '—'}
-                  </dd>
-                </div>
-                <div data-testid="selection-readout">
-                  <dt>Selection</dt>
-                  <dd>
-                    {selection()
-                      ? `${selection()!.timeSeconds.min.toFixed(2)}–${selection()!.timeSeconds.max.toFixed(2)} s`
-                      : '—'}
-                  </dd>
-                </div>
-              </dl>
-              <Show when={snapshot().tiled?.limited}>
-                <p class="hint">This view exceeds the tile cache. Zoom in or pan to inspect another region.</p>
+          <Show when={error() || analysisError()}>
+            <p class="error" role="alert">
+              {error() || analysisError()}
+            </p>
+          </Show>
+          <PlayerControls />
+          <div class="workspace">
+            <div class="main-column">
+              <Show when={builtins() && spectrogram()}>
+                <section class="panel">
+                  <div class="panel-header">
+                    <h2>Spectrogram</h2>
+                  </div>
+                  <SpectrogramViewer class="plot-host spectrogram-host" aria-label="Spectrogram" onError={showError} />
+                </section>
               </Show>
-            </section>
-          </aside>
-        </div>
-      </main>
+              <Show when={builtins() && waveform()}>
+                <section class="panel">
+                  <div class="panel-header">
+                    <h2>Waveform</h2>
+                  </div>
+                  <WaveformViewer class="plot-host waveform-host" aria-label="Waveform" onError={showError} />
+                </section>
+              </Show>
+            </div>
+            <aside class="side-column">
+              <CustomSpectrum />
+              <section class="panel">
+                <div class="panel-header">
+                  <h2>Readout</h2>
+                </div>
+                <dl class="readout">
+                  <Show when={snapshot().tiled}>
+                    {(tiled) => (
+                      <div data-testid="analysis-mode">
+                        <dt>Analysis</dt>
+                        <dd>
+                          {tiled().overviewActive
+                            ? tiled().model.overview
+                              ? `Overview · ${tiled().model.overview!.framesPerBucket} frames/bucket`
+                              : 'Preparing overview'
+                            : `Tiled · ${tiled().cachedTiles} cached`}
+                        </dd>
+                      </div>
+                    )}
+                  </Show>
+                  <div>
+                    <dt>Source</dt>
+                    <dd>{snapshot().sourceDurationSeconds?.toFixed(2) ?? '—'} s</dd>
+                  </div>
+                  <div data-testid="viewport-readout">
+                    <dt>Viewport</dt>
+                    <dd>{range() ? `${range()!.min.toFixed(2)}–${range()!.max.toFixed(2)} s` : '—'}</dd>
+                  </div>
+                  <div data-testid="cursor-readout">
+                    <dt>Cursor</dt>
+                    <dd>
+                      {snapshot().cursor
+                        ? `${snapshot().cursor!.timeSeconds.toFixed(2)} s${snapshot().cursor!.frequencyHz === undefined ? '' : ` · ${snapshot().cursor!.frequencyHz!.toFixed(0)} Hz`}`
+                        : '—'}
+                    </dd>
+                  </div>
+                  <div data-testid="selection-readout">
+                    <dt>Selection</dt>
+                    <dd>
+                      {selection()
+                        ? `${selection()!.timeSeconds.min.toFixed(2)}–${selection()!.timeSeconds.max.toFixed(2)} s`
+                        : '—'}
+                    </dd>
+                  </div>
+                </dl>
+                <Show when={snapshot().tiled?.limited}>
+                  <p class="hint">
+                    {snapshot().tiled?.overviewActive
+                      ? snapshot().tiled?.model.overview
+                        ? 'Peak overview of the recording. Zoom in for full analysis resolution.'
+                        : 'Preparing the full recording overview…'
+                      : 'This view exceeds the tile cache. Zoom in or pan to inspect another region.'}
+                  </p>
+                </Show>
+              </section>
+            </aside>
+          </div>
+        </main>
+      </PlayerProvider>
     </SpectralProvider>
   );
 }
@@ -254,5 +278,7 @@ if (import.meta.hot)
   import.meta.hot.dispose(() => {
     loadRevision++;
     dispose();
+    disconnectPlayer();
+    player.dispose();
     controller.dispose();
   });

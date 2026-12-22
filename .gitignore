@@ -13,3 +13,5 @@ coverage/
 playwright-report/
 test-results/
 /validation/reports/*.md
+
+benchmark-results/

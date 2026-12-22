@@ -1,10 +1,17 @@
-import type { TileLoadRequest, TiledAnalysisProvider } from '@spectral/controller';
-import type { AudioSource, PcmSignal } from '@spectral/core';
+import type { OverviewLoadRequest, TileLoadRequest, TiledAnalysisProvider } from '@spectral/controller';
+import { readStftBlocks, type AudioSource, type PcmSignal } from '@spectral/core';
+import { runReduction } from './reduction-client.js';
 import { analyzeAudioSource, type ChunkedWorkerOptions } from './client.js';
 import { executeAnalysis } from './execute.js';
 import type { SpectrogramAnalysisPlan } from './protocol.js';
 
-export type WorkerTileProviderOptions = Pick<ChunkedWorkerOptions, 'maxInputBytes' | 'maxReadFrames' | 'createWorker'>;
+export type WorkerTileProviderOptions = Pick<
+  ChunkedWorkerOptions,
+  'maxInputBytes' | 'maxReadFrames' | 'createWorker' | 'onPerformance'
+>;
+
+// A persistent reduction worker can process smaller blocks without paying worker startup per block.
+const overviewFramesPerChunk = 512;
 
 function emptyPcm(source: AudioSource): PcmSignal {
   const metadata = {
@@ -62,6 +69,63 @@ export function createWorkerTiledAnalysisProvider(
       }
 
       throw new RangeError('The requested tile has no frames');
+    },
+    async loadOverview({ source, framesPerBucket, maxBytes, signal, reportProgress }: OverviewLoadRequest) {
+      signal.throwIfAborted();
+      if (
+        source.frameCount === null ||
+        !Number.isSafeInteger(source.frameCount) ||
+        source.frameCount < 0 ||
+        !Number.isSafeInteger(framesPerBucket) ||
+        framesPerBucket < 1 ||
+        !Number.isSafeInteger(maxBytes) ||
+        maxBytes < 0
+      ) {
+        throw new RangeError('An overview requires a known source length and positive frame stride');
+      }
+
+      const { hopSize, windowLength, fftSize, precision } = snapshot.stft;
+      const totalFrames = Math.ceil(source.frameCount / hopSize);
+      const binCount = snapshot.output === 'mel' ? snapshot.mel.bandCount : fftSize / 2 + 1;
+      const Samples = precision === 'float32' ? Float32Array : Float64Array;
+      const length = Math.ceil(totalFrames / framesPerBucket) * binCount;
+      const bytes = length * source.channelCount * Samples.BYTES_PER_ELEMENT;
+      if (!Number.isSafeInteger(bytes) || bytes > maxBytes)
+        throw new RangeError('Spectrogram overview exceeds its byte budget');
+
+      const outputFrameBytes = Math.max(fftSize + 2, binCount) * source.channelCount * Samples.BYTES_PER_ELEMENT;
+      const outputBudget = snapshot.execution?.maxOutputBytes ?? 128 * 1024 * 1024;
+      const inputSamples = Math.floor(
+        (settings.maxInputBytes ?? 64 * 1024 * 1024) / (source.channelCount * (source.precision === 'float32' ? 4 : 8)),
+      );
+      const framesPerChunk = Math.max(
+        1,
+        Math.min(
+          overviewFramesPerChunk,
+          Math.floor(outputBudget / outputFrameBytes),
+          1 + Math.floor((inputSamples - windowLength) / hopSize),
+        ),
+      );
+      let completed = 0;
+      return runReduction(
+        {
+          kind: 'spectrogram-overview',
+          plan: snapshot,
+          totalFrames,
+          framesPerBucket,
+          channelCount: source.channelCount,
+          maxBytes,
+        },
+        readStftBlocks(source, snapshot.stft, { ...settings, framesPerChunk, signal, maxOutputBytes: outputBudget }),
+        {
+          ...settings,
+          signal,
+          onBlock(block) {
+            completed += block.frameCount;
+            reportProgress(completed / totalFrames);
+          },
+        },
+      );
     },
   };
 }

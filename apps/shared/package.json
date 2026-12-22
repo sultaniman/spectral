@@ -6,7 +6,8 @@
   "exports": {
     "./analysis": "./analysis.ts",
     "./demo-audio": "./demo-audio.ts",
-    "./playground.css": "./playground.css"
+    "./playground.css": "./playground.css",
+    "./playback": "./playback.ts"
   },
   "dependencies": {
     "@spectral/audio-file": "workspace:*",

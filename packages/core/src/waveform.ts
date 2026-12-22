@@ -24,7 +24,21 @@ export type WaveformEnvelopeResult =
   | (EnvelopeData<Float32Array> & { readonly precision: 'float32' })
   | (EnvelopeData<Float64Array> & { readonly precision: 'float64' });
 
-function createBucketEdges(startFrame: number, frameCount: number, bucketCount: number): Float64Array {
+export function createWaveformBucketEdges(startFrame: number, endFrame: number, bucketCount: number): Float64Array {
+  if (
+    !Number.isSafeInteger(startFrame) ||
+    startFrame < 0 ||
+    !Number.isSafeInteger(endFrame) ||
+    endFrame < startFrame ||
+    !Number.isSafeInteger(bucketCount) ||
+    bucketCount < 0 ||
+    bucketCount > endFrame - startFrame ||
+    (bucketCount === 0 && endFrame !== startFrame)
+  ) {
+    throw new RangeError('Invalid waveform bucket dimensions');
+  }
+
+  const frameCount = endFrame - startFrame;
   const edges = new Float64Array(bucketCount + 1);
   edges[0] = startFrame;
 
@@ -100,7 +114,7 @@ export function waveformEnvelope(
     throw new RangeError(`Waveform output requires ${requiredBytes} bytes (budget: ${maxOutputBytes} bytes)`);
   }
 
-  const bucketEdges = createBucketEdges(startFrame, frameCount, bucketCount);
+  const bucketEdges = createWaveformBucketEdges(startFrame, endFrame, bucketCount);
 
   function calculate<T extends PcmSamples>(allocate: (length: number) => T): { min: T; max: T }[] {
     return pcm.channels.map((samples) => {

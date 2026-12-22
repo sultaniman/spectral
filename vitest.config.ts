@@ -9,6 +9,7 @@ export default defineConfig({
       '@spectral/core': fileURLToPath(new URL('./packages/core/src/index.ts', import.meta.url)),
       '@spectral/visualization': fileURLToPath(new URL('./packages/visualization/src/index.ts', import.meta.url)),
       '@spectral/render-canvas': fileURLToPath(new URL('./packages/render-canvas/src/index.ts', import.meta.url)),
+      '@spectral/player': fileURLToPath(new URL('./packages/player/src/index.ts', import.meta.url)),
       '@spectral/workers': fileURLToPath(new URL('./packages/workers/src/index.ts', import.meta.url)),
     },
   },

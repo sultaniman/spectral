@@ -1,26 +1,33 @@
 import { StrictMode, useCallback, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createController } from '@spectral/controller';
+import { createPlayer, connectPlayer } from '@spectral/player';
 import { decodeAudio } from '@spectral/audio-file';
-import type { WaveformEnvelopeResult } from '@spectral/core';
 import {
   SpectralProvider,
+  PlayerProvider,
   SpectrogramViewer,
   WaveformViewer,
   useSpectralController,
   useSpectralSnapshot,
 } from '@spectral/react';
 import { createDemoPcm } from '@spectral/playground-shared/demo-audio';
+import { createDemoWave } from '@spectral/playground-shared/playback';
+import { PlayerControls } from './PlayerControls.js';
 import { startPlaygroundAnalysis } from '@spectral/playground-shared/analysis';
 import '@spectral/playground-shared/playground.css';
 
 const controller = createController();
+const player = createPlayer();
+const disconnectPlayer = connectPlayer(player, controller, { followPlayback: true });
 let loadRevision = 0;
 function loadSample() {
   loadRevision++;
-  return startPlaygroundAnalysis(controller, createDemoPcm());
+  const pcm = createDemoPcm();
+  startPlaygroundAnalysis(controller, pcm);
+  player.setSource(createDemoWave(pcm));
 }
-const initialEnvelope = loadSample();
+loadSample();
 
 function CustomSpectrum() {
   const snapshot = useSpectralSnapshot();
@@ -36,7 +43,9 @@ function CustomSpectrum() {
     const end = Math.max(start + 1, Math.floor(((i + 1) * model.frequency.count) / 48));
     let peak = 0;
     for (let bin = start; bin < Math.min(end, model.frequency.count); bin++) {
-      const value = model.valueAt(snapshot.channelIndex ?? 0, frame, bin);
+      const value = model.displayValueAt
+        ? model.displayValueAt(snapshot.channelIndex ?? 0, frame, bin)
+        : model.valueAt(snapshot.channelIndex ?? 0, frame, bin);
       if (value !== undefined) peak = Math.max(peak, snapshot.display.intensity!.toIntensity(value));
     }
     return peak;
@@ -60,7 +69,6 @@ function CustomSpectrum() {
 function App() {
   const c = useSpectralController();
   const s = useSpectralSnapshot();
-  const [envelope, setEnvelope] = useState<WaveformEnvelopeResult | undefined>(initialEnvelope);
   const [error, setError] = useState<string>();
   const [waveform, setWaveform] = useState(true);
   const [spectrogram, setSpectrogram] = useState(true);
@@ -82,7 +90,8 @@ function App() {
       context = new AudioContext();
       const source = await decodeAudio(await file.arrayBuffer(), context);
       if (revision !== loadRevision) return;
-      setEnvelope(startPlaygroundAnalysis(c, source));
+      startPlaygroundAnalysis(c, source);
+      player.setSource(file);
     } catch (cause) {
       if (revision === loadRevision) setError(cause instanceof Error ? cause.message : 'Could not open audio file');
     } finally {
@@ -108,7 +117,7 @@ function App() {
           className="primary"
           onClick={() => {
             setError(undefined);
-            setEnvelope(loadSample());
+            loadSample();
           }}
         >
           Load sample
@@ -128,7 +137,7 @@ function App() {
         <button onClick={() => c.zoom({ time: { factor: 0.5 } })}>Zoom out</button>
         <button onClick={() => c.pan({ time: -0.5 })}>Pan left</button>
         <button onClick={() => c.pan({ time: 0.5 })}>Pan right</button>
-        <button onClick={() => c.resetViewport()}>Reset view</button>
+        <button onClick={() => c.resetViewport()}>Fit view</button>
         <label>
           Palette{' '}
           <select onChange={(e) => c.setColorMap(e.target.value as 'viridis' | 'magma')}>
@@ -142,6 +151,7 @@ function App() {
           {error ?? (analysisError instanceof Error ? analysisError.message : String(analysisError))}
         </p>
       )}
+      <PlayerControls />
       <div className="workspace">
         <div className="main-column">
           <section className="panel">
@@ -166,7 +176,7 @@ function App() {
                 <div className="panel-header">
                   <h3>Waveform</h3>
                 </div>
-                <WaveformViewer className="plot-host waveform-host" envelope={envelope} onError={onViewerError} />
+                <WaveformViewer className="plot-host waveform-host" onError={onViewerError} />
               </>
             )}
             {builtins && spectrogram && (
@@ -210,7 +220,13 @@ function App() {
               {s.tiled && (
                 <div data-testid="analysis-mode">
                   <dt>Analysis</dt>
-                  <dd>Tiled · {s.tiled.cachedTiles} cached</dd>
+                  <dd>
+                    {s.tiled.overviewActive
+                      ? s.tiled.model.overview
+                        ? `Overview · ${s.tiled.model.overview.framesPerBucket} frames/bucket`
+                        : 'Preparing overview'
+                      : `Tiled · ${s.tiled.cachedTiles} cached`}
+                  </dd>
                 </div>
               )}
               <div>
@@ -241,7 +257,13 @@ function App() {
               </div>
             </dl>
             {s.tiled?.limited && (
-              <p className="hint">This view exceeds the tile cache. Zoom in or pan to inspect another region.</p>
+              <p className="hint">
+                {s.tiled.overviewActive
+                  ? s.tiled.model.overview
+                    ? 'Peak overview of the recording. Zoom in for full analysis resolution.'
+                    : 'Preparing the full recording overview…'
+                  : 'This view exceeds the tile cache. Zoom in or pan to inspect another region.'}
+              </p>
             )}
           </section>
         </aside>
@@ -253,7 +275,9 @@ const root = createRoot(document.getElementById('root')!);
 root.render(
   <StrictMode>
     <SpectralProvider controller={controller}>
-      <App />
+      <PlayerProvider player={player}>
+        <App />
+      </PlayerProvider>
     </SpectralProvider>
   </StrictMode>,
 );
@@ -261,5 +285,7 @@ if (import.meta.hot)
   import.meta.hot.dispose(() => {
     loadRevision++;
     root.unmount();
+    disconnectPlayer();
+    player.dispose();
     controller.dispose();
   });

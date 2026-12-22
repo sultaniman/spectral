@@ -17,7 +17,8 @@
     "react-dom": "^19.3.1",
     "@spectral/audio-file": "workspace:*",
     "@spectral/visualization": "workspace:*",
-    "@spectral/playground-shared": "workspace:*"
+    "@spectral/playground-shared": "workspace:*",
+    "@spectral/player": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "^19.3.4",

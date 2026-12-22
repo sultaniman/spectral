@@ -69,7 +69,8 @@ test('a module worker analyzes PCM and integrates with the controller', async ({
       channels,
     };
     const expected = melSpectrogram(powerSpectrogram(stft(source, options)), mel);
-    const analyzer = createWorkerAnalyzer();
+    const performanceSamples: import('../../packages/workers/src/index.js').WorkerPerformanceSample[] = [];
+    const analyzer = createWorkerAnalyzer({ onPerformance: (sample) => performanceSamples.push(sample) });
     const result = await analyzer.analyze(source, plan);
     const floatBuffers = buffers.map((buffer) => new Float32Array(buffer));
     const floatSource = {
@@ -148,6 +149,7 @@ test('a module worker analyzes PCM and integrates with the controller', async ({
       },
       floatMatches,
       additionalOutputsMatch,
+      performanceSamples,
       unchanged: buffers.every(
         (buffer, index) => buffer.byteLength > 0 && Array.from(buffer).every((x, i) => x === original[index][i]),
       ),
@@ -163,6 +165,14 @@ test('a module worker analyzes PCM and integrates with the controller', async ({
   expect(outcome.unchanged).toBe(true);
   expect(outcome.floatMatches).toBe(true);
   expect(outcome.additionalOutputsMatch).toBe(true);
+  expect(outcome.performanceSamples).toHaveLength(5);
+  expect(outcome.performanceSamples[0].inputBytes).toBe(64 * 2 * Float64Array.BYTES_PER_ELEMENT);
+  expect(outcome.performanceSamples[1].inputBytes).toBe(64 * 2 * Float32Array.BYTES_PER_ELEMENT);
+  for (const sample of outcome.performanceSamples) {
+    expect(sample.elapsedMs).toBeGreaterThanOrEqual(0);
+    expect(sample.workerDurationMs).toBeGreaterThanOrEqual(0);
+    expect(sample.outputBytes).toBeGreaterThan(0);
+  }
   expect(outcome.statuses).toContain('running');
   expect(outcome.statuses).toContain('ready');
   expect(outcome.cancelled).toBe(true);
@@ -351,16 +361,45 @@ test('a shared controller loads viewport tiles, reuses overlap and renders cache
       return controller.getSnapshot();
     };
     controller.setSource(source);
+    let workersCreated = 0;
+    const performanceSamples: import('../../packages/workers/src/index.js').WorkerPerformanceSample[] = [];
     controller.startTiledAnalysis({
-      provider: createWorkerTiledAnalysisProvider(plan, { maxReadFrames: 8 }),
+      provider: createWorkerTiledAnalysisProvider(plan, {
+        maxReadFrames: 8,
+        // Five analysis frames per chunk, crossing the four-frame overview bucket boundaries.
+        maxInputBytes: 64,
+        createWorker: () => {
+          workersCreated++;
+          return new Worker('/worker.js', { type: 'module' });
+        },
+        onPerformance: (sample) => performanceSamples.push(sample),
+      }),
       framesPerTile: 4,
       maxTiles: 2,
       maxBytes: 160,
+      overview: { maxBuckets: 8, maxBytes: 160 },
     });
     const initial = await ready();
+    const overviewWorker = { count: workersCreated, samples: performanceSamples.slice() };
     const limited =
-      initial.tiled?.limited === true && initial.tiled.cachedTiles === 2 && initial.tiled.cachedBytes <= 160;
+      initial.tiled?.limited === true &&
+      initial.tiled.cachedTiles === 0 &&
+      initial.tiled.model.overviewActive &&
+      initial.tiled.overviewBytes === 160;
     const missing = initial.tiled?.model.valueAt(0, 0, 0) === undefined;
+    const reference = powerSpectrogram(stft(pcm, plan.stft));
+    const overviewParity =
+      initial.tiled?.model.overview?.framesPerBucket === 4 &&
+      Array.from({ length: reference.shape.frameCount }, (_, frame) => frame).every((frame) => {
+        const bucket = Math.floor(frame / 4) * 4;
+        const expected = Math.max(
+          ...Array.from(
+            { length: 4 },
+            (_, index) => reference.channels[0][(bucket + index) * reference.shape.binCount],
+          ),
+        );
+        return initial.tiled?.model.displayValueAt(0, frame, 0) === expected;
+      });
     if (!initial.viewport) throw new Error('Missing global viewport');
     const step = plan.stft.hopSize / pcm.sampleRate;
     const frequencyHz = initial.viewport.frequencyHz;
@@ -420,6 +459,8 @@ test('a shared controller loads viewport tiles, reuses overlap and renders cache
     return {
       limited,
       missing,
+      overviewParity,
+      overviewWorker,
       parity,
       tiledPixels,
       densePixels,
@@ -434,6 +475,11 @@ test('a shared controller loads viewport tiles, reuses overlap and renders cache
 
   expect(outcome.limited).toBe(true);
   expect(outcome.missing).toBe(true);
+  expect(outcome.overviewParity).toBe(true);
+  expect(outcome.overviewWorker.count).toBe(1);
+  expect(outcome.overviewWorker.samples).toHaveLength(1);
+  expect(outcome.overviewWorker.samples[0].outputBytes).toBe(160);
+  expect(outcome.overviewWorker.samples[0].workerDurationMs).toBeGreaterThanOrEqual(0);
   expect(outcome.parity).toBe(true);
   expect(outcome.tiledPixels).toEqual(outcome.densePixels);
   expect(outcome.overlapReused).toBe(true);
@@ -442,4 +488,98 @@ test('a shared controller loads viewport tiles, reuses overlap and renders cache
   expect(outcome.melParity).toBe(true);
   expect(outcome.melBudget).toBe(true);
   expect(outcome.boundedReads).toBe(true);
+});
+
+test('one worker extracts exact waveform extrema across bounded PCM reads', async ({ page }) => {
+  await serveWorkerModules(page);
+
+  const outcome = await page.evaluate(async () => {
+    const urls = { core: '/core.js', workers: '/workers.js' };
+    const { waveformEnvelope } = (await import(urls.core)) as typeof import('../../packages/core/src/index.js');
+    const { extractWaveformEnvelope } = (await import(
+      urls.workers
+    )) as typeof import('../../packages/workers/src/index.js');
+    const channels = [
+      Float64Array.from({ length: 37 }, (_, i) => (i % 7 === 0 ? -0 : Math.sin(i))),
+      Float64Array.from({ length: 37 }, (_, i) => (i % 5 === 0 ? 0 : Math.cos(i))),
+    ];
+    const pcm = {
+      sampleRate: 8000,
+      sampleUnit: 'V',
+      channelLabels: ['left', 'right'],
+      frameCount: 37,
+      precision: 'float64' as const,
+      channels,
+    };
+    const original = channels.map((channel) => channel.slice());
+    const reads: { start: number; count: number }[] = [];
+    const source: import('../../packages/core/src/index.js').AudioSource = {
+      sampleRate: pcm.sampleRate,
+      sampleUnit: pcm.sampleUnit,
+      channelLabels: pcm.channelLabels,
+      frameCount: pcm.frameCount,
+      precision: 'float64',
+      channelCount: channels.length,
+      seekable: true,
+      async read(start, count, signal) {
+        signal?.throwIfAborted();
+        reads.push({ start, count });
+        return {
+          startFrame: start,
+          frameCount: count,
+          channels: channels.map((channel) => channel.slice(start, start + count)),
+        };
+      },
+    };
+    const options = { startFrame: 2, endFrame: 31, bucketCount: 5 };
+    const reference = waveformEnvelope(pcm, options);
+    const samples: import('../../packages/workers/src/index.js').WorkerPerformanceSample[] = [];
+    let workersCreated = 0;
+    const execution = {
+      maxReadFrames: 4,
+      maxInputBytes: 64,
+      createWorker: () => {
+        workersCreated++;
+        return new Worker('/worker.js', { type: 'module' });
+      },
+      onPerformance: (sample: import('../../packages/workers/src/index.js').WorkerPerformanceSample) =>
+        samples.push(sample),
+    };
+    const actual = await extractWaveformEnvelope(source, options, execution);
+    const fromPcm = await extractWaveformEnvelope(pcm, options, execution);
+    const equal = (a: ArrayLike<number>, b: ArrayLike<number>) =>
+      a.length === b.length && Array.from(a).every((value, i) => Object.is(value, b[i]));
+    const parity = [actual, fromPcm].every(
+      (result) =>
+        result.sourceFrameCount === reference.sourceFrameCount &&
+        result.startFrame === reference.startFrame &&
+        result.endFrame === reference.endFrame &&
+        result.sampleRate === reference.sampleRate &&
+        result.sampleUnit === reference.sampleUnit &&
+        result.channelLabels?.join() === reference.channelLabels?.join() &&
+        equal(result.bucketEdges, reference.bucketEdges) &&
+        result.channels.every(
+          (channel, i) =>
+            equal(channel.min, reference.channels[i].min) && equal(channel.max, reference.channels[i].max),
+        ),
+    );
+    return {
+      parity,
+      workersCreated,
+      samples,
+      boundedReads:
+        reads.length > 1 && reads.every(({ start, count }) => start >= 2 && count <= 4 && start + count <= 31),
+      unchanged: channels.every((channel, i) => equal(channel, original[i])),
+    };
+  });
+
+  expect(outcome.parity).toBe(true);
+  expect(outcome.unchanged).toBe(true);
+  expect(outcome.boundedReads).toBe(true);
+  expect(outcome.workersCreated).toBe(2);
+  expect(outcome.samples).toHaveLength(2);
+  for (const sample of outcome.samples) {
+    expect(sample.inputBytes).toBe(29 * 2 * Float64Array.BYTES_PER_ELEMENT);
+    expect(sample.outputBytes).toBe((6 + 5 * 2 * 2) * Float64Array.BYTES_PER_ELEMENT);
+  }
 });

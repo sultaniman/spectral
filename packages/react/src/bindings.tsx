@@ -38,7 +38,9 @@ export interface ViewerProps {
   'aria-label'?: string;
   selectionMode?: 'time' | 'time-frequency';
   onError?: (error: unknown) => void;
+  onRender?: WaveformViewerOptions['onRender'];
   envelope?: WaveformViewerOptions['envelope'];
+  loadEnvelope?: WaveformViewerOptions['loadEnvelope'];
 }
 
 function Viewer({
@@ -50,20 +52,25 @@ function Viewer({
   'aria-label': label,
   selectionMode,
   onError,
+  onRender,
   envelope,
+  loadEnvelope,
 }: ViewerProps & { kind: 'spectrogram' | 'waveform' }) {
   const resolved = useSpectralController(controller);
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!host.current) return;
-    if (kind === 'spectrogram') return mountSpectrogram(host.current, resolved, { viewId, selectionMode, onError });
+    if (kind === 'spectrogram')
+      return mountSpectrogram(host.current, resolved, { viewId, selectionMode, onError, onRender });
     return mountWaveform(host.current, resolved, {
       viewId,
       selectionMode: selectionMode === 'time' ? 'time' : undefined,
       onError,
+      onRender,
       envelope,
+      loadEnvelope,
     });
-  }, [kind, resolved, viewId, selectionMode, onError, envelope]);
+  }, [kind, resolved, viewId, selectionMode, onError, onRender, envelope, loadEnvelope]);
   return <div ref={host} className={className} style={style} aria-label={label} />;
 }
 

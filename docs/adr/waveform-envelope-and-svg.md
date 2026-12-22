@@ -10,6 +10,8 @@ Extract signed per-channel PCM extrema in `@spectral/core`. Project them to bars
 
 An overview waveform must keep short transients visible when many samples fit in one display column. Bucket minima and maxima preserve those extremes and retain polarity for scientific readouts. Keeping the time and geometry calculations in shared code lets a waveform line up with a spectrogram and gives framework bindings the same data as the built-in renderer.
 
+The [worker-side reduction decision](worker-reductions.md) extends the same envelope conventions to bounded asynchronous extraction in the browser viewer.
+
 ## Consequences
 
 ### Envelope extraction

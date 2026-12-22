@@ -1,5 +1,6 @@
 import type { SpectralController } from '@spectral/controller';
-import { waveformEnvelope, type WaveformEnvelopeResult } from '@spectral/core';
+import type { WaveformEnvelopeResult } from '@spectral/core';
+import { extractWaveformEnvelope } from '@spectral/workers';
 import { drawSpectrogram, resizeCanvas } from '@spectral/render-canvas';
 import {
   bindCursorInteraction,
@@ -21,16 +22,34 @@ import {
   waveformFrameRange,
 } from '@spectral/visualization';
 
+export interface ViewRenderSample {
+  readonly kind: 'spectrogram' | 'waveform';
+  /** JavaScript work in the scheduled draw callback, in milliseconds. */
+  readonly durationMs: number;
+  /** Content drawing time, in milliseconds. Zero when no content draw was performed. */
+  readonly contentDurationMs: number;
+  readonly contentDrawn: boolean;
+  /** Whether a dense result, at least one tile, an overview, or a waveform envelope is available. */
+  readonly hasData: boolean;
+  /** Plot width and height in CSS pixels. */
+  readonly width: number;
+  readonly height: number;
+  readonly devicePixelRatio: number;
+}
+
 export interface SpectrogramViewerOptions {
   readonly viewId?: string;
   readonly selectionMode?: 'time' | 'time-frequency';
   readonly onError?: (error: unknown) => void;
+  readonly onRender?: (sample: ViewRenderSample) => void;
 }
 export interface WaveformViewerOptions {
   readonly viewId?: string;
   readonly selectionMode?: 'time';
   readonly onError?: (error: unknown) => void;
+  readonly onRender?: (sample: ViewRenderSample) => void;
   readonly envelope?: WaveformEnvelopeResult;
+  readonly loadEnvelope?: typeof extractWaveformEnvelope;
 }
 let nextId = 0;
 const ns = 'http://www.w3.org/2000/svg';
@@ -39,7 +58,10 @@ function mount(
   host: HTMLElement,
   controller: SpectralController,
   kind: 'spectrogram' | 'waveform',
-  options: SpectrogramViewerOptions & { readonly envelope?: WaveformEnvelopeResult },
+  options: SpectrogramViewerOptions & {
+    readonly envelope?: WaveformEnvelopeResult;
+    readonly loadEnvelope?: typeof extractWaveformEnvelope;
+  },
 ): () => void {
   const doc = host.ownerDocument;
   const win = doc.defaultView!;
@@ -95,6 +117,7 @@ function mount(
   let previous: readonly unknown[] = [];
   let envelopeKey: readonly unknown[] = [];
   let cachedEnvelope: WaveformEnvelopeResult | undefined;
+  let envelopeAbort: AbortController | undefined;
   let axisKey: readonly unknown[] = [];
   let ownedPreview: ReturnType<SpectralController['getSnapshot']>['selectionPreview'];
   const scales = () => {
@@ -133,10 +156,25 @@ function mount(
   const draw = () => {
     frame = 0;
     if (stopped) return;
+    const onRender = options.onRender;
+    const start = onRender ? win.performance.now() : 0;
+    let contentDurationMs = 0;
+    let contentDrawn = false;
+    let hasData = false;
+    let width = 0;
+    let height = 0;
+    let ratio = 1;
     try {
       const s = controller.getSnapshot();
-      const { width, height } = plot.getBoundingClientRect();
-      const ratio = win.devicePixelRatio || 1;
+      ({ width, height } = plot.getBoundingClientRect());
+      ratio = win.devicePixelRatio || 1;
+      hasData =
+        !s.disposed &&
+        (kind === 'spectrogram'
+          ? s.tiled
+            ? s.tiled.model.tiles.length > 0 || !!s.tiled.model.overview
+            : !!s.spectrogram
+          : !!s.timeRange && s.channelIndex !== undefined && !!cachedEnvelope);
       const key =
         kind === 'spectrogram'
           ? [
@@ -160,11 +198,13 @@ function mount(
               s.channelIndex,
               s.display.waveformAmplitudeLimit,
               options.envelope,
+              cachedEnvelope,
               width,
               height,
             ];
       if (key.some((value, i) => value !== previous[i])) {
         previous = key;
+        const contentStart = onRender ? win.performance.now() : 0;
         if (kind === 'spectrogram') {
           const canvas = surface as HTMLCanvasElement;
           resizeCanvas(canvas, { cssWidth: width, cssHeight: height, devicePixelRatio: ratio });
@@ -172,7 +212,7 @@ function mount(
           if (context) {
             context.clearRect(0, 0, canvas.width, canvas.height);
             const model = s.tiled?.model ?? s.spectrogram;
-            if (!s.disposed && model && s.display.intensity && s.channelIndex !== undefined)
+            if (!s.disposed && model && s.display.intensity && s.channelIndex !== undefined) {
               drawSpectrogram(context, {
                 model,
                 viewportModel: s.viewportModel,
@@ -181,25 +221,78 @@ function mount(
                 intensity: s.display.intensity,
                 colorMap: s.display.colorMap,
               });
+              contentDrawn = true;
+            }
           }
         } else {
           const svg = surface as SVGSVGElement;
           svg.replaceChildren();
+          if (s.disposed || !s.source || !s.timeRange || s.channelIndex === undefined || width <= 0 || height <= 0) {
+            envelopeAbort?.abort();
+            envelopeAbort = undefined;
+            envelopeKey = [];
+            cachedEnvelope = undefined;
+          }
           if (!s.disposed && s.timeRange && s.channelIndex !== undefined && width > 0 && height > 0) {
             const source = s.source;
             const range = source && 'channels' in source ? waveformFrameRange(source, s.timeRange) : undefined;
-            const count = Math.max(1, Math.floor(width / 4));
+            const count = range ? Math.max(1, Math.floor(width / 4)) : 2048;
             const nextKey = [source, range?.startFrame, range?.endFrame, count, options.envelope];
             if (nextKey.some((value, i) => value !== envelopeKey[i])) {
+              envelopeAbort?.abort();
+              envelopeAbort = undefined;
               envelopeKey = nextKey;
-              cachedEnvelope =
-                options.envelope ??
-                (source && 'channels' in source && range
-                  ? waveformEnvelope(source, { ...range, bucketCount: count })
-                  : undefined);
+              cachedEnvelope = options.envelope;
+              // Sequential sources may already be consumed by an analysis job. The default
+              // waveform loader requires a separate range-readable source or in-memory PCM.
+              if (
+                !options.envelope &&
+                source &&
+                (options.loadEnvelope || 'channels' in source || (source.seekable && source.frameCount !== null))
+              ) {
+                const abort = new AbortController();
+                envelopeAbort = abort;
+                const isCurrent = () => {
+                  const current = controller.getSnapshot();
+                  const bounds = plot.getBoundingClientRect();
+                  if (
+                    stopped ||
+                    abort.signal.aborted ||
+                    current.disposed ||
+                    current.source !== source ||
+                    !current.timeRange ||
+                    bounds.width <= 0 ||
+                    bounds.height <= 0
+                  )
+                    return false;
+                  const currentRange = 'channels' in source ? waveformFrameRange(source, current.timeRange) : undefined;
+                  return (
+                    currentRange?.startFrame === range?.startFrame &&
+                    currentRange?.endFrame === range?.endFrame &&
+                    (!range || Math.max(1, Math.floor(bounds.width / 4)) === count)
+                  );
+                };
+                void (options.loadEnvelope ?? extractWaveformEnvelope)(
+                  source,
+                  { ...range, bucketCount: count },
+                  { signal: abort.signal },
+                )
+                  .then((result) => {
+                    if (!isCurrent()) return;
+                    cachedEnvelope = result;
+                    schedule();
+                  })
+                  .catch((error: unknown) => {
+                    if (!isCurrent()) return;
+                    if (options.onError) options.onError(error);
+                    else if (typeof globalThis.reportError === 'function') globalThis.reportError(error);
+                    else console.error(error);
+                  });
+              }
             }
             const envelope = cachedEnvelope;
-            if (envelope)
+            hasData = !!envelope;
+            if (envelope) {
               drawWaveform(svg, {
                 envelope,
                 timeSeconds: s.timeRange,
@@ -208,8 +301,11 @@ function mount(
                 channelIndex: s.channelIndex,
                 amplitudeLimit: s.display.waveformAmplitudeLimit,
               });
+              contentDrawn = true;
+            }
           }
         }
+        if (onRender && contentDrawn) contentDurationMs = win.performance.now() - contentStart;
       }
       overlay.setAttribute('viewBox', `0 0 ${width} ${height}`);
       const current = scales();
@@ -250,7 +346,7 @@ function mount(
       drawAnnotations(annotations, projections);
       playback.replaceChildren();
       if (
-        s.playback.playing &&
+        (s.playback.playing || s.playback.timeSeconds > 0) &&
         s.playback.timeSeconds >= current.time.domain.min &&
         s.playback.timeSeconds <= current.time.domain.max
       ) {
@@ -305,6 +401,24 @@ function mount(
       if (options.onError) options.onError(error);
       else if (typeof globalThis.reportError === 'function') globalThis.reportError(error);
       else console.error(error);
+    } finally {
+      if (onRender) {
+        const durationMs = win.performance.now() - start;
+        try {
+          onRender({
+            kind,
+            durationMs,
+            contentDurationMs,
+            contentDrawn,
+            hasData,
+            width,
+            height,
+            devicePixelRatio: ratio,
+          });
+        } catch {
+          // Observers must not interfere with rendering.
+        }
+      }
     }
   };
   const schedule = () => {
@@ -322,6 +436,7 @@ function mount(
       controller.updateSelection({ type: 'cancel' });
     }
     stopped = true;
+    envelopeAbort?.abort();
     uncursor();
     unselection();
     unsubscribe();

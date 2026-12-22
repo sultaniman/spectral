@@ -318,3 +318,48 @@ fieldset {
     gap: 6px;
   }
 }
+
+.player-panel {
+  margin-bottom: 14px;
+}
+
+.player-transport,
+.player-settings {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.player-position {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.player-position input {
+  flex: 1;
+  min-width: 0;
+}
+
+.player-time {
+  min-width: 3ch;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.player-settings {
+  margin-top: 10px;
+  gap: 12px;
+}
+
+.player-settings .control-row {
+  margin: 0;
+}
+
+.player-settings input[type='range'] {
+  width: 100px;
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { powerSpectrogram, stft, type AudioSource } from '@spectral/core';
-import { createTiledAnalysisSession, type TileLoadRequest } from '../src/tiled-analysis.js';
+import { createTiledAnalysisSession, type OverviewLoadRequest, type TileLoadRequest } from '../src/tiled-analysis.js';
 
 function setup(frameCount = 40) {
   const source: AudioSource = {
@@ -36,6 +36,76 @@ const flush = async () => {
 };
 
 describe('tiled analysis session', () => {
+  it('loads one bounded overview for wide views and reuses it while returning to detail', async () => {
+    const { source, provider } = setup();
+    const loadOverview = vi.fn(async (request: OverviewLoadRequest) => {
+      request.reportProgress(0.5);
+      return { framesPerBucket: request.framesPerBucket, channels: [new Float32Array(15).fill(2)] };
+    });
+    const change = vi.fn();
+    const session = createTiledAnalysisSession(
+      source,
+      {
+        provider: { ...provider, loadOverview },
+        framesPerTile: 4,
+        maxTiles: 1,
+        overview: { maxBuckets: 5, maxBytes: 60 },
+      },
+      change,
+    );
+    session.request({ start: 0, endExclusive: 20 });
+    await flush();
+    expect(loadOverview).toHaveBeenCalledOnce();
+    expect(provider.loadTile).not.toHaveBeenCalled();
+    expect(session.getSnapshot()).toMatchObject({
+      overviewActive: true,
+      overviewBytes: 60,
+      cachedTiles: 0,
+      cacheHits: 0,
+      cacheMisses: 0,
+    });
+    expect(session.getSnapshot().model.displayValueAt(0, 19, 0)).toBe(2);
+    expect(session.getSnapshot().model.valueAt(0, 19, 0)).toBeUndefined();
+    expect(change.mock.lastCall?.[1]).toEqual({ status: 'ready' });
+    session.request({ start: 0, endExclusive: 4 });
+    await flush();
+    expect(session.getSnapshot().overviewActive).toBe(false);
+    expect(session.getSnapshot().model.displayValueAt(0, 0, 0)).toBe(0);
+    session.request({ start: 8, endExclusive: 20 });
+    await flush();
+    expect(loadOverview).toHaveBeenCalledOnce();
+    expect(session.getSnapshot().model.overviewActive).toBe(true);
+    session.request({ start: 12, endExclusive: 16 });
+    await flush();
+    expect(session.getSnapshot()).toMatchObject({ cacheHits: 0, cacheMisses: 2 });
+  });
+
+  it('cancels a pending overview when zooming into detail and ignores a late result', async () => {
+    const { source, provider } = setup();
+    let resolve!: (value: { framesPerBucket: number; channels: Float32Array[] }) => void;
+    const loadOverview = vi.fn(
+      (request: OverviewLoadRequest) =>
+        new Promise<{ framesPerBucket: number; channels: Float32Array[] }>((done) => {
+          resolve = done;
+          request.reportProgress(0.25);
+        }),
+    );
+    const session = createTiledAnalysisSession(
+      source,
+      { provider: { ...provider, loadOverview }, framesPerTile: 4, maxTiles: 1, overview: { maxBuckets: 5 } },
+      vi.fn(),
+    );
+    session.request({ start: 0, endExclusive: 20 });
+    await flush();
+    const request = loadOverview.mock.calls[0][0];
+    session.request({ start: 0, endExclusive: 4 });
+    expect(request.signal.aborted).toBe(true);
+    resolve({ framesPerBucket: request.framesPerBucket, channels: [new Float32Array(15).fill(9)] });
+    await flush();
+    expect(session.getSnapshot().overviewBytes).toBe(0);
+    expect(session.getSnapshot().cachedTiles).toBe(1);
+  });
+
   it('starts empty and handles empty requests without loading', async () => {
     const { source, provider } = setup();
     const change = vi.fn();
@@ -65,6 +135,7 @@ describe('tiled analysis session', () => {
       await flush();
     }
     expect(provider.loadTile.mock.calls.map(([r]) => r.startFrame)).toEqual([0, 4, 8]);
+    expect(session.getSnapshot()).toMatchObject({ cacheHits: 1, cacheMisses: 3, cacheEvictions: 1 });
     expect(session.getSnapshot().model.tiles.map((tile) => tile.startFrame)).toEqual([0, 8]);
   });
 

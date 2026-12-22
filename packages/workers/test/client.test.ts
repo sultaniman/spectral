@@ -43,6 +43,38 @@ describe('worker analyzer', () => {
     expect(progress).toHaveBeenCalledOnce();
   });
 
+  it('reports transferred bytes and tolerates observer errors', async () => {
+    const worker = new FakeWorker();
+    const observer = vi.fn(() => {
+      throw new Error('observer');
+    });
+    const analyzer = createWorkerAnalyzer({ createWorker: () => worker as unknown as Worker, onPerformance: observer });
+    const result = analyzer.analyze(pcm, plan);
+    worker.send(response(1, { type: 'result', result: power, workerDurationMs: 2 }));
+    await expect(result).resolves.toEqual(power);
+    expect(observer).toHaveBeenCalledWith({
+      elapsedMs: expect.any(Number),
+      workerDurationMs: 2,
+      inputBytes: 8,
+      outputBytes: 12,
+    });
+  });
+
+  it('does not report a successful measurement when worker cleanup fails', async () => {
+    const worker = new FakeWorker();
+    worker.terminate.mockImplementationOnce(() => {
+      throw new Error('cleanup');
+    });
+    const observer = vi.fn();
+    const analyzer = createWorkerAnalyzer({ createWorker: () => worker as unknown as Worker, onPerformance: observer });
+    const result = analyzer.analyze(pcm, plan);
+
+    worker.send(response(1, { type: 'result', result: power, workerDurationMs: 2 }));
+
+    await expect(result).rejects.toThrow('cleanup');
+    expect(observer).not.toHaveBeenCalled();
+  });
+
   it('rejects busy jobs and supports abort listener reentry', async () => {
     const workers: FakeWorker[] = [];
     const analyzer = createWorkerAnalyzer({

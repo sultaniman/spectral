@@ -95,6 +95,6 @@ export interface WorkerRequest {
 }
 export type WorkerResponse = { readonly version: typeof ANALYSIS_WORKER_PROTOCOL_VERSION; readonly id: number } & (
   | { readonly type: 'progress'; readonly fraction: number }
-  | { readonly type: 'result'; readonly result: WorkerAnalysisResult }
+  | { readonly type: 'result'; readonly result: WorkerAnalysisResult; readonly workerDurationMs?: number }
   | { readonly type: 'error'; readonly error: { readonly name: string; readonly message: string } }
 );

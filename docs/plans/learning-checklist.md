@@ -1,6 +1,6 @@
 # Spectral learning checklist
 
-**Current focus** Framework bindings and custom reactive visualization.
+**Current focus** Composable audio playback and transport synchronization.
 
 Check off a topic once you can explain it, work through a small example, and relate it to Spectral's implementation or a numerical reference. Add new topics as development progresses.
 
@@ -215,6 +215,41 @@ Check off a topic once you can explain it, work through a small example, and rel
 
 [Binding decision](../adr/react-and-solid-bindings.md) | [React](../../packages/react/src/bindings.tsx) | [Solid](../../packages/solid/src/bindings.tsx) | [Shared viewer](../../packages/viewer/src/index.ts)
 
+## Audio playback and transport synchronization
+
+- [ ] **Native media playback.** Follow the lifecycle of a URL or encoded audio blob from metadata loading through play, pause, seek, and ended events. Compare its clock with the decoded analysis timeline.
+- [ ] **Media resources and cancellation.** Trace object URL creation and disposal, browser play permission, and what happens when a source is replaced during an unresolved play request.
+- [ ] **Bidirectional synchronization.** Follow a controller seek to the native media element and a media clock update back into the controller. Explain how the connection avoids feedback loops and follows a playback position outside the viewport.
+- [ ] **Practice.** Play and seek a long recording with tiled analysis enabled. Customize volume or speed controls in one integration and verify the shared playhead and viewport.
+
+[Player decision](../adr/composable-audio-player.md) | [Transport](../../packages/player/src/player.ts) | [Controller connection](../../packages/player/src/controller.ts)
+
+## Spectrogram overviews
+
+- [ ] **Peak pooling.** Aggregate consecutive STFT frames independently for each frequency bin and channel. Compare the overview with simple center sampling and explain why short transients remain visible.
+- [ ] **Resolution-aware reads.** Distinguish exact spectral cells from overview display values and estimate the memory cost of both representations.
+- [ ] **Practice.** Fit a long recording into a short plot, zoom to a transient, and compare the overview with the detailed tiles without changing transform settings.
+
+[Overview decision](../adr/spectrogram-overview.md) | [Tiled model](../../packages/visualization/src/spectrogram.ts) | [Worker provider](../../packages/workers/src/tiled.ts)
+
+## Browser performance instrumentation
+
+- [ ] **Monotonic clocks and worker latency.** Measure a worker job end to end and compare its elapsed time with execution time measured inside the worker. Explain the remaining preparation, startup, transfer, and scheduling costs.
+- [ ] **Cache effectiveness and memory accounting.** Derive a hit ratio from requests and compare retained cache bytes with temporary buffers and the decoded PCM size.
+- [ ] **Rendering and responsiveness.** Compare content redraws with overlay updates, observe animation-frame gaps, and identify long main-thread tasks. Explain how canvas device pixel ratio affects pixel work.
+- [ ] **Reproducible benchmarks.** Compare short and long recordings using the same sample rate, FFT parameters, viewport, and browser. Evaluate cold and warm cache results and repeat runs to estimate variance.
+
+[Performance instrumentation decision](../adr/performance-instrumentation.md)
+
+## Worker-side reductions
+
+- [ ] **Streaming extrema.** Derive waveform and spectrogram reduction equations and follow a bucket that crosses multiple PCM or STFT blocks. Compare the streamed result against the batch result.
+- [ ] **Transfer ownership and backpressure.** Trace worker start, block acknowledgement, final result and cancellation. Estimate cumulative transferred bytes and the largest simultaneously retained block.
+- [ ] **Asynchronous invalidation.** Trace a waveform request through viewport changes and source replacement. Explain how abort signals and result identity prevent stale display data.
+- [ ] **Practice.** Compare benchmark reports before and after the reduction changes. Inspect worker job counts, transferred bytes, first-fit latency and main-thread timing.
+
+[Worker-side reduction decision](../adr/worker-reductions.md)
+
 ## Numerical validation and engineering
 
 - [ ] **Floating-point arithmetic.** Understand Float32 and Float64 precision, rounding, overflow, underflow, and accuracy near zero.
@@ -229,6 +264,6 @@ Check off a topic once you can explain it, work through a small example, and rel
 
 - [ ] Cepstral feature dynamics, including delta and second-order delta coefficients.
 - [ ] Svelte and Web Component adapters, including reactive lifecycle and embedding.
-- [ ] Multiresolution spectrogram overviews and accelerated rendering.
+- [ ] Accelerated rendering and multiresolution cache design.
 
 [Product roadmap](../specs/spectral-product-and-technical-spec.md#9-delivery-sequence)

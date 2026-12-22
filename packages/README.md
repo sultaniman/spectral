@@ -547,6 +547,16 @@ analyzer.dispose();
 
 Each analyzer runs one job at a time. It copies in-memory PCM before transferring the samples and returns result buffers to the caller. Applications can continue to use their original PCM for visualizations and playback. The optional `createWorker` factory allows applications to supply a dedicated module worker from their own bundle. See the [Web Worker analysis decision](../docs/adr/web-worker-analysis.md) for lifecycle and buffer ownership.
 
+For bounded asynchronous waveform extraction, use `extractWaveformEnvelope` with in-memory PCM or a known-length audio source.
+
+```ts
+import { extractWaveformEnvelope } from '@spectral/workers';
+
+const envelope = await extractWaveformEnvelope(audioSource, { bucketCount: 2048 }, { signal: abort.signal });
+```
+
+The worker accumulates extrema over the original absolute sample buckets and returns a `WaveformEnvelopeResult`. The built-in browser viewer uses this path automatically. An explicit envelope or an optional `loadEnvelope` callback lets integrations supply their own implementation. See the [worker-side reduction decision](../docs/adr/worker-reductions.md).
+
 ### Incremental analysis for large sources
 
 Use `stftChunks` for caller-provided `AudioSource` instances that support bounded reads. It yields the same STFT result contract in tiles with absolute time coordinates.
@@ -622,9 +632,15 @@ const unsubscribe = controller.subscribe(() => {
 });
 ```
 
-Call `controller.setViewport`, `zoom`, or `pan` to navigate. `tiled.model.tiles` exposes the cached results and their absolute frame starts to custom visuals. Read an individual cell using `tiled.model.query` or `valueAt`. Missing values are `undefined`, and Canvas leaves those pixels transparent. Use `tiled.limited`, `requestedFrames`, and `cachedBytes` to present availability and cache status. Call `cancel()` to stop loading and `refreshTiledAnalysis()` to retry the current viewport. Unsubscribe and dispose of the controller when removing the view.
+Call `controller.setViewport`, `zoom`, or `pan` to navigate. `tiled.model.tiles` exposes the cached results and their absolute frame starts to custom visuals. Read an individual cell using `tiled.model.query` or `valueAt`. Missing values are `undefined`, and Canvas leaves those pixels transparent. Use `tiled.limited`, `requestedFrames`, and `cachedBytes` to present availability and cache status. Worker providers also produce a bounded time-reduced overview for wide views. Use `tiled.model.displayValueAt` for overview-aware rendering and `valueAt` or `query` for exact cached values. Call `cancel()` to stop loading and `refreshTiledAnalysis()` to retry the current viewport. Unsubscribe and dispose of the controller when removing the view.
 
 See the [tile cache decision](../docs/adr/viewport-driven-tile-cache.md) for scheduling and buffer ownership.
+
+### Performance instrumentation
+
+Worker analyzers, analysis executors, and tiled providers accept an optional `onPerformance` callback. Successful jobs report elapsed client-side latency, worker execution duration when available, and transferred input and output bytes. The tiled controller snapshot exposes cumulative `cacheHits`, `cacheMisses`, and `cacheEvictions` alongside `cachedBytes` and `overviewBytes`.
+
+The shared viewer and framework viewer components accept an optional `onRender` callback. Use it to compare content redraw time with total render callback time and record plot dimensions. For a standalone measurement, see the [browser benchmark harness](../apps/benchmarks/README.md) and [instrumentation decision](../docs/adr/performance-instrumentation.md).
 
 ## `@spectral/react` and `@spectral/solid`
 
@@ -671,3 +687,26 @@ function CustomReadout() {
 Each package exports `WaveformViewer` and `useSpectralController` as well. A React consumer can pass an explicit controller to the hook, and a Solid consumer can pass a controller accessor to `createSpectralSnapshot`. Providers are optional for explicit controllers. Viewer elements need a sized host. An optional waveform envelope allows the waveform view to render data prepared from a range-readable source.
 
 The framework adapters unsubscribe and remove their view resources on unmount. The caller owns controller disposal and can replace source or analysis results through the controller API independently of the visual components. See the [framework binding decision](../docs/adr/react-and-solid-bindings.md) and [playground instructions](../apps/README.md).
+
+## `@spectral/player`
+
+Create a browser playback transport using a URL or local audio file. Connect it to the shared controller when you want transport actions and playhead position synchronized across views.
+
+```ts
+import { createPlayer, connectPlayer } from '@spectral/player';
+
+const player = createPlayer();
+const disconnect = connectPlayer(player, controller, { followPlayback: true });
+
+player.setSource(file);
+await player.play(); // Call from a user gesture.
+player.seek(5);
+player.setVolume(0.75);
+player.pause();
+```
+
+The transport is independent of audio decoding and analysis. You can connect it to a controller that already has the corresponding source or analysis result. Supply the matching encoded resource when the recording changes. `getSnapshot()` and `subscribe()` expose the media clock, duration, status, volume, mute, playback rate, loop, and errors without mounting controls.
+
+Compose `PlayerProvider` with `SpectralProvider`, and use `usePlayerSnapshot` and `usePlayer` in React, or `createPlayerSnapshot` and `usePlayer` in Solid, to build custom transport controls. The providers borrow the player and controller. On application teardown, call `disconnect()`, `player.dispose()`, and `controller.dispose()`.
+
+See the [composable player decision](../docs/adr/composable-audio-player.md) for source ownership and playback synchronization.

@@ -16,9 +16,21 @@ import {
   type WorkerResponse,
   type WorkerResultFor,
 } from './protocol.js';
-import { copyPcmForTransfer } from './transfer.js';
+import { copyPcmForTransfer, resultTransferables } from './transfer.js';
+
+export interface WorkerPerformanceSample {
+  /** Client-side job duration including preparation, messaging, and cleanup. */
+  readonly elapsedMs: number;
+  /** Execution duration measured in the worker, when provided by its protocol response. */
+  readonly workerDurationMs?: number;
+  /** Bytes of PCM backing buffers transferred to the worker. */
+  readonly inputBytes: number;
+  /** Bytes of distinct result backing buffers transferred to the client. */
+  readonly outputBytes: number;
+}
 
 export interface WorkerAnalyzerOptions {
+  readonly onPerformance?: (sample: WorkerPerformanceSample) => void;
   readonly createWorker?: () => Worker;
 }
 
@@ -171,6 +183,7 @@ function createInternalWorkerAnalyzer(options: WorkerAnalyzerOptions = {}) {
   // https://developer.mozilla.org/en-US/docs/Web/API/Worker/Worker
   const createWorker =
     options.createWorker ?? (() => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }));
+  const onPerformance = options.onPerformance;
 
   function analyze<P extends WorkerAnalysisPlan>(
     pcm: PcmSignal,
@@ -197,7 +210,9 @@ function createInternalWorkerAnalyzer(options: WorkerAnalyzerOptions = {}) {
       return Promise.reject(new TypeError('Expected in-memory PCM'));
     }
 
+    const started = onPerformance ? performance.now() : 0;
     return new Promise<WorkerResultFor<P>>((resolve, reject) => {
+      let inputBytes = 0;
       let worker: Worker | undefined;
       let job: P;
       let input: PcmSignal;
@@ -208,7 +223,7 @@ function createInternalWorkerAnalyzer(options: WorkerAnalyzerOptions = {}) {
 
       const finish = (settlement: Settlement) => {
         if (finished) {
-          return;
+          return false;
         }
 
         finished = true;
@@ -231,8 +246,12 @@ function createInternalWorkerAnalyzer(options: WorkerAnalyzerOptions = {}) {
           if (settlement.type === 'result') settlement = { type: 'error', error };
         }
 
-        if (settlement.type === 'result') resolve(settlement.result);
-        else reject(settlement.error);
+        if (settlement.type === 'result') {
+          resolve(settlement.result);
+          return true;
+        }
+        reject(settlement.error);
+        return false;
       };
       const fail = (error: unknown) => finish({ type: 'error', error });
       const onAbort = () => fail(abortError());
@@ -282,7 +301,24 @@ function createInternalWorkerAnalyzer(options: WorkerAnalyzerOptions = {}) {
               message.result.axes.time.start ===
                 runOptions.block.startFrame * (('stft' in job ? job.stft.hopSize : 0) / input.sampleRate)))
         ) {
-          finish({ type: 'result', result: message.result as WorkerResultFor<P> });
+          const succeeded = finish({ type: 'result', result: message.result as WorkerResultFor<P> });
+          if (succeeded && onPerformance) {
+            try {
+              onPerformance({
+                elapsedMs: performance.now() - started,
+                workerDurationMs:
+                  typeof message.workerDurationMs === 'number' &&
+                  Number.isFinite(message.workerDurationMs) &&
+                  message.workerDurationMs >= 0
+                    ? message.workerDurationMs
+                    : undefined,
+                inputBytes,
+                outputBytes: resultTransferables(message.result).reduce((sum, buffer) => sum + buffer.byteLength, 0),
+              });
+            } catch {
+              // Instrumentation cannot affect analysis.
+            }
+          }
         } else if (
           message.type === 'error' &&
           message.error &&
@@ -300,6 +336,7 @@ function createInternalWorkerAnalyzer(options: WorkerAnalyzerOptions = {}) {
         job = structuredClone(plan);
         const snapshot = copyPcmForTransfer(pcm);
         input = snapshot.pcm;
+        if (onPerformance) inputBytes = snapshot.transfer.reduce((sum, buffer) => sum + buffer.byteLength, 0);
         if (finished) {
           return;
         }
@@ -382,6 +419,7 @@ export function createWorkerAnalysisExecutor(
 
 export type ChunkedAnalysisPlan = SpectrogramAnalysisPlan | Extract<WorkerAnalysisPlan, { output: 'stft' }>;
 export interface ChunkedWorkerOptions extends Omit<ChunkedStftOptions, 'maxOutputBytes'> {
+  readonly onPerformance?: (sample: WorkerPerformanceSample) => void;
   readonly createWorker?: () => Worker;
 }
 
@@ -398,7 +436,10 @@ export async function* analyzeAudioSource<P extends ChunkedAnalysisPlan>(
     throw new TypeError('Invalid chunked analysis output');
   }
 
-  const analyzer = createInternalWorkerAnalyzer({ createWorker: settings.createWorker });
+  const analyzer = createInternalWorkerAnalyzer({
+    createWorker: settings.createWorker,
+    onPerformance: settings.onPerformance,
+  });
   try {
     for await (const block of readStftBlocks(source, snapshot.stft, {
       ...settings,

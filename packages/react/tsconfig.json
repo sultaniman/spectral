@@ -11,7 +11,8 @@
       "@spectral/visualization": ["../visualization/src/index.ts"],
       "@spectral/viewer": ["../viewer/src/index.ts"],
       "@spectral/workers": ["../workers/src/index.ts"],
-      "@spectral/audio-file": ["../audio-file/src/index.ts"]
+      "@spectral/audio-file": ["../audio-file/src/index.ts"],
+      "@spectral/player": ["../player/src/index.ts"]
     }
   },
   "include": ["src/**/*.ts", "src/**/*.tsx"]

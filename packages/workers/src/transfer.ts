@@ -1,5 +1,4 @@
 import { matchesPrecision, type PcmSignal } from '@spectral/core';
-import type { WorkerAnalysisResult } from './protocol.js';
 
 /** Copy only each channel's visible samples before transferring ownership. @see https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Transferable_objects */
 export function copyPcmForTransfer(pcm: PcmSignal): { readonly pcm: PcmSignal; readonly transfer: ArrayBuffer[] } {
@@ -55,7 +54,7 @@ export function copyPcmForTransfer(pcm: PcmSignal): { readonly pcm: PcmSignal; r
   return { pcm: copy, transfer: copy.channels.map((channel) => channel.buffer as ArrayBuffer) };
 }
 
-export function resultTransferables(result: WorkerAnalysisResult): ArrayBuffer[] {
+export function resultTransferables(result: unknown): ArrayBuffer[] {
   const buffers = new Set<ArrayBuffer>();
   const visit = (value: unknown): void => {
     if (ArrayBuffer.isView(value)) {

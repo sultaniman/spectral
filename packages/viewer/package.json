@@ -14,7 +14,8 @@
     "@spectral/core": "workspace:*",
     "@spectral/render-canvas": "workspace:*",
     "@spectral/render-svg": "workspace:*",
-    "@spectral/visualization": "workspace:*"
+    "@spectral/visualization": "workspace:*",
+    "@spectral/workers": "workspace:*"
   },
   "scripts": {
     "build": "tsup src/index.ts --format esm --target es2022 --platform browser --dts --clean",

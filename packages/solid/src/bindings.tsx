@@ -42,6 +42,7 @@ export interface ViewerProps {
   viewId?: ViewerOptions['viewId'];
   selectionMode?: ViewerOptions['selectionMode'];
   onError?: ViewerOptions['onError'];
+  onRender?: ViewerOptions['onRender'];
   class?: string;
   style?: JSX.CSSProperties | string;
   'aria-label'?: string;
@@ -62,6 +63,7 @@ function Viewer(props: ViewerProps & { mount: typeof mountSpectrogram }): JSX.El
       viewId: props.viewId,
       selectionMode: props.selectionMode,
       onError: props.onError,
+      onRender: props.onRender,
     });
     onCleanup(cleanup);
   });
@@ -74,13 +76,19 @@ export function WaveformViewer(
   props: Omit<ViewerProps, 'selectionMode'> & {
     selectionMode?: WaveformViewerOptions['selectionMode'];
     envelope?: WaveformViewerOptions['envelope'];
+    loadEnvelope?: WaveformViewerOptions['loadEnvelope'];
   },
 ): JSX.Element {
   return (
     <Viewer
       {...props}
       mount={(host, controller, options) =>
-        mountWaveform(host, controller, { ...options, selectionMode: props.selectionMode, envelope: props.envelope })
+        mountWaveform(host, controller, {
+          ...options,
+          selectionMode: props.selectionMode,
+          envelope: props.envelope,
+          loadEnvelope: props.loadEnvelope,
+        })
       }
     />
   );

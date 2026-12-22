@@ -2,6 +2,7 @@ export { createWorkerAnalyzer, createWorkerAnalysisExecutor, analyzeAudioSource 
 export type {
   WorkerAnalyzer,
   WorkerAnalyzerOptions,
+  WorkerPerformanceSample,
   WorkerRunOptions,
   ChunkedAnalysisPlan,
   ChunkedWorkerOptions,
@@ -9,3 +10,5 @@ export type {
 export type { WorkerAnalysisPlan, SpectrogramAnalysisPlan, WorkerResultFor, WorkerAnalysisResult } from './protocol.js';
 export { createWorkerTiledAnalysisProvider } from './tiled.js';
 export type { WorkerTileProviderOptions } from './tiled.js';
+export { extractWaveformEnvelope } from './waveform.js';
+export type { WaveformWorkerOptions } from './waveform.js';

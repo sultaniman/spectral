@@ -15,7 +15,8 @@
   },
   "dependencies": {
     "@spectral/controller": "workspace:*",
-    "@spectral/viewer": "workspace:*"
+    "@spectral/viewer": "workspace:*",
+    "@spectral/player": "workspace:*"
   },
   "peerDependencies": {
     "solid-js": "^1.9.21"

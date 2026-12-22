@@ -13,7 +13,8 @@
       "@spectral/viewer": ["../../packages/viewer/src/index.ts"],
       "@spectral/workers": ["../../packages/workers/src/index.ts"],
       "@spectral/audio-file": ["../../packages/audio-file/src/index.ts"],
-      "@spectral/react": ["../../packages/react/src/index.ts"]
+      "@spectral/react": ["../../packages/react/src/index.ts"],
+      "@spectral/player": ["../../packages/player/src/index.ts"]
     }
   },
   "include": ["src", "vite.config.ts", "../shared"]

@@ -89,6 +89,7 @@ export function drawSpectrogram(context: SpectrogramCanvasContext, options: Draw
 
   const image = context.createImageData(width, height, { colorSpace: 'srgb' });
   const { data } = image;
+  const readValue = (model.displayValueAt ?? model.valueAt).bind(model);
 
   for (let y = 0; y < height; y++) {
     const bin = bins[y];
@@ -98,7 +99,7 @@ export function drawSpectrogram(context: SpectrogramCanvasContext, options: Draw
       const frame = frames[x];
       if (frame < 0) continue;
 
-      const value = model.valueAt(channelIndex, frame, bin);
+      const value = readValue(channelIndex, frame, bin);
       if (value === undefined) continue;
 
       const color = lookupColorIndex(intensity.toIntensity(value), colorTableSize) * RGBA_BYTES_PER_PIXEL;

@@ -481,6 +481,8 @@ Benchmarks cover:
 
 Record browser, operating system, hardware, runtime version, and analysis parameters. Establish performance targets from measurements before publishing them.
 
+See the [performance instrumentation decision](../adr/performance-instrumentation.md) for the worker and viewer timing contracts, cache counters, and benchmark measurement conventions.
+
 ## 7. Technology and dependency strategy
 
 ### 7.1 Preferred development stack
@@ -524,7 +526,7 @@ Record dependency versions, licenses, and notices; audit them during releases.
 
 ## 8. Monorepo organization
 
-The workspace has eleven implemented packages. Additional packages below describe the planned structure. Publish packages incrementally when independent adoption justifies the maintenance and compatibility cost. The [core package decision](../adr/core-and-stft.md) describes the current internal contract, DSP, and analysis boundaries.
+The workspace has twelve implemented packages. Additional packages below describe the planned structure. Publish packages incrementally when independent adoption justifies the maintenance and compatibility cost. The [core package decision](../adr/core-and-stft.md) describes the current internal contract, DSP, and analysis boundaries.
 
 ```text
 spectral/
@@ -539,6 +541,7 @@ spectral/
 |   |-- workers/          # Optional worker execution (implemented)
 |   |-- annotations/      # Native models and W3C Web Annotation adapters (implemented)
 |   |-- viewer/           # Shared browser viewer (implemented)
+|   |-- player/           # Composable browser playback transport (implemented)
 |   |-- react/            # React bindings (implemented)
 |   |-- solid/            # Solid bindings (implemented)
 |   |-- svelte/
@@ -607,7 +610,9 @@ Deliver linear and logarithmic frequency views, configurable color maps and dyna
 
 ### Phase 5: Controller, workers, and large-source path
 
-**Status** In progress. The headless controller, dense analysis lifecycle, progress and cancellation, shared view and interaction state, and playback synchronization contract are implemented. Off-main-thread dense batch analysis is implemented through Web Workers. Chunked STFT and incremental worker analysis are implemented for bounded PCM sources and seekable frame ranges. A [bounded tile cache and shared viewport-driven analysis](../adr/viewport-driven-tile-cache.md) are implemented for known-length seekable sources. Sparse scalar results support Canvas rendering and direct custom visual and cursor access.
+**Status** In progress. The headless controller, dense analysis lifecycle, progress and cancellation, shared view and interaction state, and playback synchronization through the [composable player](../adr/composable-audio-player.md) are implemented. Off-main-thread dense batch analysis is implemented through Web Workers. Chunked STFT and incremental worker analysis are implemented for bounded PCM sources and seekable frame ranges. A [bounded tile cache and shared viewport-driven analysis](../adr/viewport-driven-tile-cache.md) are implemented for known-length seekable sources. Sparse scalar results support Canvas rendering and direct custom visual and cursor access. A [bounded spectrogram overview](../adr/spectrogram-overview.md) covers full recordings at wide zoom levels.
+
+[Worker-side reductions](../adr/worker-reductions.md) implement bounded asynchronous waveform extraction and spectrogram overview aggregation with one worker per job.
 
 Deliver headless interaction state, playback synchronization, task cancellation and progress, worker execution, chunked STFT, incremental/tiled results, viewport-aware computation where supported, and bounded caching.
 

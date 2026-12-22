@@ -24,7 +24,7 @@ Schedule one relevant tile request at a time. Retain the active request if it re
 
 The same global viewport drives Canvas2D, axes, cursor readouts, selections, and waveform time ranges. The Canvas reference renderer samples the sparse data through the same coordinate path as dense results and leaves unloaded pixels transparent. Framework bindings can subscribe to the controller and use this model for custom visuals, numerical inspection, or their own renderers.
 
-The cache stores transform-resolution tiles. A future multiresolution overview can cover widely zoomed-out views without requesting all full-resolution frames.
+The cache stores transform-resolution tiles. The [spectrogram overview decision](spectrogram-overview.md) extends this cache with a bounded peak-reduced representation of the full recording.
 
 ## Verification
 

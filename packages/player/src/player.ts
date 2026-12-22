@@ -1,0 +1,320 @@
+import type { PlaybackSource, PlayerOptions, PlayerSnapshot, PlayerStatus, SpectralPlayer } from './types.js';
+
+const mediaEvents = [
+  'loadedmetadata',
+  'durationchange',
+  'canplay',
+  'waiting',
+  'timeupdate',
+  'play',
+  'playing',
+  'pause',
+  'ended',
+  'seeking',
+  'seeked',
+  'volumechange',
+  'ratechange',
+  'error',
+  'emptied',
+  'loadstart',
+] as const;
+
+function finiteDuration(media: HTMLAudioElement): number | undefined {
+  return Number.isFinite(media.duration) && media.duration >= 0 ? media.duration : undefined;
+}
+
+function reportSubscriberError(error: unknown, handler: PlayerOptions['onSubscriberError']): void {
+  try {
+    if (handler) handler(error);
+    else if (typeof globalThis.reportError === 'function') globalThis.reportError(error);
+    else console.error(error);
+  } catch {
+    // A listener must not prevent other subscribers from receiving playback changes.
+  }
+}
+
+/** A browser playback transport with a cached external-store snapshot. */
+export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
+  const media = options.createAudio?.() ?? new Audio();
+  media.preload = 'metadata';
+
+  let source: PlaybackSource | undefined;
+  let objectUrl: string | undefined;
+  let pendingSeek: number | undefined;
+  let playbackError: unknown;
+  let disposed = false;
+  let replacingSource = false;
+  let operation = 0;
+  let animationFrame: number | undefined;
+  let notifying = false;
+  let changed = false;
+  const listeners = new Set<{ listener: () => void }>();
+
+  function readSnapshot(): PlayerSnapshot {
+    const durationSeconds = source === undefined ? undefined : finiteDuration(media);
+    const playing =
+      !disposed && source !== undefined && !media.paused && !media.ended && !media.error && playbackError === undefined;
+    const error = playbackError ?? (source !== undefined ? media.error : undefined) ?? undefined;
+    let status: PlayerStatus = 'paused';
+
+    if (disposed) status = 'disposed';
+    else if (source === undefined) status = 'idle';
+    else if (error !== undefined) status = 'error';
+    else if (media.ended) status = 'ended';
+    else if (media.readyState === 0 || (playing && media.readyState < 2)) status = 'loading';
+    else if (playing) status = 'playing';
+
+    const nativeTime = Number.isFinite(media.currentTime) && media.currentTime >= 0 ? media.currentTime : 0;
+    const time = source === undefined ? 0 : (pendingSeek ?? nativeTime);
+
+    return {
+      source,
+      status,
+      timeSeconds: durationSeconds === undefined ? time : Math.min(time, durationSeconds),
+      durationSeconds,
+      playing,
+      seeking: source !== undefined && (pendingSeek !== undefined || media.seeking),
+      volume: media.volume,
+      muted: media.muted,
+      playbackRate: media.playbackRate,
+      loop: media.loop,
+      error,
+      disposed,
+    };
+  }
+
+  let snapshot = Object.freeze(readSnapshot());
+
+  function publish(): void {
+    if (replacingSource) return;
+    const next = readSnapshot();
+    const keys = Object.keys(next) as (keyof PlayerSnapshot)[];
+    if (keys.every((key) => Object.is(snapshot[key], next[key]))) return;
+
+    snapshot = Object.freeze(next);
+    changed = true;
+    if (notifying) return;
+
+    notifying = true;
+    try {
+      while (changed) {
+        changed = false;
+
+        // Subscribers added during this pass must wait for the next notification.
+        const currentListeners = [...listeners];
+        for (const entry of currentListeners) {
+          if (!listeners.has(entry)) continue;
+          try {
+            entry.listener();
+          } catch (error) {
+            reportSubscriberError(error, options.onSubscriberError);
+          }
+        }
+      }
+    } finally {
+      notifying = false;
+      if (disposed) listeners.clear();
+    }
+  }
+
+  function active(): void {
+    if (disposed) throw new Error('Player is disposed');
+  }
+
+  function stopClock(): void {
+    if (animationFrame !== undefined) {
+      globalThis.cancelAnimationFrame?.(animationFrame);
+      animationFrame = undefined;
+    }
+  }
+
+  function syncClock(): void {
+    if (!snapshot.playing || disposed) {
+      stopClock();
+      return;
+    }
+
+    if (animationFrame === undefined && typeof globalThis.requestAnimationFrame === 'function') {
+      animationFrame = globalThis.requestAnimationFrame(() => {
+        animationFrame = undefined;
+        publish();
+        syncClock();
+      });
+    }
+  }
+
+  function refresh(): void {
+    publish();
+    syncClock();
+  }
+
+  function onMediaEvent(): void {
+    if (disposed || replacingSource) return;
+
+    if (media.error) {
+      pendingSeek = undefined;
+    } else if (source !== undefined && pendingSeek !== undefined && media.readyState > 0) {
+      const target = pendingSeek;
+      pendingSeek = undefined;
+      try {
+        media.currentTime = Math.min(target, finiteDuration(media) ?? target);
+      } catch (error) {
+        playbackError = error;
+      }
+    }
+
+    refresh();
+  }
+
+  for (const event of mediaEvents) media.addEventListener(event, onMediaEvent);
+
+  /** Replace the encoded resource and release any previously owned object URL. */
+  function setSource(next: PlaybackSource | undefined): void {
+    active();
+    if (source === next) return;
+    if (typeof next === 'string' && next.trim() === '') throw new TypeError('Expected a nonempty media URL');
+
+    const nextUrl = next !== undefined && typeof next !== 'string' ? URL.createObjectURL(next) : undefined;
+    const previousUrl = objectUrl;
+    operation++;
+    stopClock();
+    replacingSource = true;
+    try {
+      media.pause();
+      source = next;
+      objectUrl = nextUrl;
+      pendingSeek = undefined;
+      playbackError = undefined;
+      if (next === undefined) media.removeAttribute('src');
+      else media.src = typeof next === 'string' ? next : nextUrl!;
+      media.load();
+    } catch (error) {
+      source = undefined;
+      objectUrl = undefined;
+      pendingSeek = undefined;
+      playbackError = undefined;
+      try {
+        media.removeAttribute('src');
+        media.load();
+      } catch {
+        // Release both URLs even when the element cannot be reset.
+      }
+      if (nextUrl) URL.revokeObjectURL(nextUrl);
+      throw error;
+    } finally {
+      replacingSource = false;
+      if (previousUrl) URL.revokeObjectURL(previousUrl);
+      refresh();
+    }
+  }
+
+  /** The media element owns the playback clock and the browser's play permission decision. */
+  async function play(): Promise<void> {
+    active();
+    if (source === undefined) throw new Error('A playback source is required');
+    const request = ++operation;
+    playbackError = undefined;
+    try {
+      if (media.ended) media.currentTime = 0;
+      // Invoke play synchronously in the input handler so user activation is preserved.
+      const started = media.play();
+      refresh();
+      await started;
+      if (operation === request && !disposed) refresh();
+    } catch (error) {
+      if (operation !== request || disposed) return;
+      playbackError = error ?? new Error('Audio playback failed');
+      refresh();
+      throw error;
+    }
+  }
+
+  function pause(): void {
+    active();
+    operation++;
+    media.pause();
+    refresh();
+  }
+
+  function seek(timeSeconds: number): void {
+    active();
+    if (!Number.isFinite(timeSeconds) || timeSeconds < 0) throw new RangeError('Invalid playback time');
+    if (source === undefined) throw new Error('A playback source is required');
+
+    const target = Math.min(timeSeconds, finiteDuration(media) ?? timeSeconds);
+    if (media.readyState === 0) {
+      pendingSeek = target;
+    } else {
+      pendingSeek = undefined;
+      media.currentTime = target;
+    }
+    refresh();
+  }
+
+  return {
+    getSnapshot: () => snapshot,
+    subscribe(listener) {
+      if (typeof listener !== 'function') throw new TypeError('Expected a subscriber');
+      if (disposed) return () => {};
+      const entry = { listener };
+      listeners.add(entry);
+      return () => {
+        listeners.delete(entry);
+      };
+    },
+    setSource,
+    play,
+    pause,
+    stop() {
+      const request = operation + 1;
+      pause();
+      if (!disposed && operation === request && source !== undefined) seek(0);
+    },
+    seek,
+    setVolume(volume) {
+      active();
+      if (!Number.isFinite(volume) || volume < 0 || volume > 1)
+        throw new RangeError('Volume must be between zero and one');
+      media.volume = volume;
+      refresh();
+    },
+    setMuted(muted) {
+      active();
+      if (typeof muted !== 'boolean') throw new TypeError('muted must be boolean');
+      media.muted = muted;
+      refresh();
+    },
+    setPlaybackRate(playbackRate) {
+      active();
+      if (!Number.isFinite(playbackRate) || playbackRate <= 0) throw new RangeError('Playback rate must be positive');
+      media.playbackRate = playbackRate;
+      media.defaultPlaybackRate = playbackRate;
+      refresh();
+    },
+    setLoop(loop) {
+      active();
+      if (typeof loop !== 'boolean') throw new TypeError('loop must be boolean');
+      media.loop = loop;
+      refresh();
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      operation++;
+      stopClock();
+      for (const event of mediaEvents) media.removeEventListener(event, onMediaEvent);
+      try {
+        media.pause();
+        media.removeAttribute('src');
+        media.load();
+      } finally {
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        objectUrl = undefined;
+        source = undefined;
+        pendingSeek = undefined;
+        playbackError = undefined;
+        publish();
+      }
+    },
+  };
+}
