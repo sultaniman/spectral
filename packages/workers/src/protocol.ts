@@ -1,0 +1,99 @@
+import type {
+  PcmSignal,
+  StftOptions,
+  StftExecutionOptions,
+  DecibelOptions,
+  MelOptions,
+  MfccOptions,
+  RmsOptions,
+  SpectralRolloffOptions,
+  WaveformEnvelopeOptions,
+  StftResult,
+  SpectrogramResult,
+  DecibelSpectrogramResult,
+  MelSpectrogramResult,
+  MelDecibelSpectrogramResult,
+  MfccResult,
+  RmsEnergyResult,
+  SpectralCentroidResult,
+  SpectralBandwidthResult,
+  SpectralFluxResult,
+  SpectralRolloffResult,
+  WaveformEnvelopeResult,
+} from '@spectral/core';
+
+type Execution = { readonly execution?: StftExecutionOptions };
+export type SpectrogramAnalysisPlan = (
+  | { readonly output: 'magnitude' | 'power'; readonly stft: StftOptions; readonly decibels?: DecibelOptions }
+  | { readonly output: 'mel'; readonly stft: StftOptions; readonly mel: MelOptions; readonly decibels?: DecibelOptions }
+) &
+  Execution;
+export type WorkerAnalysisPlan =
+  | SpectrogramAnalysisPlan
+  | ({ readonly output: 'stft'; readonly stft: StftOptions } & Execution)
+  | ({
+      readonly output: 'mfcc';
+      readonly stft: StftOptions;
+      readonly mel: MelOptions;
+      readonly decibels: DecibelOptions;
+      readonly mfcc: MfccOptions;
+    } & Execution)
+  | ({ readonly output: 'rms'; readonly rms: RmsOptions } & Execution)
+  | {
+      [O in 'spectral-centroid' | 'spectral-bandwidth' | 'spectral-flux']: {
+        readonly output: O;
+        readonly stft: StftOptions;
+      } & Execution;
+    }['spectral-centroid' | 'spectral-bandwidth' | 'spectral-flux']
+  | ({
+      readonly output: 'spectral-rolloff';
+      readonly stft: StftOptions;
+      readonly rolloff: SpectralRolloffOptions;
+    } & Execution)
+  | ({ readonly output: 'waveform-envelope'; readonly waveform: WaveformEnvelopeOptions } & Execution);
+
+type OptionalDecibelResult<P, Raw, Decibels> = P extends { readonly decibels: DecibelOptions }
+  ? Decibels
+  : 'decibels' extends keyof P
+    ? Raw | Decibels
+    : Raw;
+
+export type WorkerResultFor<P extends WorkerAnalysisPlan> = P extends unknown
+  ? P['output'] extends 'stft'
+    ? StftResult
+    : P['output'] extends 'magnitude' | 'power'
+      ? OptionalDecibelResult<
+          P,
+          SpectrogramResult<Extract<P['output'], 'magnitude' | 'power'>>,
+          DecibelSpectrogramResult
+        >
+      : P['output'] extends 'mel'
+        ? OptionalDecibelResult<P, MelSpectrogramResult, MelDecibelSpectrogramResult>
+        : P['output'] extends 'mfcc'
+          ? MfccResult
+          : P['output'] extends 'rms'
+            ? RmsEnergyResult
+            : P['output'] extends 'spectral-centroid'
+              ? SpectralCentroidResult
+              : P['output'] extends 'spectral-bandwidth'
+                ? SpectralBandwidthResult
+                : P['output'] extends 'spectral-flux'
+                  ? SpectralFluxResult
+                  : P['output'] extends 'spectral-rolloff'
+                    ? SpectralRolloffResult
+                    : WaveformEnvelopeResult
+  : never;
+export type WorkerAnalysisResult = WorkerResultFor<WorkerAnalysisPlan>;
+export const ANALYSIS_WORKER_PROTOCOL_VERSION = 1 as const;
+export interface WorkerRequest {
+  readonly version: typeof ANALYSIS_WORKER_PROTOCOL_VERSION;
+  readonly type: 'run';
+  readonly id: number;
+  readonly pcm: PcmSignal;
+  readonly plan: WorkerAnalysisPlan;
+}
+export type WorkerResponse = { readonly version: typeof ANALYSIS_WORKER_PROTOCOL_VERSION; readonly id: number } & (
+  | { readonly type: 'progress'; readonly fraction: number }
+  | { readonly type: 'result'; readonly result: WorkerAnalysisResult }
+  | { readonly type: 'error'; readonly error: { readonly name: string; readonly message: string } }
+);

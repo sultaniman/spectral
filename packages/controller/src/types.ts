@@ -1,0 +1,105 @@
+import type { Annotation } from '@spectral/annotations';
+import type { AudioSource, PcmSignal } from '@spectral/core';
+import type {
+  BuiltinColorMapName,
+  ColorMap,
+  ColorStop,
+  Cursor,
+  IntensityMapper,
+  IntensityMappingOptions,
+  NumericRange,
+  Selection,
+  SpectrogramData,
+  SpectrogramModel,
+  Viewport,
+  ViewportModel,
+  ViewportOptions,
+  ViewportPanOptions,
+  ViewportZoomOptions,
+} from '@spectral/visualization';
+
+export type ControllerSource = PcmSignal | AudioSource;
+
+export interface AnalysisRequest {
+  readonly source: ControllerSource;
+  readonly signal: AbortSignal;
+  readonly reportProgress: (fraction: number) => void;
+}
+
+export type AnalysisExecutor = (request: AnalysisRequest) => SpectrogramData | PromiseLike<SpectrogramData>;
+
+export type AnalysisState =
+  | { readonly status: 'idle' }
+  | { readonly status: 'running'; readonly progress: number | undefined }
+  | { readonly status: 'ready' }
+  | { readonly status: 'cancelled' }
+  | { readonly status: 'error'; readonly error: unknown };
+
+export interface ControllerDisplay {
+  readonly viewportOptions: ViewportOptions;
+  readonly colorMapDefinition: BuiltinColorMapName | readonly ColorStop[];
+  readonly colorMap: ColorMap;
+  readonly intensity: IntensityMapper | undefined;
+  readonly waveformAmplitudeLimit: number;
+}
+
+export interface PlaybackState {
+  readonly timeSeconds: number;
+  readonly playing: boolean;
+}
+
+export type SelectionUpdate =
+  | { readonly type: 'preview'; readonly selection: Selection | undefined }
+  | { readonly type: 'commit'; readonly selection: Selection }
+  | { readonly type: 'clear' | 'cancel' };
+
+/** All views share this snapshot. Source and result buffers are borrowed. */
+export interface ControllerSnapshot {
+  readonly source: ControllerSource | undefined;
+  readonly sourceId: string | undefined;
+  readonly sourceDurationSeconds: number | undefined;
+  readonly analysis: AnalysisState;
+  readonly result: SpectrogramData | undefined;
+  readonly spectrogram: SpectrogramModel | undefined;
+  readonly viewportModel: ViewportModel | undefined;
+  readonly viewport: Viewport | undefined;
+  readonly timeRange: NumericRange | undefined;
+  readonly channelIndex: number | undefined;
+  readonly display: ControllerDisplay;
+  readonly cursor: Cursor | undefined;
+  readonly selections: readonly Selection[];
+  readonly selectionPreview: Selection | undefined;
+  readonly annotations: readonly Annotation[];
+  readonly playback: PlaybackState;
+  readonly disposed: boolean;
+}
+
+export interface ControllerOptions {
+  readonly onSubscriberError?: (error: unknown) => void;
+}
+
+export interface SpectralController {
+  getSnapshot(): ControllerSnapshot;
+  subscribe(listener: () => void): () => void;
+  setSource(source: ControllerSource | undefined, sourceId?: string): void;
+  setResult(result: SpectrogramData | undefined, sourceId?: string): void;
+  analyze(executor: AnalysisExecutor): Promise<SpectrogramData | undefined>;
+  cancel(): void;
+  setViewportOptions(options: ViewportOptions): void;
+  setViewport(viewport: Viewport): void;
+  zoom(options: ViewportZoomOptions): void;
+  pan(options: ViewportPanOptions): void;
+  resetViewport(): void;
+  setChannelIndex(channelIndex: number): void;
+  setIntensity(options: IntensityMappingOptions | undefined): void;
+  setColorMap(stops: BuiltinColorMapName | readonly ColorStop[]): void;
+  setWaveformAmplitudeLimit(amplitudeLimit: number): void;
+  setCursor(cursor: Cursor | undefined): void;
+  setSelections(selections: readonly Selection[]): void;
+  updateSelection(update: SelectionUpdate): void;
+  setAnnotations(annotations: readonly Annotation[]): void;
+  setPlayback(playback: PlaybackState): void;
+  seek(timeSeconds: number): void;
+  setPlaying(playing: boolean): void;
+  dispose(): void;
+}

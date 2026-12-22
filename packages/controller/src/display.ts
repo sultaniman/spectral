@@ -1,0 +1,208 @@
+import {
+  createColorMap,
+  createFrequencyScale,
+  createIntensityMapper,
+  createLinearScale,
+  createSpectrogramModel,
+  createViewportModel,
+} from '@spectral/visualization';
+import type {
+  IntensityMapper,
+  IntensityMappingOptions,
+  NumericRange,
+  SpectrogramData,
+  SpectrogramModel,
+  Viewport,
+  ViewportModel,
+  ViewportOptions,
+} from '@spectral/visualization';
+import type { ControllerDisplay, ControllerSnapshot } from './types.js';
+import { sourceChannelCount } from './source.js';
+
+const range = (value: NumericRange): NumericRange => Object.freeze({ min: value.min, max: value.max });
+const DEFAULT_LINEAR_INTENSITY_RANGE = Object.freeze({ min: 0, max: 1 });
+const DEFAULT_DECIBEL_INTENSITY_RANGE = Object.freeze({ min: -80, max: 0 });
+
+export function snapshotViewportOptions(options: ViewportOptions): ViewportOptions {
+  if (!options || typeof options !== 'object') {
+    throw new TypeError('Expected viewport options');
+  }
+
+  // A positive domain is valid for each supported frequency scale before analysis supplies axis bounds.
+  createFrequencyScale(options.frequencyBounds ?? { min: 1, max: 2 }, { start: 0, end: 1 }, options.frequencyScale);
+
+  const frequencyScale =
+    typeof options.frequencyScale === 'object' ? Object.freeze({ ...options.frequencyScale }) : options.frequencyScale;
+  if (options.timeBounds !== undefined) createLinearScale(options.timeBounds, { start: 0, end: 1 });
+
+  return Object.freeze({
+    frequencyScale,
+    ...(options.timeBounds === undefined ? {} : { timeBounds: range(options.timeBounds) }),
+    ...(options.frequencyBounds === undefined ? {} : { frequencyBounds: range(options.frequencyBounds) }),
+  });
+}
+
+export function createDefaultDisplay(): ControllerDisplay {
+  return Object.freeze({
+    viewportOptions: snapshotViewportOptions({ frequencyScale: 'linear' }),
+    colorMap: Object.freeze(createColorMap('viridis')),
+    colorMapDefinition: 'viridis',
+    intensity: undefined,
+    waveformAmplitudeLimit: 1,
+  });
+}
+
+export function snapshotViewport(model: ViewportModel, viewport: Viewport): Viewport {
+  model.visibleRanges(viewport);
+  return Object.freeze({ timeSeconds: range(viewport.timeSeconds), frequencyHz: range(viewport.frequencyHz) });
+}
+
+export function prepareViewport(
+  spectrogram: SpectrogramModel | undefined,
+  options: ViewportOptions,
+  previous: Viewport | undefined,
+): { viewportModel: ViewportModel | undefined; viewport: Viewport | undefined } {
+  if (!spectrogram) {
+    return { viewportModel: undefined, viewport: undefined };
+  }
+
+  const model = createViewportModel(spectrogram, options);
+  if (!model) {
+    return { viewportModel: undefined, viewport: undefined };
+  }
+
+  const bounds = Object.freeze({
+    timeSeconds: range(model.bounds.timeSeconds),
+    frequencyHz: range(model.bounds.frequencyHz),
+  });
+  const viewportModel = Object.freeze({
+    ...model,
+    bounds,
+    frequencyScale:
+      typeof model.frequencyScale === 'object' ? Object.freeze({ ...model.frequencyScale }) : model.frequencyScale,
+  });
+  const inside = (value: NumericRange, limit: NumericRange): boolean =>
+    value.min >= limit.min && value.max <= limit.max;
+  const candidate = previous
+    ? {
+        timeSeconds: inside(previous.timeSeconds, bounds.timeSeconds) ? previous.timeSeconds : bounds.timeSeconds,
+        frequencyHz: inside(previous.frequencyHz, bounds.frequencyHz) ? previous.frequencyHz : bounds.frequencyHz,
+      }
+    : bounds;
+
+  let viewport: Viewport;
+  try {
+    viewport = snapshotViewport(viewportModel, candidate);
+  } catch {
+    viewport = snapshotViewport(viewportModel, bounds);
+  }
+
+  return { viewportModel, viewport };
+}
+
+export function waveTimeRange(
+  viewport: Viewport | undefined,
+  durationSeconds: number | undefined,
+): NumericRange | undefined {
+  return (
+    viewport?.timeSeconds ??
+    (durationSeconds !== undefined && durationSeconds > 0 ? range({ min: 0, max: durationSeconds }) : undefined)
+  );
+}
+
+export function prepareIntensity(
+  options: IntensityMappingOptions | undefined,
+  result: SpectrogramData | undefined,
+): IntensityMapper | undefined {
+  if (
+    options?.mode === 'decibels' &&
+    result &&
+    (result.quantity === 'decibels' || result.quantity !== options.sourceQuantity)
+  ) {
+    throw new RangeError('Intensity quantity does not match result');
+  }
+
+  if (options !== undefined) {
+    return Object.freeze(createIntensityMapper(options));
+  }
+
+  if (!result) {
+    return undefined;
+  }
+
+  return Object.freeze(
+    createIntensityMapper({
+      mode: 'stored',
+      range: result.quantity === 'decibels' ? DEFAULT_DECIBEL_INTENSITY_RANGE : DEFAULT_LINEAR_INTENSITY_RANGE,
+    }),
+  );
+}
+
+export function prepareResultState(
+  result: SpectrogramData | undefined,
+  previous: ControllerSnapshot,
+): Pick<
+  ControllerSnapshot,
+  'result' | 'spectrogram' | 'viewportModel' | 'viewport' | 'timeRange' | 'channelIndex' | 'display'
+> {
+  if (!result) {
+    const count = sourceChannelCount(previous.source);
+    return {
+      result,
+      spectrogram: undefined,
+      viewportModel: undefined,
+      viewport: undefined,
+      timeRange: waveTimeRange(undefined, previous.sourceDurationSeconds),
+      channelIndex:
+        count === undefined
+          ? undefined
+          : previous.channelIndex !== undefined && previous.channelIndex < count
+            ? previous.channelIndex
+            : 0,
+      display: previous.display,
+    };
+  }
+
+  const rawModel = createSpectrogramModel(result);
+  if (
+    previous.source &&
+    (previous.source.sampleRate !== result.sampleRate || sourceChannelCount(previous.source) !== rawModel.channelCount)
+  ) {
+    throw new RangeError('Result does not match source');
+  }
+
+  const freezeAxis = <T extends typeof rawModel.time | typeof rawModel.frequency>(axis: T): T =>
+    Object.freeze({ ...axis, extent: axis.extent === null ? null : range(axis.extent) }) as unknown as T;
+  const spectrogram = Object.freeze({
+    ...rawModel,
+    time: freezeAxis(rawModel.time),
+    frequency: freezeAxis(rawModel.frequency),
+  });
+  let viewportOptions = previous.display.viewportOptions;
+  let prepared: ReturnType<typeof prepareViewport>;
+  try {
+    prepared = prepareViewport(spectrogram, viewportOptions, previous.viewport);
+  } catch {
+    viewportOptions = snapshotViewportOptions({ frequencyScale: 'linear' });
+    prepared = prepareViewport(spectrogram, viewportOptions, undefined);
+  }
+
+  let intensity = previous.display.intensity;
+  if (
+    !intensity ||
+    (previous.result && previous.result.quantity !== result.quantity) ||
+    (intensity.options.mode === 'decibels' && intensity.options.sourceQuantity !== result.quantity)
+  )
+    intensity = prepareIntensity(undefined, result);
+
+  const display = Object.freeze({ ...previous.display, viewportOptions, intensity });
+  return {
+    result,
+    spectrogram,
+    ...prepared,
+    timeRange: waveTimeRange(prepared.viewport, previous.sourceDurationSeconds),
+    channelIndex:
+      previous.channelIndex !== undefined && previous.channelIndex < rawModel.channelCount ? previous.channelIndex : 0,
+    display,
+  };
+}

@@ -35,6 +35,18 @@ importers:
         specifier: workspace:*
         version: link:../core
 
+  packages/controller:
+    dependencies:
+      '@spectral/annotations':
+        specifier: workspace:*
+        version: link:../annotations
+      '@spectral/core':
+        specifier: workspace:*
+        version: link:../core
+      '@spectral/visualization':
+        specifier: workspace:*
+        version: link:../visualization
+
   packages/core: {}
 
   packages/render-canvas:
@@ -61,6 +73,15 @@ importers:
       '@spectral/annotations':
         specifier: workspace:*
         version: link:../annotations
+      '@spectral/core':
+        specifier: workspace:*
+        version: link:../core
+
+  packages/workers:
+    dependencies:
+      '@spectral/controller':
+        specifier: workspace:*
+        version: link:../controller
       '@spectral/core':
         specifier: workspace:*
         version: link:../core

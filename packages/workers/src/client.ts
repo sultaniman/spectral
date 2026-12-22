@@ -1,0 +1,355 @@
+import type { AnalysisExecutor } from '@spectral/controller';
+import { matchesPrecision, type PcmSignal, type Precision } from '@spectral/core';
+import {
+  ANALYSIS_WORKER_PROTOCOL_VERSION,
+  type SpectrogramAnalysisPlan,
+  type WorkerAnalysisPlan,
+  type WorkerRequest,
+  type WorkerResponse,
+  type WorkerResultFor,
+} from './protocol.js';
+import { copyPcmForTransfer } from './transfer.js';
+
+export interface WorkerAnalyzerOptions {
+  readonly createWorker?: () => Worker;
+}
+
+export interface WorkerRunOptions {
+  readonly signal?: AbortSignal;
+  readonly reportProgress?: (fraction: number) => void;
+}
+
+export interface WorkerAnalyzer {
+  analyze<P extends WorkerAnalysisPlan>(
+    pcm: PcmSignal,
+    plan: P,
+    options?: WorkerRunOptions,
+  ): Promise<WorkerResultFor<P>>;
+  dispose(): void;
+}
+
+function abortError(): DOMException {
+  return new DOMException('Analysis aborted', 'AbortError');
+}
+
+function remoteError(error: { name: string; message: string }): Error {
+  const result =
+    error.name === 'RangeError'
+      ? new RangeError(error.message)
+      : error.name === 'TypeError'
+        ? new TypeError(error.message)
+        : new Error(error.message);
+  result.name = error.name;
+  return result;
+}
+
+function record(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object';
+}
+
+function hasBuffer(value: unknown, precision: Precision, length: number): boolean {
+  return matchesPrecision(value, precision) && value.length === length;
+}
+
+function expectedKind(plan: WorkerAnalysisPlan): readonly [transform: string, quantity: string] | undefined {
+  switch (plan.output) {
+    case 'stft':
+      return ['stft', 'complex-coefficient'];
+    case 'magnitude':
+    case 'power':
+      return ['stft', plan.decibels === undefined ? plan.output : 'decibels'];
+    case 'mel':
+      return ['mel-spectrogram', plan.decibels === undefined ? 'power' : 'decibels'];
+    case 'mfcc':
+      return ['mfcc', 'cepstral-coefficient'];
+    case 'rms':
+      return ['rms-energy', 'rms-amplitude'];
+    case 'spectral-flux':
+      return ['spectral-flux', 'spectral-flux'];
+    case 'spectral-centroid':
+    case 'spectral-bandwidth':
+    case 'spectral-rolloff':
+      return [plan.output, 'frequency'];
+    default:
+      return undefined;
+  }
+}
+
+/** Check returned metadata and buffer shape without scanning numerical values on the main thread. */
+function matchesResult(plan: WorkerAnalysisPlan, value: unknown, source: PcmSignal): boolean {
+  if (
+    !record(plan) ||
+    !record(value) ||
+    value.sampleRate !== source.sampleRate ||
+    !Array.isArray(value.channels) ||
+    value.channels.length !== source.channels.length
+  ) {
+    return false;
+  }
+
+  const { precision, channels, shape } = value;
+  if (precision !== 'float32' && precision !== 'float64') {
+    return false;
+  }
+
+  if (plan.output === 'waveform-envelope') {
+    const count = value.bucketCount;
+    return (
+      typeof count === 'number' &&
+      Number.isSafeInteger(count) &&
+      count >= 0 &&
+      hasBuffer(value.bucketEdges, 'float64', count + 1) &&
+      Array.from(channels).every(
+        (channel) =>
+          record(channel) && hasBuffer(channel.min, precision, count) && hasBuffer(channel.max, precision, count),
+      )
+    );
+  }
+
+  const kind = expectedKind(plan);
+  if (!kind || value.transform !== kind[0] || value.quantity !== kind[1] || !record(shape)) {
+    return false;
+  }
+
+  const frames = shape.frameCount;
+  const bins =
+    plan.output === 'mfcc'
+      ? shape.coefficientCount
+      : plan.output === 'stft' || plan.output === 'magnitude' || plan.output === 'power' || plan.output === 'mel'
+        ? shape.binCount
+        : 1;
+  if (
+    typeof frames !== 'number' ||
+    typeof bins !== 'number' ||
+    !Number.isSafeInteger(frames) ||
+    frames < 0 ||
+    !Number.isSafeInteger(bins) ||
+    bins < 1 ||
+    !Number.isSafeInteger(frames * bins)
+  ) {
+    return false;
+  }
+
+  const length = frames * bins;
+  if (plan.output === 'stft') {
+    return Array.from(channels).every(
+      (channel) =>
+        record(channel) &&
+        hasBuffer(channel.real, precision, length) &&
+        hasBuffer(channel.imaginary, precision, length),
+    );
+  }
+
+  if (plan.output === 'mel') {
+    const axes = value.axes;
+    if (
+      !record(axes) ||
+      !record(axes.frequency) ||
+      !hasBuffer(axes.frequency.values, 'float64', bins) ||
+      !hasBuffer(value.filterPointsHz, 'float64', bins + 2)
+    ) {
+      return false;
+    }
+  }
+
+  return Array.from(channels).every((channel) => hasBuffer(channel, precision, length));
+}
+
+export function createWorkerAnalyzer(options: WorkerAnalyzerOptions = {}): WorkerAnalyzer {
+  let disposed = false;
+  let nextId = 0;
+  let active: { signal?: AbortSignal; cancel: () => void } | undefined;
+  // Keep the module URL relative to the published entry, or let the caller supply a bundled asset.
+  // https://developer.mozilla.org/en-US/docs/Web/API/Worker/Worker
+  const createWorker =
+    options.createWorker ?? (() => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }));
+
+  function analyze<P extends WorkerAnalysisPlan>(
+    pcm: PcmSignal,
+    plan: P,
+    runOptions: WorkerRunOptions = {},
+  ): Promise<WorkerResultFor<P>> {
+    const { signal, reportProgress } = runOptions;
+    if (active?.signal?.aborted) active.cancel();
+    if (disposed) {
+      return Promise.reject(new Error('Worker analyzer is disposed'));
+    }
+
+    if (signal?.aborted) {
+      return Promise.reject(abortError());
+    }
+
+    if (active) {
+      return Promise.reject(new Error('Worker analyzer is busy'));
+    }
+
+    if (!pcm || typeof pcm !== 'object' || !('channels' in pcm)) {
+      return Promise.reject(new TypeError('Expected in-memory PCM'));
+    }
+
+    return new Promise<WorkerResultFor<P>>((resolve, reject) => {
+      let worker: Worker | undefined;
+      let job: P;
+      let input: PcmSignal;
+      let finished = false;
+      let lastProgress: number | undefined;
+      const id = ++nextId;
+      type Settlement = { type: 'result'; result: WorkerResultFor<P> } | { type: 'error'; error: unknown };
+
+      const finish = (settlement: Settlement) => {
+        if (finished) {
+          return;
+        }
+
+        finished = true;
+        active = undefined;
+
+        try {
+          signal?.removeEventListener('abort', onAbort);
+          worker?.removeEventListener('message', onMessage);
+          worker?.removeEventListener('error', onError);
+          worker?.removeEventListener('messageerror', onMessageError);
+        } catch (error) {
+          if (settlement.type === 'result') settlement = { type: 'error', error };
+        }
+
+        // Terminate even when listener cleanup fails; the worker may still be executing a synchronous transform.
+        // https://developer.mozilla.org/en-US/docs/Web/API/Worker/terminate
+        try {
+          worker?.terminate();
+        } catch (error) {
+          if (settlement.type === 'result') settlement = { type: 'error', error };
+        }
+
+        if (settlement.type === 'result') resolve(settlement.result);
+        else reject(settlement.error);
+      };
+      const fail = (error: unknown) => finish({ type: 'error', error });
+      const onAbort = () => fail(abortError());
+      const onError = (event: ErrorEvent) => fail(event.error ?? new Error(event.message || 'Worker error'));
+      const onMessageError = () => fail(new Error('Worker message could not be decoded'));
+      const onMessage = (event: MessageEvent<WorkerResponse>) => {
+        if (finished) {
+          return;
+        }
+
+        const message = event.data;
+        if (
+          !message ||
+          typeof message !== 'object' ||
+          message.version !== ANALYSIS_WORKER_PROTOCOL_VERSION ||
+          message.id !== id
+        ) {
+          fail(new Error('Invalid worker protocol response'));
+          return;
+        }
+        if (
+          message.type === 'progress' &&
+          typeof message.fraction === 'number' &&
+          Number.isFinite(message.fraction) &&
+          message.fraction >= 0 &&
+          message.fraction <= 1
+        ) {
+          if (lastProgress !== undefined && message.fraction <= lastProgress) {
+            return;
+          }
+
+          lastProgress = message.fraction;
+          try {
+            reportProgress?.(message.fraction);
+          } catch (error) {
+            fail(error);
+          }
+        } else if (message.type === 'result' && matchesResult(job, message.result, input)) {
+          finish({ type: 'result', result: message.result as WorkerResultFor<P> });
+        } else if (
+          message.type === 'error' &&
+          message.error &&
+          typeof message.error.name === 'string' &&
+          typeof message.error.message === 'string'
+        ) {
+          fail(remoteError(message.error));
+        } else {
+          fail(new Error('Invalid worker protocol response'));
+        }
+      };
+      active = { signal, cancel: onAbort };
+      try {
+        signal?.addEventListener('abort', onAbort, { once: true });
+        job = structuredClone(plan);
+        const snapshot = copyPcmForTransfer(pcm);
+        input = snapshot.pcm;
+        if (finished) {
+          return;
+        }
+
+        const created = createWorker();
+        if (finished) {
+          created.terminate();
+          return;
+        }
+        worker = created;
+        if (signal?.aborted || disposed) {
+          onAbort();
+          return;
+        }
+        worker.addEventListener('message', onMessage);
+        if (finished) {
+          return;
+        }
+
+        worker.addEventListener('error', onError);
+        if (finished) {
+          return;
+        }
+
+        worker.addEventListener('messageerror', onMessageError);
+        if (finished) {
+          return;
+        }
+
+        const request: WorkerRequest = {
+          version: ANALYSIS_WORKER_PROTOCOL_VERSION,
+          type: 'run',
+          id,
+          pcm: snapshot.pcm,
+          plan: job,
+        };
+        worker.postMessage(request, snapshot.transfer);
+      } catch (error) {
+        fail(error);
+      }
+    });
+  }
+
+  return {
+    analyze,
+    dispose() {
+      if (disposed) {
+        return;
+      }
+
+      disposed = true;
+      active?.cancel();
+    },
+  };
+}
+
+export function createWorkerAnalysisExecutor(
+  plan: SpectrogramAnalysisPlan,
+  options?: WorkerAnalyzerOptions,
+): AnalysisExecutor {
+  if (plan?.output !== 'magnitude' && plan?.output !== 'power' && plan?.output !== 'mel') {
+    throw new TypeError('Expected a spectrogram analysis plan');
+  }
+
+  const analyzer = createWorkerAnalyzer(options);
+  const snapshot = structuredClone(plan);
+  return ({ source, signal, reportProgress }) => {
+    if (!('channels' in source)) {
+      return Promise.reject(new TypeError('Expected in-memory PCM'));
+    }
+
+    return analyzer.analyze(source, snapshot, { signal, reportProgress });
+  };
+}
