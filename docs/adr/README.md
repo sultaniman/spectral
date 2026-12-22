@@ -29,5 +29,6 @@ Accepted decisions describe the contracts, numerical conventions, and implementa
 | [Spectrogram overview](spectrogram-overview.md)                                   | Bounded peak aggregation, full-recording fit, and detail fallback                        |
 | [Performance instrumentation](performance-instrumentation.md)                     | Worker and viewer timings, cache accounting, and reproducible browser benchmarks         |
 | [Worker-side reductions](worker-reductions.md)                                    | Bounded streaming waveform extrema and spectrogram overview aggregation                  |
+| [Canvas2D raster column caching](canvas2d-raster-cache.md)                        | Packed raster columns, bounded reuse, and viewer invalidation                            |
 
 Use descriptive kebab-case filenames for new decisions. Record changes to an accepted decision through a new ADR that links to the previous one.

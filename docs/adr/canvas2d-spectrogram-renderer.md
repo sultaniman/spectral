@@ -31,6 +31,8 @@ The resize helper and renderer check nonnegative representable backing dimension
 
 Pixel-center sampling chooses one existing cell per pixel. At a zoomed-out scale, narrow peaks between sampled centers can be missed. Any aggregation or peak-preservation policy should be an explicit shared visualization decision so Canvas and WebGL agree. The reference draw covers the full current backing bitmap; scheduling, partial invalidation, overlays, axes, and caching are subsequent layers.
 
+The [raster column caching decision](canvas2d-raster-cache.md) documents the optimized pixel path, optional bounded cache, and viewer invalidation rules that preserve these conventions.
+
 ## Verification
 
 Unit and Chromium integration tests verify exact raster bytes against model queries for small linear, logarithmic and nonuniform Mel views, including partial cells and DC clipping, stereo channel selection, transparent colors, fractional device pixel ratios, and resize behavior. Tests also cover output budgets, empty displays and invalid input. All 34 renderer unit tests and the Canvas2D browser integration test pass.

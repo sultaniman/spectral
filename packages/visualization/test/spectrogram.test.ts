@@ -61,6 +61,12 @@ describe('spectrogram model', () => {
         value: result.channels[1][result.shape.binCount + 1],
       });
       expect(model.valueAt(1, 0, 0)).toBe(result.channels[1][0]);
+      const frame = model.displayFrameAt!(1, 1)!;
+      expect(frame.values).toBe(result.channels[1]);
+      expect(frame.offset).toBe(result.shape.binCount);
+      expect(frame.values[frame.offset + 1]).toBe(model.valueAt(1, 1, 1));
+      expect(() => model.displayFrameAt!(2, 0)).toThrow(RangeError);
+      expect(() => model.displayFrameAt!(0, 2)).toThrow(RangeError);
       expect(model.query(0, NaN, frequencyHz)).toBeUndefined();
       expect(model.query(0, 100, frequencyHz)).toBeUndefined();
       expect(() => model.query(2, NaN, NaN)).toThrow(RangeError);
@@ -143,6 +149,8 @@ describe('tiled spectrogram model', () => {
     } as { startFrame: number; result: SpectrogramData };
     const model = createTiledSpectrogramModel(metadata, 4, [tile]);
     expect(model.valueAt(0, 0, 0)).toBeUndefined();
+    expect(model.displayFrameAt!(0, 0)).toBeUndefined();
+    expect(model.displayFrameAt!(0, 2)).toEqual({ values: source.channels[0], offset: source.shape.binCount });
     expect(model.valueAt(0, 1, 0)).toBe(source.channels[0][0]);
     expect(model.valueAt(0, 2, 0)).toBe(source.channels[0][source.shape.binCount]);
     expect(model.query(0, model.time.coordinateAt(1), model.frequency.coordinateAt(0))?.frameIndex).toBe(1);
@@ -186,6 +194,19 @@ describe('tiled spectrogram model', () => {
     const detail = createTiledSpectrogramModel(metadata, 4, [tile], { overview });
     expect(detail.displayValueAt(0, 0, 0)).toBe(source.channels[0][0]);
     expect(detail.displayValueAt(0, 3, 0)).toBe(9);
+    expect(wide.displayFrameAt!(0, 0)?.values).toBe(overview.channels[0]);
+    expect(wide.displayFrameAt!(0, 1)?.offset).toBe(0);
+    expect(detail.displayFrameAt!(0, 0)?.values).toBe(source.channels[0]);
+    expect(detail.displayFrameAt!(0, 3)?.offset).toBe(metadata.shape.binCount);
+    expect(detail.displayFrameAt!(0, 3)?.values).toBe(overview.channels[0]);
+    for (const model of [wide, detail]) {
+      for (let frameIndex = 0; frameIndex < model.time.count; frameIndex++) {
+        const frame = model.displayFrameAt!(1, frameIndex)!;
+        for (let bin = 0; bin < model.frequency.count; bin++) {
+          expect(frame.values[frame.offset + bin]).toBe(model.displayValueAt(1, frameIndex, bin));
+        }
+      }
+    }
     expect(() =>
       createTiledSpectrogramModel(metadata, 4, [], { overview: { ...overview, framesPerBucket: 1 } }),
     ).toThrow();

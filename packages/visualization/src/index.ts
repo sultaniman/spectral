@@ -14,6 +14,7 @@ export type {
   SpectrogramData,
   SpectrogramModel,
   SpectrogramReadModel,
+  SpectrogramDisplayFrame,
   SpectrogramTile,
   SpectrogramOverview,
   TiledSpectrogramModel,

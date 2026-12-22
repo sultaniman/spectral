@@ -109,10 +109,13 @@ Check off a topic once you can explain it, work through a small example, and rel
 - [ ] **CSS size and backing pixels.** Calculate backing-store dimensions from a CSS size and device pixel ratio, including fractional ratios. Explain why changing canvas dimensions resets its bitmap.
 - [ ] **Pixel-center sampling.** Invert a backing-pixel center into seconds and hertz, then locate the underlying frame and frequency cell using the shared axis model.
 - [ ] **Raster memory layout.** Calculate the interleaved RGBA offset for a row and column and select a color from the shared lookup table.
+- [ ] **Raster caching and invalidation.** Trace a borrowed frame through color mapping and packed RGBA column reuse. Identify which viewport, palette and source changes invalidate cached work, and estimate cache occupancy under the byte and column budgets.
 - [ ] **Frequency orientation and clipping.** Explain why high frequencies map toward the top of the bitmap and how a positive logarithmic viewport lower bound handles a partially visible DC cell.
 - [ ] **Practice.** Draw a small known spectrogram into a Canvas2D context, predict several pixel colors, then compare them with readouts from the model while zooming and changing the device pixel ratio.
 
 [Canvas2D decision](../adr/canvas2d-spectrogram-renderer.md) | [Renderer implementation](../../packages/render-canvas/src/spectrogram.ts)
+
+[Raster caching decision](../adr/canvas2d-raster-cache.md) | [Column cache](../../packages/render-canvas/src/raster-cache.ts)
 
 ## Waveform envelopes and SVG rendering
 

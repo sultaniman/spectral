@@ -1,7 +1,12 @@
 import type { SpectralController } from '@spectral/controller';
 import type { WaveformEnvelopeResult } from '@spectral/core';
 import { extractWaveformEnvelope } from '@spectral/workers';
-import { drawSpectrogram, resizeCanvas } from '@spectral/render-canvas';
+import {
+  createSpectrogramRasterCache,
+  drawSpectrogram,
+  resizeCanvas,
+  type SpectrogramRasterCacheSnapshot,
+} from '@spectral/render-canvas';
 import {
   bindCursorInteraction,
   bindSelectionInteraction,
@@ -35,6 +40,7 @@ export interface ViewRenderSample {
   readonly width: number;
   readonly height: number;
   readonly devicePixelRatio: number;
+  readonly rasterCache?: SpectrogramRasterCacheSnapshot;
 }
 
 export interface SpectrogramViewerOptions {
@@ -118,6 +124,9 @@ function mount(
   let envelopeKey: readonly unknown[] = [];
   let cachedEnvelope: WaveformEnvelopeResult | undefined;
   let envelopeAbort: AbortController | undefined;
+  const rasterCache = kind === 'spectrogram' ? createSpectrogramRasterCache() : undefined;
+  let rasterSource: unknown;
+  let rasterAnalysis: unknown;
   let axisKey: readonly unknown[] = [];
   let ownedPreview: ReturnType<SpectralController['getSnapshot']>['selectionPreview'];
   const scales = () => {
@@ -168,6 +177,16 @@ function mount(
       const s = controller.getSnapshot();
       ({ width, height } = plot.getBoundingClientRect());
       ratio = win.devicePixelRatio || 1;
+      const tiledModel = s.tiled?.model;
+      const spectrogram = tiledModel ?? s.spectrogram;
+      if (rasterCache) {
+        const analysis = tiledModel?.metadata ?? s.spectrogram;
+        if (rasterSource !== s.source || rasterAnalysis !== analysis) {
+          rasterCache.clear();
+          rasterSource = s.source;
+          rasterAnalysis = analysis;
+        }
+      }
       hasData =
         !s.disposed &&
         (kind === 'spectrogram'
@@ -179,8 +198,15 @@ function mount(
         kind === 'spectrogram'
           ? [
               s.disposed,
-              s.spectrogram,
-              s.tiled,
+              s.source,
+              tiledModel?.metadata ?? s.spectrogram,
+              tiledModel?.overviewActive,
+              tiledModel?.overview?.framesPerBucket,
+              ...(tiledModel?.overview?.channels ?? []),
+              // Progress snapshots recreate tile wrappers even when the displayed buffers are unchanged.
+              ...(tiledModel && !tiledModel.overviewActive
+                ? tiledModel.tiles.flatMap((tile) => [tile.startFrame, tile.result])
+                : []),
               s.viewportModel,
               s.viewport,
               s.channelIndex,
@@ -202,7 +228,7 @@ function mount(
               width,
               height,
             ];
-      if (key.some((value, i) => value !== previous[i])) {
+      if (key.length !== previous.length || key.some((value, i) => value !== previous[i])) {
         previous = key;
         const contentStart = onRender ? win.performance.now() : 0;
         if (kind === 'spectrogram') {
@@ -210,18 +236,19 @@ function mount(
           resizeCanvas(canvas, { cssWidth: width, cssHeight: height, devicePixelRatio: ratio });
           const context = canvas.getContext('2d');
           if (context) {
-            context.clearRect(0, 0, canvas.width, canvas.height);
-            const model = s.tiled?.model ?? s.spectrogram;
-            if (!s.disposed && model && s.display.intensity && s.channelIndex !== undefined) {
+            if (hasData && spectrogram && s.display.intensity && s.channelIndex !== undefined) {
               drawSpectrogram(context, {
-                model,
+                model: spectrogram,
                 viewportModel: s.viewportModel,
                 viewport: s.viewport,
                 channelIndex: s.channelIndex,
                 intensity: s.display.intensity,
                 colorMap: s.display.colorMap,
+                rasterCache,
               });
               contentDrawn = true;
+            } else {
+              context.clearRect(0, 0, canvas.width, canvas.height);
             }
           }
         } else {
@@ -414,6 +441,7 @@ function mount(
             width,
             height,
             devicePixelRatio: ratio,
+            rasterCache: rasterCache?.getSnapshot(),
           });
         } catch {
           // Observers must not interfere with rendering.
@@ -436,6 +464,7 @@ function mount(
       controller.updateSelection({ type: 'cancel' });
     }
     stopped = true;
+    rasterCache?.clear();
     envelopeAbort?.abort();
     uncursor();
     unselection();

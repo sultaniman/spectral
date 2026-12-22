@@ -254,6 +254,8 @@ The [time and time-frequency selection decision](../adr/time-and-time-frequency-
 
 The [Canvas2D rasterization decision](../adr/canvas2d-spectrogram-renderer.md) defines the initial shared-data raster path, backing-store sizing, and pixel-center sampling convention.
 
+The [Canvas2D raster cache](../adr/canvas2d-raster-cache.md) reuses packed display columns under explicit byte and column limits while preserving the reference raster semantics.
+
 It must support:
 
 - High-DPI rendering and responsive resizing.
@@ -622,6 +624,8 @@ Deliver headless interaction state, playback synchronization, task cancellation 
 
 **Status** React and Solid bindings, the shared browser viewer, and two Vite playgrounds are implemented. The [binding decision](../adr/react-and-solid-bindings.md) documents the shared APIs and lifecycle. WebGL2 is deferred pending performance benchmarks.
 
+The [component building-block plan](../plans/component-building-blocks.md) covers the proposed next steps for standalone and synchronized views, reusable playback controls, tracking policies, annotation workflows, and shared plot and data contexts.
+
 Deliver React, Solid, Svelte, Web Components, and standalone embedding. Evaluate WebGL2 rendering with fallback behavior when benchmarks warrant acceleration. Add cross-renderer and adapter contract checks.
 
 **Acceptance:** Integrations share the same analysis and controller behavior; Canvas and WebGL agree on coordinate and color semantics within defined rendering tolerances. React and Solid each include tested examples of a fully custom visualization using the public reactive data and context and of a custom view synchronized with the built-in viewer.
@@ -629,6 +633,8 @@ Deliver React, Solid, Svelte, Web Components, and standalone embedding. Evaluate
 ### Phase 7: Extended transforms and ecosystem
 
 Evaluate and add CQT, wavelet, reassigned, cepstral, advanced feature providers, exports, examples, recipes, and compatibility reports as each capability meets the validation bar.
+
+The [DSP and audio DNN expansion plan](../plans/dsp-and-dnn-expansion.md) proposes the sequence for signal preprocessing, spectral measurements, advanced transforms, reproducible model inputs, dataset interchange, and feature and prediction visualization.
 
 **Acceptance:** Each added capability has documented use, numerical behavior, reference fixtures where applicable, packaging, and compatibility notes.
 

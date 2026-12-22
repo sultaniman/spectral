@@ -208,3 +208,98 @@ it('renders available tiles identically and leaves missing frames transparent', 
     expect(pixels.slice(row * 8 + 4, row * 8 + 8)).toEqual([0, 0, 0, 0]);
   }
 });
+
+it('caches borrowed frame columns with bounded LRU storage and preserves generic output', async () => {
+  const { createSpectrogramRasterCache } = await import('../src/raster-cache.js');
+  const { power, model } = models();
+  const base = options(model);
+  const rasterCache = createSpectrogramRasterCache({ maxBytes: 32, maxColumns: 2 });
+  const frameModel = {
+    ...model,
+    displayFrameAt: (_channel: number, frame: number) => ({ values: power.channels[0], offset: frame * 3 }),
+  };
+  const first = canvas(2, 4);
+  drawSpectrogram(first.context, { ...base, model: frameModel, rasterCache });
+  expect(rasterCache.getSnapshot()).toMatchObject({ misses: 2, hits: 0, bytes: 32, columns: 2 });
+  const second = canvas(2, 4);
+  drawSpectrogram(second.context, { ...base, model: frameModel, rasterCache });
+  expect(bytes(second)).toEqual(bytes(first));
+  expect(rasterCache.getSnapshot().hits).toBe(2);
+  const generic = canvas(2, 4);
+  drawSpectrogram(generic.context, { ...base, model: { ...model, displayFrameAt: undefined }, rasterCache });
+  expect(bytes(generic)).toEqual(bytes(first));
+  expect(rasterCache.getSnapshot().hits).toBe(2);
+  drawSpectrogram(canvas(2, 4).context, {
+    ...base,
+    model: frameModel,
+    rasterCache,
+    colorMap: createColorMap('grayscale'),
+  });
+  expect(rasterCache.getSnapshot()).toMatchObject({ misses: 4, evictions: 0, bytes: 32, columns: 2 });
+  rasterCache.clear();
+  expect(rasterCache.getSnapshot()).toMatchObject({ hits: 2, misses: 4, evictions: 0, bytes: 0, columns: 0 });
+  const singleColumn = createSpectrogramRasterCache({ maxBytes: 16, maxColumns: 1 });
+  drawSpectrogram(canvas(2, 4).context, { ...base, model: frameModel, rasterCache: singleColumn });
+  expect(singleColumn.getSnapshot()).toMatchObject({ misses: 2, evictions: 1, bytes: 16, columns: 1 });
+});
+
+it('invalidates cached columns when the source, intensity, or bin mapping changes', async () => {
+  const { createSpectrogramRasterCache } = await import('../src/raster-cache.js');
+  const { power, model } = models();
+  const base = options(model);
+  const rasterCache = createSpectrogramRasterCache();
+  const frameModel = {
+    ...model,
+    displayFrameAt: (_channel: number, frame: number) => ({ values: power.channels[0], offset: frame * 3 }),
+  };
+  drawSpectrogram(canvas(1, 4).context, { ...base, model: frameModel, rasterCache });
+  drawSpectrogram(canvas(1, 4).context, {
+    ...base,
+    model: frameModel,
+    rasterCache,
+    intensity: createIntensityMapper({ mode: 'stored', range: { min: 0, max: 2 } }),
+  });
+  drawSpectrogram(canvas(1, 2).context, { ...base, model: frameModel, rasterCache });
+  const replacement = power.channels[0].slice();
+  drawSpectrogram(canvas(1, 4).context, {
+    ...base,
+    model: { ...frameModel, displayFrameAt: (_channel, frame) => ({ values: replacement, offset: frame * 3 }) },
+    rasterCache,
+  });
+  expect(rasterCache.getSnapshot()).toMatchObject({ misses: 4, hits: 0 });
+  const disabled = createSpectrogramRasterCache({ maxBytes: 4, maxColumns: 1 });
+  drawSpectrogram(canvas(1, 4).context, { ...base, model: frameModel, rasterCache: disabled });
+  expect(disabled.getSnapshot()).toMatchObject({ misses: 0, bytes: 0, columns: 0 });
+});
+
+it('reuses columns across tiled snapshots and respects overview and detail precedence', async () => {
+  const { createSpectrogramRasterCache } = await import('../src/raster-cache.js');
+  const { power, model } = models();
+  const metadata = models(true).power;
+  const overview = {
+    framesPerBucket: 2,
+    channels: [new Float64Array([0.3, 0.5, 0.7]), new Float64Array([0.7, 0.5, 0.3])],
+  };
+  const rasterCache = createSpectrogramRasterCache();
+  const base = options(model);
+  const draw = (tiled: ReturnType<typeof createTiledSpectrogramModel>) => {
+    const target = canvas(2, 4);
+    drawSpectrogram(target.context, { ...base, model: tiled, rasterCache });
+    return bytes(target);
+  };
+  const overviewPixels = draw(createTiledSpectrogramModel(metadata, 2, [], { overview }));
+  expect(rasterCache.getSnapshot()).toMatchObject({ misses: 1, hits: 1 });
+  const tile = { startFrame: 0, result: power };
+  const full = createTiledSpectrogramModel(metadata, 2, [tile], { overview });
+  const detailPixels = draw(full);
+  expect(detailPixels).not.toEqual(overviewPixels);
+  const dense = canvas(2, 4);
+  drawSpectrogram(dense.context, base);
+  expect(detailPixels).toEqual(bytes(dense));
+  expect(draw(createTiledSpectrogramModel(metadata, 2, [tile], { overview }))).toEqual(detailPixels);
+  expect(rasterCache.getSnapshot()).toMatchObject({ misses: 3, hits: 3 });
+  expect(draw(createTiledSpectrogramModel(metadata, 2, [tile], { overview, preferOverview: true }))).toEqual(
+    overviewPixels,
+  );
+  expect(rasterCache.getSnapshot()).toMatchObject({ misses: 3, hits: 5 });
+});

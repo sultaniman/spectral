@@ -6,6 +6,7 @@ import {
   type Viewport,
   type ViewportModel,
 } from '@spectral/visualization';
+import { RasterCache, type SpectrogramRasterCache } from './raster-cache.js';
 import { checkRasterSize, RGBA_BYTES_PER_PIXEL } from './canvas-size.js';
 
 export interface SpectrogramCanvasContext {
@@ -22,6 +23,7 @@ export interface DrawSpectrogramOptions {
   readonly intensity: IntensityMapper;
   readonly colorMap: ColorMap;
   readonly maxRasterBytes?: number;
+  readonly rasterCache?: SpectrogramRasterCache;
 }
 
 const colorTableSize = 256;
@@ -31,7 +33,7 @@ const colorTableSize = 256;
  * @see https://html.spec.whatwg.org/multipage/canvas.html#dom-context-2d-putimagedata
  */
 export function drawSpectrogram(context: SpectrogramCanvasContext, options: DrawSpectrogramOptions): void {
-  const { model, viewportModel, viewport, channelIndex, intensity, colorMap, maxRasterBytes } = options;
+  const { model, viewportModel, viewport, channelIndex, intensity, colorMap, maxRasterBytes, rasterCache } = options;
   const { width, height } = context.canvas;
   checkRasterSize(width, height, maxRasterBytes);
 
@@ -90,24 +92,71 @@ export function drawSpectrogram(context: SpectrogramCanvasContext, options: Draw
   const image = context.createImageData(width, height, { colorSpace: 'srgb' });
   const { data } = image;
   const readValue = (model.displayValueAt ?? model.valueAt).bind(model);
+  const cache =
+    rasterCache instanceof RasterCache && rasterCache.canRetain(height * RGBA_BYTES_PER_PIXEL)
+      ? rasterCache
+      : undefined;
+  if (model.displayFrameAt) cache?.prepare(intensity, colorMap, bins);
+  const packedTable = new Uint32Array(colorTableSize);
+  const packedBytes = new Uint8Array(packedTable.buffer);
+  packedBytes.set(table);
+  const packedData =
+    data instanceof Uint8ClampedArray && data.byteOffset % 4 === 0 && data.byteLength >= width * height * 4
+      ? new Uint32Array(data.buffer, data.byteOffset, width * height)
+      : undefined;
 
-  for (let y = 0; y < height; y++) {
-    const bin = bins[y];
-    if (bin < 0) continue;
+  const scratch = new Uint32Array(height);
+  let previousFrame = -1;
+  let previousColumn: Uint32Array | undefined;
+  for (let x = 0; x < width; x++) {
+    const frame = frames[x];
+    if (frame < 0) continue;
 
-    for (let x = 0; x < width; x++) {
-      const frame = frames[x];
-      if (frame < 0) continue;
+    let column = frame === previousFrame ? previousColumn : undefined;
+    if (frame !== previousFrame) {
+      previousFrame = frame;
+      const display = model.displayFrameAt?.(channelIndex, frame);
+      if (model.displayFrameAt && !display) {
+        // The entire display frame is absent; the backing column remains transparent.
+        previousColumn = undefined;
+        continue;
+      }
+      const key = display && cache ? cache.key(display.values, display.offset) : undefined;
+      column = key === undefined ? undefined : cache?.get(key);
+      if (!column) {
+        column = key === undefined ? scratch : new Uint32Array(height);
+        if (column === scratch) column.fill(0);
+        let previousBin = -1;
+        let color = 0;
+        for (let y = 0; y < height; y++) {
+          const bin = bins[y];
+          if (bin < 0) continue;
 
-      const value = readValue(channelIndex, frame, bin);
-      if (value === undefined) continue;
+          if (bin !== previousBin) {
+            previousBin = bin;
+            const value = display ? display.values[display.offset + bin] : readValue(channelIndex, frame, bin);
+            color =
+              value === undefined ? 0 : packedTable[lookupColorIndex(intensity.toIntensity(value), colorTableSize)];
+          }
+          column[y] = color;
+        }
+        if (key !== undefined) cache?.set(key, column);
+      }
+      previousColumn = column;
+    }
+    if (!column) continue;
 
-      const color = lookupColorIndex(intensity.toIntensity(value), colorTableSize) * RGBA_BYTES_PER_PIXEL;
-      const pixel = (y * width + x) * RGBA_BYTES_PER_PIXEL;
-      data[pixel] = table[color];
-      data[pixel + 1] = table[color + 1];
-      data[pixel + 2] = table[color + 2];
-      data[pixel + 3] = table[color + 3];
+    if (packedData) {
+      for (let y = 0; y < height; y++) packedData[y * width + x] = column[y];
+    } else {
+      const bytes = new Uint8Array(column.buffer, column.byteOffset, column.byteLength);
+      for (let y = 0; y < height; y++) {
+        const pixel = (y * width + x) * RGBA_BYTES_PER_PIXEL;
+        data[pixel] = bytes[y * 4];
+        data[pixel + 1] = bytes[y * 4 + 1];
+        data[pixel + 2] = bytes[y * 4 + 2];
+        data[pixel + 3] = bytes[y * 4 + 3];
+      }
     }
   }
 

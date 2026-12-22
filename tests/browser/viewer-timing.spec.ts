@@ -1,9 +1,9 @@
 import { fileURLToPath } from 'node:url';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 const origin = 'http://spectral.test';
 
-test('viewer reports content and overlay draws without observer errors disrupting rendering', async ({ page }) => {
+async function serveViewerModules(page: Page) {
   await page.route(`${origin}/`, (route) =>
     route.fulfill({
       contentType: 'text/html',
@@ -24,6 +24,10 @@ test('viewer reports content and overlay draws without observer errors disruptin
     await page.route(`${origin}/${name}.js`, (route) => route.fulfill({ contentType: 'text/javascript', path }));
   }
   await page.goto(`${origin}/`);
+}
+
+test('viewer reports content and overlay draws without observer errors disrupting rendering', async ({ page }) => {
+  await serveViewerModules(page);
   const samples = await page.evaluate(async () => {
     const controllerUrl = '/controller.js';
     const viewerUrl = '/viewer.js';
@@ -179,4 +183,98 @@ test('viewer reports content and overlay draws without observer errors disruptin
   expect(samples.every((sample) => sample.durationMs >= sample.contentDurationMs && sample.devicePixelRatio > 0)).toBe(
     true,
   );
+});
+
+test('spectrogram viewer skips progress-only rasterization and reuses columns on viewport changes', async ({
+  page,
+}) => {
+  await serveViewerModules(page);
+  const result = await page.evaluate(async () => {
+    const { createController } = (await import(
+      '/controller.js' as string
+    )) as typeof import('../../packages/controller/src/index.js');
+    const { mountSpectrogram } = (await import(
+      '/viewer.js' as string
+    )) as typeof import('../../packages/viewer/src/index.js');
+    const { powerSpectrogram, stft } = (await import(
+      '/core.js' as string
+    )) as typeof import('../../packages/core/src/index.js');
+    const pcm = {
+      sampleRate: 8,
+      sampleUnit: null,
+      precision: 'float32' as const,
+      frameCount: 0,
+      channels: [new Float32Array(0)],
+    };
+    const metadata = powerSpectrogram(
+      stft(pcm, { fftSize: 4, windowLength: 4, hopSize: 4, window: 'rectangular', precision: 'float32' }),
+    );
+    const controller = createController();
+    controller.setSource({
+      sampleRate: 8,
+      sampleUnit: null,
+      precision: 'float32',
+      frameCount: 8,
+      channelCount: 1,
+      seekable: true,
+      async read(startFrame, frameCount) {
+        return { startFrame, frameCount, channels: [new Float32Array(frameCount)] };
+      },
+    });
+    let reportProgress: ((fraction: number) => void) | undefined;
+    let finishOverview: (() => void) | undefined;
+    controller.startTiledAnalysis({
+      framesPerTile: 1,
+      maxTiles: 1,
+      provider: {
+        describe: () => metadata,
+        loadTile: () => {
+          throw new Error('Expected an overview request');
+        },
+        loadOverview: (request) =>
+          new Promise((resolve) => {
+            reportProgress = request.reportProgress;
+            finishOverview = () =>
+              resolve({
+                framesPerBucket: request.framesPerBucket,
+                channels: [
+                  new Float32Array(Math.ceil(2 / request.framesPerBucket) * metadata.shape.binCount).fill(0.5),
+                ],
+              });
+          }),
+      },
+    });
+    const samples: import('../../packages/viewer/src/index.js').ViewRenderSample[] = [];
+    const stop = mountSpectrogram(document.querySelector('#host')!, controller, {
+      onRender: (sample) => samples.push(sample),
+    });
+    const tick = () =>
+      new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    await tick();
+    reportProgress!(0.25);
+    await tick();
+    reportProgress!(0.75);
+    await tick();
+    const progressDraws = samples.filter((sample) => sample.contentDrawn).length;
+    finishOverview!();
+    await tick();
+    const first = samples.at(-1)?.rasterCache;
+    const viewport = controller.getSnapshot().viewport!;
+    controller.setViewport({ timeSeconds: { min: 0, max: 0.875 }, frequencyHz: viewport.frequencyHz });
+    await tick();
+    const after = samples.at(-1)?.rasterCache;
+    const beforeCursor = samples.filter((sample) => sample.contentDrawn).length;
+    controller.setCursor({ viewId: 'other', timeSeconds: 0.5 });
+    await tick();
+    const afterCursor = samples.filter((sample) => sample.contentDrawn).length;
+    stop();
+    controller.dispose();
+    return { progressDraws, first, after, beforeCursor, afterCursor };
+  });
+  expect(result.progressDraws).toBe(0);
+  expect(result.first?.misses).toBe(2);
+  expect(result.after?.hits).toBeGreaterThan(result.first!.hits);
+  expect(result.after?.misses).toBe(result.first?.misses);
+  expect(result.beforeCursor).toBeGreaterThan(0);
+  expect(result.afterCursor).toBe(result.beforeCursor);
 });

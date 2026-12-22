@@ -153,6 +153,11 @@ export function createSpectrogramModel<Result extends SpectrogramData>(result: R
     frequency,
     channelCount,
     valueAt,
+    displayFrameAt(channelIndex, frameIndex) {
+      checkIndex(channelIndex, channelCount);
+      checkIndex(frameIndex, frameCount);
+      return { values: result.channels[channelIndex], offset: frameIndex * binCount };
+    },
     query(channelIndex, timeSeconds, frequencyHz) {
       checkIndex(channelIndex, channelCount);
       const frameIndex = time.indexAt(timeSeconds);
@@ -173,6 +178,12 @@ export function createSpectrogramModel<Result extends SpectrogramData>(result: R
   };
 }
 
+/** A borrowed, contiguous frequency row, stable for the lifetime of its value buffer. */
+export interface SpectrogramDisplayFrame {
+  readonly values: PcmSamples;
+  readonly offset: number;
+}
+
 /** A sparse or dense view of a spectrogram. Buffers are borrowed. */
 export interface SpectrogramReadModel {
   readonly result: Pick<SpectrogramData, 'quantity' | 'valueUnit'>;
@@ -182,6 +193,8 @@ export interface SpectrogramReadModel {
   valueAt(channelIndex: number, frameIndex: number, binIndex: number): number | undefined;
   /** Optional reduced-resolution display sample. Exact numerical queries use valueAt. */
   displayValueAt?(channelIndex: number, frameIndex: number, binIndex: number): number | undefined;
+  /** Optional display row with the same values as displayValueAt (or valueAt). Values must remain stable. */
+  displayFrameAt?(channelIndex: number, frameIndex: number): SpectrogramDisplayFrame | undefined;
   query(channelIndex: number, timeSeconds: number, frequencyHz: number): SpectralValue | undefined;
 }
 
@@ -336,10 +349,7 @@ export function createTiledSpectrogramModel(
     });
   }
   const overviewActive = overview !== undefined && options.preferOverview === true;
-  const valueAt = (channelIndex: number, frameIndex: number, binIndex: number): number | undefined => {
-    checkIndex(channelIndex, base.channelCount);
-    checkIndex(frameIndex, totalFrames);
-    checkIndex(binIndex, base.frequency.count);
+  const tileAtFrame = (frameIndex: number): SpectrogramTile | undefined => {
     let low = 0;
     let high = snapshot.length;
     while (low < high) {
@@ -354,6 +364,14 @@ export function createTiledSpectrogramModel(
     if (!tile || frameIndex >= tile.startFrame + tile.result.shape.frameCount) {
       return undefined;
     }
+    return tile;
+  };
+  const valueAt = (channelIndex: number, frameIndex: number, binIndex: number): number | undefined => {
+    checkIndex(channelIndex, base.channelCount);
+    checkIndex(frameIndex, totalFrames);
+    checkIndex(binIndex, base.frequency.count);
+    const tile = tileAtFrame(frameIndex);
+    if (!tile) return undefined;
     return tile.result.channels[channelIndex][(frameIndex - tile.startFrame) * tile.result.shape.binCount + binIndex];
   };
   return Object.freeze<TiledSpectrogramModel>({
@@ -366,6 +384,24 @@ export function createTiledSpectrogramModel(
     frequency,
     channelCount: base.channelCount,
     valueAt,
+    displayFrameAt(channelIndex, frameIndex) {
+      checkIndex(channelIndex, base.channelCount);
+      checkIndex(frameIndex, totalFrames);
+      if (!overviewActive) {
+        const tile = tileAtFrame(frameIndex);
+        if (tile) {
+          return {
+            values: tile.result.channels[channelIndex],
+            offset: (frameIndex - tile.startFrame) * tile.result.shape.binCount,
+          };
+        }
+      }
+      if (!overview) return undefined;
+      return {
+        values: overview.channels[channelIndex],
+        offset: Math.floor(frameIndex / overview.framesPerBucket) * base.frequency.count,
+      };
+    },
     displayValueAt(channelIndex, frameIndex, binIndex) {
       // Wide views consistently sample the reduced-resolution overview. At detail zoom, the overview
       // fills only cells that have not yet been loaded. The exact numerical accessors remain sparse.

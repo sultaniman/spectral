@@ -222,6 +222,14 @@ try {
         const cacheKeys = ['cacheHits', 'cacheMisses', 'cacheEvictions', 'cachedBytes', 'overviewBytes', 'cachedTiles'];
         const cacheSnapshot = () =>
           Object.fromEntries(cacheKeys.map((key) => [key, controller.getSnapshot().tiled?.[key] ?? 0]));
+        const rasterSnapshot = () =>
+          renders.findLast((sample) => sample.kind === 'spectrogram' && sample.rasterCache)?.rasterCache ?? {
+            hits: 0,
+            misses: 0,
+            evictions: 0,
+            bytes: 0,
+            columns: 0,
+          };
         const unsubscribeCache = controller.subscribe(() => {
           const cache = controller.getSnapshot().tiled;
           if (cache) {
@@ -231,6 +239,7 @@ try {
         });
         async function action(name, fn) {
           const before = cacheSnapshot();
+          const rasterBefore = rasterSnapshot();
           const beforeWorkers = workers.length;
           const beforeReads = reads.length;
           const beforeLongTasks = longTasks.length;
@@ -240,13 +249,18 @@ try {
           const readyMs = performance.now() - began;
           await frame();
           const after = cacheSnapshot();
+          const rasterAfter = rasterSnapshot();
           const cacheDelta = Object.fromEntries(cacheKeys.map((key) => [key, after[key] - before[key]]));
+          const rasterCacheDelta = Object.fromEntries(
+            Object.keys(rasterAfter).map((key) => [key, rasterAfter[key] - rasterBefore[key]]),
+          );
           const actionWorkers = workers.slice(beforeWorkers);
           actions.push({
             name,
             readyMs,
             elapsedMs: performance.now() - began,
             cacheDelta,
+            rasterCacheDelta,
             completedWorkerJobs: actionWorkers.length,
             sourceReads: reads.length - beforeReads,
             workerInputBytes: actionWorkers.reduce((sum, sample) => sum + sample.inputBytes, 0),
@@ -316,6 +330,10 @@ try {
           workers,
           renders,
           cache: { ...cache, peakCachedBytes, peakRetainedBytes },
+          rasterCache: {
+            ...rasterSnapshot(),
+            peakBytes: Math.max(0, ...renders.map((sample) => sample.rasterCache?.bytes ?? 0)),
+          },
           workerTotals: {
             requests: workers.length,
             inputBytes: workers.reduce((n, sample) => n + sample.inputBytes, 0),

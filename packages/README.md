@@ -270,6 +270,8 @@ if (ctx) {
 
 Repeat the resize operation when the CSS size or device pixel ratio changes, and draw with the current viewport whenever the view changes. The renderer samples actual backing-pixel centers using the shared data model. See the [Canvas2D rasterization decision](../docs/adr/canvas2d-spectrogram-renderer.md) for sizing, output budget, color mapping, and sampling conventions.
 
+Create an optional persistent cache with `createSpectrogramRasterCache()` and pass it as `rasterCache` to each `drawSpectrogram` call. The default cache retains at most 16 MiB of packed columns and 4,096 entries. Use `getSnapshot()` for counters and `clear()` when releasing the view's analysis resources. The built-in browser viewer manages its cache automatically. See the [raster caching decision](../docs/adr/canvas2d-raster-cache.md).
+
 ## `@spectral/render-svg`
 
 Draw a rounded-bar waveform into a dedicated SVG element. Pass the same time range as the spectrogram to align the views. Choose a bucket count from the display width to control bar density.
@@ -684,7 +686,7 @@ function CustomReadout() {
 </SpectralProvider>;
 ```
 
-Each package exports `WaveformViewer` and `useSpectralController` as well. A React consumer can pass an explicit controller to the hook, and a Solid consumer can pass a controller accessor to `createSpectralSnapshot`. Providers are optional for explicit controllers. Viewer elements need a sized host. An optional waveform envelope allows the waveform view to render data prepared from a range-readable source.
+Each package exports `WaveformViewer` and `useSpectralController` as well. A React consumer can pass an explicit controller to the hook, and a Solid consumer can pass a controller accessor to `createSpectralSnapshot`. Providers are optional for explicit controllers. Viewer elements need a sized host. An optional waveform envelope or custom loader lets integrations provide waveform data; the viewer also requests envelopes asynchronously for supported sources. See the [worker reduction decision](../docs/adr/worker-reductions.md).
 
 The framework adapters unsubscribe and remove their view resources on unmount. The caller owns controller disposal and can replace source or analysis results through the controller API independently of the visual components. See the [framework binding decision](../docs/adr/react-and-solid-bindings.md) and [playground instructions](../apps/README.md).
 
