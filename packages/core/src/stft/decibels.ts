@@ -4,13 +4,11 @@ import { validateMelBandCount } from '../mel/filter-bank.js';
 import { copyMelMetadata, type MelSpectrogramResult } from '../mel/spectrogram.js';
 import { matchesPrecision, type PcmSamples } from '../pcm.js';
 import { checkOutputSize, createRealChannelValues } from '../buffers.js';
+import { createDecibelConverter, validateDecibelOptions, type DecibelOptions } from '../dsp/decibel.js';
 import { copySpectrogramMetadata, type SpectrogramResult } from './spectrogram.js';
 import type { StftExecutionOptions } from './types.js';
 
-export interface DecibelOptions {
-  readonly reference: number;
-  readonly floorDb: number;
-}
+export type { DecibelOptions } from '../dsp/decibel.js';
 
 export type DecibelSpectrogramResult = Omit<SpectrogramResult, 'quantity' | 'valueUnit' | 'precision' | 'channels'> & {
   readonly quantity: 'decibels';
@@ -38,42 +36,20 @@ function convertChannels<T extends PcmSamples>(
   coefficientCount: number,
   allocate: (length: number) => T,
 ): T[] {
-  // Power is proportional to squared magnitude, giving 10 log10 for power and 20 log10 for magnitude.
-  const magnitudeDbFactor = 20;
-  const powerDbFactor = 10;
-  const referenceDbFactor = result.quantity === 'magnitude' ? magnitudeDbFactor : powerDbFactor;
-  const referenceLog = Math.log10(options.reference);
+  const convert = createDecibelConverter(result.quantity, options);
 
   return result.channels.map((channel) => {
     const output = allocate(coefficientCount);
 
     for (let index = 0; index < coefficientCount; index++) {
-      const value = channel[index];
-      if (!Number.isFinite(value) || value < 0) {
-        throw new RangeError('Spectrogram values must be finite and nonnegative');
-      }
-
-      // Zero maps directly to the floor since log10(0) is negative infinity.
-      // Subtract logarithms to avoid overflow or underflow in value / reference.
-      output[index] =
-        value === 0
-          ? options.floorDb
-          : Math.max(options.floorDb, referenceDbFactor * (Math.log10(value) - referenceLog));
+      output[index] = convert(channel[index]);
     }
     return output;
   });
 }
 
 function validateOptions(options: DecibelOptions, result: Source): void {
-  if (
-    !options ||
-    !Number.isFinite(options.reference) ||
-    options.reference <= 0 ||
-    !Number.isFinite(options.floorDb) ||
-    options.floorDb > 0
-  ) {
-    throw new RangeError('Reference must be positive and floorDb must be finite and nonpositive');
-  }
+  validateDecibelOptions(options);
 
   if (result.precision === 'float32' && !Number.isFinite(Math.fround(options.floorDb))) {
     throw new RangeError('floorDb is not finite in float32');

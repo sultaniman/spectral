@@ -10,6 +10,7 @@ export function isSupportedFftSize(size: number): boolean {
  * Create a forward, unnormalized FFT for `size` real samples.
  * Each transform overwrites the workspace. Read bins 0 through `size / 2` from both arrays.
  * The plan and workspace use 28 bytes per FFT point.
+ * @see https://numpy.org/doc/2.2/reference/routines.fft.html Forward DFT sign and normalization conventions.
  */
 export function createRealFft(size: number): {
   transform(input: Float64Array): void;
@@ -49,7 +50,7 @@ export function createRealFft(size: number): {
     reversed[index] = reversedIndex;
   }
 
-  // Precompute the complex roots of unity exp(-2πik/N) for the forward transform.
+  // Precompute the complex roots of unity exp(-2 * pi * i * k / N) for the forward transform.
   for (let index = 0; index < size / 2; index++) {
     const angle = (-2 * Math.PI * index) / size;
     cosine[index] = Math.cos(angle);

@@ -1,44 +1,15 @@
 import { isSupportedFftSize } from '../dsp/fft.js';
+import { frequencyToMelUnchecked, melToFrequencyUnchecked, type MelScale } from './scale.js';
 
 export interface MelOptions {
   readonly bandCount: number;
   readonly minFrequency: number;
   readonly maxFrequency: number;
-  readonly scale: 'htk' | 'slaney';
+  readonly scale: MelScale;
   readonly normalization: 'none' | 'slaney';
 }
 
 const maxBandCount = 65536;
-const htkMelScale = 2595;
-const htkFrequencyOffsetHz = 700;
-
-// Slaney uses a linear scale below 1 kHz and a logarithmic scale above it.
-const slaneyLinearStep = 200 / 3;
-const slaneyBreakpointHz = 1000;
-const slaneyBreakpointMel = 15;
-const slaneyLogStep = Math.log(6.4) / 27;
-
-function frequencyToMel(frequency: number, scale: MelOptions['scale']): number {
-  if (scale === 'htk') {
-    // HTK defines m = 2595 log10(1 + f / 700). log1p preserves precision near zero.
-    return (htkMelScale / Math.LN10) * Math.log1p(frequency / htkFrequencyOffsetHz);
-  }
-
-  return frequency < slaneyBreakpointHz
-    ? frequency / slaneyLinearStep
-    : slaneyBreakpointMel + Math.log(frequency / slaneyBreakpointHz) / slaneyLogStep;
-}
-
-function melToFrequency(mel: number, scale: MelOptions['scale']): number {
-  if (scale === 'htk') {
-    // Invert the HTK formula using expm1 for small Mel values.
-    return htkFrequencyOffsetHz * Math.expm1((mel * Math.LN10) / htkMelScale);
-  }
-
-  return mel < slaneyBreakpointMel
-    ? mel * slaneyLinearStep
-    : slaneyBreakpointHz * Math.exp(slaneyLogStep * (mel - slaneyBreakpointMel));
-}
 
 export function validateMelBandCount(bandCount: number): void {
   if (!Number.isInteger(bandCount) || bandCount < 1 || bandCount > maxBandCount) {
@@ -46,6 +17,7 @@ export function validateMelBandCount(bandCount: number): void {
   }
 }
 
+/** @see https://librosa.org/doc/0.11.0/generated/librosa.filters.mel.html Triangular filters and Slaney area normalization. */
 export function createMelFilterBank(
   sampleRate: number,
   fftSize: number,
@@ -82,8 +54,8 @@ export function createMelFilterBank(
     throw new RangeError('Invalid Mel scale or normalization');
   }
 
-  const minMel = frequencyToMel(minFrequency, scale);
-  const maxMel = frequencyToMel(maxFrequency, scale);
+  const minMel = frequencyToMelUnchecked(minFrequency, scale);
+  const maxMel = frequencyToMelUnchecked(maxFrequency, scale);
 
   // Uniform spacing in Mel produces nonuniform spacing in Hz. The two outer points bound the filters.
   const points = new Float64Array(bandCount + 2);
@@ -91,7 +63,7 @@ export function createMelFilterBank(
   points[bandCount + 1] = maxFrequency;
 
   for (let pointIndex = 1; pointIndex <= bandCount; pointIndex++) {
-    points[pointIndex] = melToFrequency(minMel + (maxMel - minMel) * (pointIndex / (bandCount + 1)), scale);
+    points[pointIndex] = melToFrequencyUnchecked(minMel + (maxMel - minMel) * (pointIndex / (bandCount + 1)), scale);
   }
 
   for (let pointIndex = 1; pointIndex < points.length; pointIndex++) {

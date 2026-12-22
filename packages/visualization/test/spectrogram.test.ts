@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest';
+import {
+  decibelSpectrogram,
+  magnitudeSpectrogram,
+  melSpectrogram,
+  powerSpectrogram,
+  stft,
+  type PcmSignal,
+  type Precision,
+} from '@spectral/core';
+import { createSpectrogramModel, type SpectrogramData } from '../src/spectrogram.js';
+
+function results(precision: Precision, empty = false) {
+  const samples = empty ? [] : [1, 0, 0, 0, 0, 2, 0, 0];
+  const channelSamples = [samples, samples.map((value) => value * 2)];
+  const format = {
+    frameCount: samples.length,
+    sampleRate: 8,
+    sampleUnit: 'V',
+    channelLabels: ['left', 'right'],
+  };
+
+  const input: PcmSignal =
+    precision === 'float32'
+      ? { ...format, precision, channels: channelSamples.map((values) => new Float32Array(values)) }
+      : { ...format, precision, channels: channelSamples.map((values) => new Float64Array(values)) };
+  const coefficients = stft(input, { fftSize: 4, windowLength: 4, hopSize: 4, window: 'rectangular', precision });
+  const magnitude = magnitudeSpectrogram(coefficients);
+  const power = powerSpectrogram(coefficients);
+  const mel = melSpectrogram(power, {
+    bandCount: 2,
+    minFrequency: 0,
+    maxFrequency: 4,
+    scale: 'htk',
+    normalization: 'none',
+  });
+  return [
+    magnitude,
+    power,
+    decibelSpectrogram(magnitude, { reference: 1, floorDb: -80 }),
+    mel,
+    decibelSpectrogram(mel, { reference: 1, floorDb: -80 }),
+  ] as const;
+}
+
+describe('spectrogram model', () => {
+  it.each(['float32', 'float64'] as const)('queries all scalar transforms in %s without copying', (precision) => {
+    for (const result of results(precision)) {
+      const model = createSpectrogramModel(result);
+      expect(model.result).toBe(result);
+      expect(model.result.channels[1]).toBe(result.channels[1]);
+      expect(model.channelCount).toBe(2);
+      const frequencyHz = model.frequency.coordinateAt(1);
+      const hit = model.query(1, model.time.coordinateAt(1), frequencyHz);
+      expect(hit).toEqual({
+        channelIndex: 1,
+        frameIndex: 1,
+        binIndex: 1,
+        timeSeconds: model.time.coordinateAt(1),
+        frequencyHz,
+        value: result.channels[1][result.shape.binCount + 1],
+      });
+      expect(model.valueAt(1, 0, 0)).toBe(result.channels[1][0]);
+      expect(model.query(0, NaN, frequencyHz)).toBeUndefined();
+      expect(model.query(0, 100, frequencyHz)).toBeUndefined();
+      expect(() => model.query(2, NaN, NaN)).toThrow(RangeError);
+      expect(() => model.valueAt(0, -1, 0)).toThrow(RangeError);
+      expect(() => model.valueAt(0, 0, result.shape.binCount)).toThrow(RangeError);
+      expect(() => model.valueAt(0, 0.5, 0)).toThrow(RangeError);
+    }
+  });
+
+  it('uses frame starts and Mel centers when querying cell boundaries', () => {
+    const result = results('float64')[3];
+    const model = createSpectrogramModel(result);
+    const first = model.frequency.cellBounds(0);
+    const last = model.frequency.cellBounds(1);
+    expect(model.query(0, model.time.coordinateAt(0), model.frequency.coordinateAt(0))?.frequencyHz).toBe(
+      result.axes.frequency.values[0],
+    );
+    expect(model.frequency.indexAt(first.min)).toBe(0);
+    expect(model.frequency.indexAt(last.max)).toBe(1);
+    const boundary = first.max;
+    const index = model.frequency.indexAt(boundary);
+    expect(index).toBe(1);
+    expect(model.query(0, model.time.coordinateAt(0), boundary)?.binIndex).toBe(index);
+  });
+
+  it('uses the supplied time origin and step', () => {
+    const result = results('float64')[0];
+    const shifted = { ...result, axes: { ...result.axes, time: { start: 5, step: 0.25, unit: 'seconds' as const } } };
+    const model = createSpectrogramModel(shifted);
+    expect(model.query(0, 5.3, 0)?.timeSeconds).toBe(5.25);
+    expect(model.query(0, 5.5, 0)).toBeUndefined();
+  });
+
+  it('accepts empty results and reports coordinate misses', () => {
+    for (const result of results('float32', true)) {
+      const model = createSpectrogramModel(result);
+      expect(model.time.count).toBe(0);
+      expect(model.query(0, 0, 0)).toBeUndefined();
+      expect(() => model.valueAt(0, 0, 0)).toThrow(RangeError);
+    }
+  });
+
+  it('rejects malformed result metadata and buffers', () => {
+    const result = results('float64')[0];
+    const invalid = [
+      { ...result, transform: 'other' },
+      { ...result, quantity: 'complex-coefficient' },
+      { ...result, layout: 'bin-major' },
+      { ...result, precision: 'float32' },
+      { ...result, valueUnit: 123 },
+      { ...result, shape: { ...result.shape, frameCount: -1 } },
+      { ...result, shape: { frameCount: Number.MAX_SAFE_INTEGER, binCount: 3 } },
+      { ...result, channels: [] },
+      { ...result, channels: [new Float64Array(1)] },
+      { ...result, channelLabels: [] },
+      { ...result, channelLabels: Array(2) },
+      { ...result, sampleRate: 0 },
+      { ...result, axes: { ...result.axes, time: { ...result.axes.time, step: 0 } } },
+      { ...result, axes: { ...result.axes, frequency: { ...result.axes.frequency, step: 1 } } },
+    ];
+    for (const input of invalid) {
+      expect(() => createSpectrogramModel(input as SpectrogramData)).toThrow();
+    }
+
+    const mel = results('float64')[3];
+    expect(() => createSpectrogramModel({ ...mel, filterPointsHz: new Float64Array(1) } as SpectrogramData)).toThrow();
+
+    const decibels = results('float64')[2];
+    expect(() => createSpectrogramModel({ ...decibels, valueUnit: 'V' } as SpectrogramData)).toThrow(TypeError);
+  });
+});

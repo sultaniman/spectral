@@ -24,7 +24,10 @@ export function getBrowserAudioCapabilities(): BrowserAudioCapabilities {
   };
 }
 
-/** Decode using a caller-owned context. Encoded and returned PCM buffers remain caller-owned. */
+/**
+ * Decode using a caller-owned context. Encoded and returned PCM buffers remain caller-owned.
+ * @see https://webaudio.github.io/web-audio-api/#dom-baseaudiocontext-decodeaudiodata
+ */
 export async function decodeAudio(
   bytes: ArrayBuffer,
   context: Pick<BaseAudioContext, 'decodeAudioData'>,

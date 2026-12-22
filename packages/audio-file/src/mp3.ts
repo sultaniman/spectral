@@ -2,7 +2,9 @@ import { readIdentifier } from './binary.js';
 import { AudioFileError } from './errors.js';
 import type { AudioFileMetadata } from './metadata.js';
 
-// MPEG frame header layout.
+// MPEG frame header layout (ISO/IEC 11172-3 and ISO/IEC 13818-3).
+// https://www.iso.org/standard/22412.html
+// https://www.iso.org/standard/26797.html
 const FRAME_SYNC_MASK = 0xffe0;
 const FRAME_HEADER_BYTES = 4;
 const FRAME_SYNC_BYTES = 2;
@@ -41,7 +43,7 @@ const MPEG1_SAMPLE_RATES = [44_100, 48_000, 32_000];
 const MPEG1_BITRATES_KBPS = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];
 const MPEG2_BITRATES_KBPS = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160];
 
-// ID3v2 header layout and supported versions.
+// ID3v2 header layout and supported versions: https://id3.org/id3v2.4.0-structure
 const TAG_ID_BYTES = 3;
 const ID3V2_HEADER_BYTES = 10;
 const ID3V2_VERSION_OFFSET = 3;
@@ -55,7 +57,7 @@ const ID3V2_SYNCHSAFE_BASE = 0x80;
 const ID3V2_FOOTER_VERSION = 4;
 const ID3V2_FOOTER_FLAG = 0x10;
 
-// ID3v1 trailer layout.
+// ID3v1 trailer layout: https://id3.org/ID3v1
 const ID3V1_TAG_BYTES = 128;
 const ID3V1_FIELD_BYTES = 30;
 const ID3V1_TITLE_OFFSET = 3;

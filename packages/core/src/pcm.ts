@@ -46,9 +46,13 @@ const typedArrayTag = Object.getOwnPropertyDescriptor(
   Symbol.toStringTag,
 )?.get;
 
+/** Identify Float32 and Float64 value buffers, including those from another browser realm. */
 export function matchesPrecision(channel: unknown, precision: Precision): channel is PcmSamples {
   // The intrinsic getter reads the view's element kind across realms and ignores custom display tags.
   if (!ArrayBuffer.isView(channel) || typedArrayTag === undefined) return false;
+
+  if (precision !== 'float32' && precision !== 'float64') return false;
+
   return typedArrayTag.call(channel) === (precision === 'float32' ? 'Float32Array' : 'Float64Array');
 }
 

@@ -26,7 +26,7 @@ const rows = Object.entries(maxima)
   .map(([key, value]) => `| ${key} | ${value.absolute} | ${value.scaled} |`)
   .join('\n');
 const hashes = Object.entries(references.sourceSha256)
-  .map(([name, hash]) => `- \`${name}\` — \`${hash}\``)
+  .map(([name, hash]) => `- \`${name}\` - \`${hash}\``)
   .join('\n');
 const report = `# Acoustic feature numerical validation
 

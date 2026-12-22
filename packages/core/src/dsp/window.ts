@@ -1,6 +1,9 @@
 export type StftWindow = 'rectangular' | 'hann-periodic';
 
-/** Build Float64 window weights. Periodic Hann uses `length` as the cosine period. */
+/**
+ * Build Float64 window weights. Periodic Hann uses `length` as the cosine period.
+ * @see https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.windows.hann.html Periodic form (`sym: false`).
+ */
 export function createWindow(length: number, window: StftWindow): Float64Array {
   const weights = new Float64Array(length);
   if (window === 'rectangular') {

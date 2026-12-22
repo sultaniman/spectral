@@ -67,7 +67,10 @@ function calculateRms(samples: PcmSamples, frameStart: number, windowLength: num
   return maxAmplitude * Math.sqrt(sumSquares / windowLength);
 }
 
-/** Compute one RMS amplitude per left-aligned frame and channel, with zero padding at the tail. */
+/**
+ * Compute one RMS amplitude per left-aligned frame and channel, with zero padding at the tail.
+ * @see https://librosa.org/doc/0.11.0/generated/librosa.feature.rms.html RMS amplitude definition.
+ */
 export function rmsEnergy(
   input: PcmSignal,
   options: RmsOptions & { readonly precision: 'float32' },

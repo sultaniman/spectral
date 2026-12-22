@@ -2,6 +2,8 @@ import { readIdentifier } from './binary.js';
 import { AudioFileError } from './errors.js';
 import type { AudioFileMetadata } from './metadata.js';
 
+// RIFF chunk layout: https://learn.microsoft.com/en-us/windows/win32/xaudio2/resource-interchange-file-format--riff-
+// PCM format fields: https://learn.microsoft.com/en-us/windows/win32/api/mmreg/ns-mmreg-waveformatex
 const CHUNK_HEADER_BYTES = 8;
 const WAVE_HEADER_BYTES = 12;
 const PCM_FORMAT_BYTES = 16;

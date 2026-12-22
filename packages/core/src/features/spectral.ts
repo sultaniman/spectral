@@ -246,7 +246,10 @@ function calculateSpectralFeature<Unit extends string | null, Feature>(
   };
 }
 
-/** Compute the magnitude-weighted mean frequency for each frame, in hertz. */
+/**
+ * Compute the magnitude-weighted mean frequency for each frame, in hertz.
+ * @see https://librosa.org/doc/0.11.0/generated/librosa.feature.spectral_centroid.html
+ */
 export function spectralCentroid(
   result: Extract<SpectrogramResult<'magnitude'>, { precision: 'float32' }>,
   execution?: StftExecutionOptions,
@@ -277,7 +280,10 @@ export function spectralCentroid(
   };
 }
 
-/** Compute the magnitude-weighted standard deviation about each frame's centroid, in hertz. */
+/**
+ * Compute the magnitude-weighted standard deviation about each frame's centroid, in hertz.
+ * @see https://librosa.org/doc/0.11.0/generated/librosa.feature.spectral_bandwidth.html Normalized bandwidth with order 2.
+ */
 export function spectralBandwidth(
   result: Extract<SpectrogramResult<'magnitude'>, { precision: 'float32' }>,
   execution?: StftExecutionOptions,
@@ -308,7 +314,10 @@ export function spectralBandwidth(
   };
 }
 
-/** Find the lowest bin reaching the requested cumulative power fraction in each frame. */
+/**
+ * Find the lowest bin reaching the requested cumulative power fraction in each frame.
+ * @see https://librosa.org/doc/0.11.0/generated/librosa.feature.spectral_rolloff.html Cumulative spectral threshold.
+ */
 export function spectralRolloff(
   result: Extract<SpectrogramResult<'power'>, { precision: 'float32' }>,
   options: SpectralRolloffOptions,
@@ -347,7 +356,10 @@ export function spectralRolloff(
   };
 }
 
-/** Compute the Euclidean distance between consecutive magnitude frames; the first value is zero. */
+/**
+ * Compute the Euclidean distance between consecutive magnitude frames. The first value is zero.
+ * @see https://essentia.upf.edu/reference/std_Flux.html L2 spectral difference without half rectification.
+ */
 export function spectralFlux(
   result: Extract<SpectrogramResult<'magnitude'>, { precision: 'float32' }>,
   execution?: StftExecutionOptions,

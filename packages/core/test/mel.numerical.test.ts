@@ -10,7 +10,7 @@ describe('Mel projection against NumPy 2.2.6', () => {
   for (const fixture of references.fixtures) {
     const source = sources[fixture.sourceIndex]!;
     const { minFrequency, maxFrequency, scale, normalization, bandCount } = fixture.options;
-    it(`${source.name} ${source.inputPrecision} to ${source.outputPrecision}: ${minFrequency}–${maxFrequency} Hz ${scale} ${normalization}`, () => {
+    it(`${source.name} ${source.inputPrecision} to ${source.outputPrecision}: ${minFrequency}-${maxFrequency} Hz ${scale} ${normalization}`, () => {
       const { sourceFixture, sourcePower, isolated, endToEnd } = evaluateMel(fixture);
       expect(fixture.channels).toHaveLength(sourceFixture.channels.length);
       for (const result of [isolated, endToEnd]) {

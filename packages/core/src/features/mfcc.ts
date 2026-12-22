@@ -146,7 +146,10 @@ function calculateCoefficients<T extends PcmSamples>(
   return channels;
 }
 
-/** Compute orthonormal DCT-II coefficients from a Mel power spectrogram in decibels. */
+/**
+ * Compute orthonormal DCT-II coefficients from a Mel power spectrogram in decibels.
+ * @see https://docs.scipy.org/doc/scipy/reference/generated/scipy.fft.dct.html DCT type II with orthonormal scaling.
+ */
 export function mfcc(
   result: Extract<MelDecibelSpectrogramResult, { precision: 'float32' }>,
   options: MfccOptions,

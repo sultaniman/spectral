@@ -39,11 +39,11 @@ test.beforeEach(async ({ page }) => {
   await page.route(`${origin}/`, (route) =>
     route.fulfill({
       contentType: 'text/html',
-      body: '<!doctype html><script type="importmap">{"imports":{"@spectral/core":"/core.js"}}</script>',
+      body: '<!doctype html><script type="importmap">{"imports":{"@spectral/core":"/core.js","@spectral/visualization":"/visualization.js"}}</script>',
     }),
   );
 
-  for (const name of ['core', 'audio-file']) {
+  for (const name of ['core', 'audio-file', 'visualization']) {
     const path = fileURLToPath(new URL(`../../packages/${name}/dist/index.js`, import.meta.url));
     await page.route(`${origin}/${name}.js`, (route) => route.fulfill({ contentType: 'text/javascript', path }));
   }
@@ -66,6 +66,7 @@ for (const { url, fileFormat, expectedPeaks } of [
     const result = await page.evaluate(async (file) => {
       const audioModuleUrl = '/audio-file.js';
       const coreModuleUrl = '/core.js';
+      const visualizationModuleUrl = '/visualization.js';
       const { createPcmSource, decodeAudio, getBrowserAudioCapabilities, parseAudioMetadata } = (await import(
         audioModuleUrl
       )) as typeof import('../../packages/audio-file/src/index.js');
@@ -82,6 +83,14 @@ for (const { url, fileFormat, expectedPeaks } of [
         spectralRolloff,
         stft,
       } = (await import(coreModuleUrl)) as typeof import('../../packages/core/src/index.js');
+      const {
+        createSpectrogramModel,
+        createViewportModel,
+        createIntensityMapper,
+        createDecibelRange,
+        createColorMap,
+        lookupColorIndex,
+      } = (await import(visualizationModuleUrl)) as typeof import('../../packages/visualization/src/index.js');
       const bytes = await (await fetch(file)).arrayBuffer();
       const metadata = parseAudioMetadata(bytes);
       const capabilities = getBrowserAudioCapabilities();
@@ -154,6 +163,94 @@ for (const { url, fileFormat, expectedPeaks } of [
         });
       }
 
+      // Simulate a custom visual's cursor readout using only the shared public coordinate and data APIs.
+      function inspect(spectrogram: typeof magnitudeDb | typeof melDb) {
+        const model = createSpectrogramModel(spectrogram);
+        const viewportModel =
+          spectrogram.transform === 'stft'
+            ? createViewportModel(model, {
+                frequencyScale: 'log',
+                frequencyBounds: { min: 20, max: model.frequency.extent!.max },
+              })!
+            : createViewportModel(model, { frequencyScale: { kind: 'mel', convention: 'slaney' } })!;
+
+        const frame = model.time.cellBounds(2);
+        const seconds = frame.min + (frame.max - frame.min) / 2;
+        const timeExtent = viewportModel.bounds.timeSeconds;
+        const timeAnchor = (seconds - timeExtent.min) / (timeExtent.max - timeExtent.min);
+        const zoomed = viewportModel.zoom(viewportModel.bounds, {
+          time: { factor: 2, anchor: timeAnchor },
+          frequency: { factor: 2, anchor: spectrogram.transform === 'stft' ? 0.55 : 0.25 },
+        });
+        const viewport = viewportModel.pan(zoomed, { time: 0.05, frequency: 0.05 });
+        const scales = viewportModel.scales(viewport, {
+          time: { start: 0, end: 640 },
+          frequency: { start: 480, end: 0 },
+        });
+        const visible = viewportModel.visibleRanges(viewport);
+        const cursorSeconds = scales.time.fromPosition(scales.time.toPosition(seconds));
+        const peakValues = peaks(spectrogram);
+        const clamped = viewportModel.pan(viewport, { time: 100, frequency: 100 });
+
+        return {
+          borrowed: model.result === spectrogram,
+          channelCount: model.channelCount,
+          timeSeconds: model.time.coordinateAt(2),
+          endTimeExcluded: model.time.indexAt(model.time.extent!.max) === undefined,
+          lastFrequencyIncluded: model.frequency.indexAt(model.frequency.extent!.max) === model.frequency.count - 1,
+          viewport,
+          bounds: viewportModel.bounds,
+          visible,
+          clamped,
+          cursorInView:
+            scales.time.toPosition(seconds) >= 0 &&
+            scales.time.toPosition(seconds) <= 640 &&
+            peakValues.every((peak) => {
+              const position = scales.frequency.toPosition(peak.frequency);
+              return position >= 0 && position <= 480;
+            }),
+          readouts: peakValues.map((peak, channelIndex) => {
+            const cursorHz = scales.frequency.fromPosition(scales.frequency.toPosition(peak.frequency));
+            return model.query(channelIndex, cursorSeconds, cursorHz);
+          }),
+        };
+      }
+
+      // Use one display range and one texture-sized lookup table for all scalar sources and channels.
+      const displayRange = createDecibelRange(60, 80);
+      const storedIntensity = createIntensityMapper({ mode: 'stored', range: displayRange });
+      const colorMap = createColorMap('viridis');
+      const paletteSize = 256;
+      const rgbaChannels = 4;
+      const lookupTable = colorMap.createLookupTable(paletteSize);
+
+      function colorPeaks(
+        source: typeof magnitude | typeof power | typeof mel,
+        converted: typeof magnitudeDb | typeof powerDb | typeof melDb,
+      ) {
+        const rawIntensity = createIntensityMapper({
+          mode: 'decibels',
+          sourceQuantity: source.quantity,
+          reference: decibelOptions.reference,
+          range: displayRange,
+        });
+
+        return peaks(converted).map((peak, channelIndex) => {
+          const value = source.channels[channelIndex][2 * source.shape.binCount + peak.bin];
+          const intensity = storedIntensity.toIntensity(peak.value);
+          const paletteIndex = lookupColorIndex(intensity, paletteSize);
+          const offset = paletteIndex * rgbaChannels;
+
+          return {
+            intensity,
+            rawIntensity: rawIntensity.toIntensity(value),
+            paletteIndex,
+            color: Array.from(lookupTable.subarray(offset, offset + rgbaChannels)),
+            sampledColor: colorMap.sample(paletteIndex / (paletteSize - 1)),
+          };
+        });
+      }
+
       return {
         metadata,
         capabilities,
@@ -184,6 +281,13 @@ for (const { url, fileFormat, expectedPeaks } of [
         fluxAtFirstFrame: flux.channels.map((channel) => channel[0]),
         rmsAtFrame: rms.channels.map((channel) => channel[2]),
         expectedRms,
+        visualization: [inspect(magnitudeDb), inspect(melDb)],
+        colorMapping: {
+          range: displayRange,
+          lowestColor: colorMap.sample(storedIntensity.toIntensity(displayRange.min)),
+          highestColor: colorMap.sample(storedIntensity.toIntensity(displayRange.max)),
+          peaks: [colorPeaks(magnitude, magnitudeDb), colorPeaks(power, powerDb), colorPeaks(mel, melDb)],
+        },
         encodedFormatAfterDecode: parseAudioMetadata(bytes).format,
       };
     }, url);
@@ -245,6 +349,55 @@ for (const { url, fileFormat, expectedPeaks } of [
       expect(result.fluxAtFirstFrame[channel]).toBe(0);
       expect(result.rmsAtFrame[channel]).toBeGreaterThan(0);
       expect(result.rmsAtFrame[channel]).toBeCloseTo(result.expectedRms[channel], 5);
+    }
+
+    for (const [index, visualization] of result.visualization.entries()) {
+      expect(visualization.borrowed).toBe(true);
+      expect(visualization.channelCount).toBe(expectedPeaks.length);
+      expect(visualization.endTimeExcluded).toBe(true);
+      expect(visualization.lastFrequencyIncluded).toBe(true);
+      expect(visualization.cursorInView).toBe(true);
+      expect(visualization.viewport.timeSeconds.max - visualization.viewport.timeSeconds.min).toBeCloseTo(
+        (visualization.bounds.timeSeconds.max - visualization.bounds.timeSeconds.min) / 2,
+        10,
+      );
+      expect(visualization.clamped.timeSeconds.max).toBe(visualization.bounds.timeSeconds.max);
+      expect(visualization.clamped.frequencyHz.max).toBe(visualization.bounds.frequencyHz.max);
+      expect(visualization.visible.frames.start).toBeLessThanOrEqual(2);
+      expect(visualization.visible.frames.endExclusive).toBeGreaterThan(2);
+
+      const expected = index === 0 ? result.magnitudeDbPeaks : result.melDbPeaks;
+      for (const peak of expected) {
+        expect(visualization.visible.bins.start).toBeLessThanOrEqual(peak.bin);
+        expect(visualization.visible.bins.endExclusive).toBeGreaterThan(peak.bin);
+      }
+
+      expect(visualization.readouts).toEqual(
+        expected.map((peak, channelIndex) => ({
+          channelIndex,
+          frameIndex: 2,
+          binIndex: peak.bin,
+          timeSeconds: visualization.timeSeconds,
+          frequencyHz: peak.frequency,
+          value: peak.value,
+        })),
+      );
+    }
+
+    expect(result.colorMapping.range).toEqual({ min: -20, max: 60 });
+    expect(result.colorMapping.lowestColor).toEqual([68, 1, 84, 255]);
+    expect(result.colorMapping.highestColor).toEqual([253, 231, 37, 255]);
+
+    for (const channelPeaks of result.colorMapping.peaks) {
+      expect(channelPeaks).toHaveLength(expectedPeaks.length);
+
+      for (const peak of channelPeaks) {
+        expect(peak.intensity).toBeGreaterThan(0);
+        expect(peak.intensity).toBeLessThanOrEqual(1);
+        expect(peak.rawIntensity).toBeCloseTo(peak.intensity, 6);
+        expect(peak.paletteIndex).toBe(Math.round(peak.intensity * 255));
+        expect(peak.color).toEqual(peak.sampledColor);
+      }
     }
 
     expect(result.encodedFormatAfterDecode).toBe(fileFormat);

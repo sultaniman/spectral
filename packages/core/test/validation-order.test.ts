@@ -20,7 +20,7 @@ const stftOptions = { fftSize: 4, windowLength: 4, hopSize: 4, window: 'rectangu
 const melOptions = { bandCount: 2, minFrequency: 0, maxFrequency: 4, scale: 'slaney', normalization: 'none' } as const;
 
 describe('validation priority', () => {
-  it('keeps FFT coordinate and shape checks in each transform’s original order', () => {
+  it('keeps the original order of FFT coordinate and shape checks in each transform', () => {
     const input = powerSpectrogram(stft(pcm, stftOptions));
     const bad = {
       ...input,
