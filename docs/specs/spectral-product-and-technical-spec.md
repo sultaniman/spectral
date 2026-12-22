@@ -34,7 +34,7 @@ Primary jobs:
 1. **Analyze audio without a UI.** Supply decoded samples or an audio source, run a configured transform, and access values, coordinates, units, and processing metadata.
 2. **Inspect audio interactively.** Load a supported file, view a spectrogram, inspect time and frequency values, navigate the view, and select regions.
 3. **Process recordings larger than memory-friendly batch inputs.** Supply a chunked source and compute or render bounded regions progressively.
-4. **Integrate with an application.** Use the headless APIs directly or bind them to a supported UI framework.
+4. **Integrate with an application.** Use the headless APIs directly or through framework bindings to build custom visualizations, overlays, and synchronized views.
 
 ### 1.2 Goals
 
@@ -49,6 +49,7 @@ Primary jobs:
 - Support Canvas2D first and optional accelerated renderers later.
 - Keep core processing independent of the DOM and UI frameworks.
 - Allow individual capabilities to be adopted without requiring the full viewer.
+- Give custom visualizations access to analysis results, visualization semantics, and shared interaction state through public APIs and framework bindings.
 - Support open-source and commercial downstream applications under a permissive project license.
 - Publish reproducible validation reports, benchmarks, API documentation, and browser compatibility notes.
 
@@ -89,24 +90,24 @@ The selected approach is the third. Implement and validate the data path from pa
 The layers below describe dependency direction and contracts. They are not a requirement to publish one package per layer. Package boundaries can be adjusted as usage and maintenance costs become clear.
 
 ```text
-File ──► parsing/metadata ──► decoder ──► audio source
-                                            │
-                                            ▼
+File --> parsing/metadata --> decoder --> audio source
+                                            |
+                                            v
                                 DSP primitives
-                                            │
-                                            ▼
+                                            |
+                                            v
                              analysis and extraction
-                                            │
-                                            ▼
+                                            |
+                                            v
                                  results and interchange
-                                            │
-                                            ▼
+                                            |
+                                            v
                                visualization semantics
-                                            │
-                                            ▼
+                                            |
+                                            v
                                     renderer interface
-                                      ┌─────┴─────┐
-                                      ▼           ▼
+                                      +-----+-----+
+                                      v           v
                                     Canvas      WebGL
 
 Controller coordinates sources, analysis, viewport, renderers, playback,
@@ -168,6 +169,8 @@ Initial transforms:
 - STFT.
 - Magnitude and power spectrograms.
 - Mel spectrogram.
+- Mel-frequency cepstral coefficients (MFCCs).
+- Spectral centroid, bandwidth, rolloff, flux, and RMS energy.
 - Linear, logarithmic, and Mel display-coordinate support; logarithmic display remains distinct from a Mel transform.
 - Multiresolution STFT.
 
@@ -176,7 +179,7 @@ Later transforms and extractors:
 - Constant-Q transform.
 - Continuous wavelet transform.
 - Reassigned spectrogram.
-- Cepstral representations.
+- Additional cepstral representations.
 - Additional spectral features through built-in or optional providers.
 
 Every transform or extractor declares:
@@ -229,6 +232,14 @@ Responsibilities:
 
 All visible coordinates and readouts must correspond to the actual transform coordinates. A display scale must not be presented as if it changed the underlying analysis bins.
 
+Expose coordinate transforms, spectral value queries, viewport calculations, and display mapping through public renderer-independent APIs. Custom visuals and the built-in renderers use these same operations and interpret the same analysis results.
+
+The [visualization coordinate model decision](../adr/visualization-coordinate-model.md) defines the implemented axis cell geometry, coordinate scales, and borrowed spectrogram query APIs.
+
+The [viewport navigation decision](../adr/viewport-navigation.md) defines the stateless viewport ranges, display-space zoom and pan operations, and visible frame and bin calculations.
+
+The [intensity and color mapping decision](../adr/intensity-and-color-mapping.md) defines scalar intensity mapping, explicit dynamic range, color interpolation, and shared lookup table semantics.
+
 ### 3.7 Renderers
 
 **Canvas2D** is the first renderer and the reference for visual behavior.
@@ -257,6 +268,10 @@ It must:
 - Coordinate renderer interfaces without owning renderer-specific behavior.
 - Make resource ownership and lifecycle visible to the caller.
 - Allow multiple views or layers to share results and synchronization state.
+- Expose a subscribable context containing the current analysis result or incremental result access, analysis status, viewport, active channel, display settings, cursor, selections, annotations, and playback state where applicable.
+- Support headless use of that context and controller actions throughout the controller lifecycle.
+
+Context consumers can subscribe to result replacement, incremental availability, and interaction changes. Results and state must have documented ownership and lifetimes. Data access must support dense results and bounded incremental access without requiring a second full spectrogram allocation for each consumer.
 
 Annotations are an independent data model for time markers, time ranges, frequency ranges, time-frequency regions, labels, and overlays. The package provides adapters to import and export W3C Web Annotation Data Model JSON-LD. Persistence and source identity remain the consuming application's responsibility.
 
@@ -328,11 +343,13 @@ Framework adapters are thin bindings over the shared controller and viewer APIs:
 
 Adapters may manage framework lifecycle and event forwarding. They must not duplicate DSP, transform, or viewport mathematics.
 
+React and Solid provide framework-native reactive access to the shared controller, analysis results, and visualization context. React hooks and Solid reactive accessors expose the same capabilities as the headless API. Consumers can use them to render their own heatmaps, charts, axes, cursors, and overlays, including views synchronized with a built-in viewer. A consumer can acquire the reactive context and perform controller actions without mounting a Spectral rendering component.
+
 ## 4. Core API contracts
 
 These examples illustrate required information, not final API names.
 
-The [Phase 1 contracts and batch STFT draft](phase-1-contracts-and-stft-design.md) specifies the proposed TypeScript shapes and first numerical convention.
+The [core package and batch STFT decision](../adr/core-and-stft.md) specifies the implemented TypeScript contracts and numerical conventions.
 
 ### 4.1 In-memory audio
 
@@ -345,6 +362,8 @@ The [Phase 1 contracts and batch STFT draft](phase-1-contracts-and-stft-design.m
 ### 4.3 Analysis request and result
 
 Phase 1 takes explicit STFT options and returns raw complex coefficients with dimensions, coordinates, precision, and effective settings. Any future defaults must be documented and stable. A compatibility profile can select conventions matching a named reference implementation.
+
+The implemented transform contracts are [raw magnitude and power spectrograms](../adr/magnitude-and-power.md), [decibel conversion with explicit references and floors](../adr/decibel-conversion.md), [Mel spectrograms with explicit nonuniform frequency coordinates](../adr/mel-spectrogram.md), [MFCCs with a cepstral coefficient axis](../adr/mfcc.md), and [frame-wise acoustic features](../adr/acoustic-features.md).
 
 ### 4.4 Viewer
 
@@ -491,44 +510,44 @@ Record dependency versions, licenses, and notices; audit them during releases.
 
 ## 8. Monorepo organization
 
-The following is a logical layout. Publish packages incrementally when independent adoption justifies the maintenance and compatibility cost.
+The workspace has three implemented packages. Additional packages below describe the planned structure. Publish packages incrementally when independent adoption justifies the maintenance and compatibility cost. The [core package decision](../adr/core-and-stft.md) describes the current internal contract, DSP, and analysis boundaries.
 
 ```text
-spectrogram/
-├── packages/
-│   ├── core/             # Shared contracts and result types
-│   ├── sources/          # In-memory and chunked audio sources
-│   ├── parsing/          # Container and metadata providers
-│   ├── codec-web/        # Browser-native decoding
-│   ├── dsp/              # FFT and numerical primitives
-│   ├── analysis/         # Transforms and feature extraction
-│   ├── visualization/   # Coordinates, viewport, color semantics
-│   ├── render-canvas/    # Reference renderer
-│   ├── render-webgl/     # Optional accelerated renderer
-│   ├── controller/       # Headless state and task coordination
-│   ├── workers/          # Optional worker execution
-│   ├── annotations/      # Native models and W3C Web Annotation adapters
-│   ├── react/
-│   ├── solid/
-│   ├── svelte/
-│   ├── elements/         # Web Component
-│   └── embed/
-├── apps/
-│   ├── playground/
-│   ├── docs/
-│   └── benchmarks/
-├── validation/
-│   ├── python/
-│   ├── fixtures/
-│   └── reports/
-├── tests/
-│   ├── numerical/
-│   ├── integration/
-│   └── browser/
-├── pnpm-workspace.yaml
-├── tsconfig.json
-├── vitest.config.ts
-└── package.json
+spectral/
+|-- packages/
+|   |-- core/             # PCM, DSP, analysis, result contracts (implemented)
+|   |-- audio-file/       # Parsing, Web Audio, PCM source adapter (implemented)
+|   |-- visualization/    # Coordinates, viewport, color semantics (implemented)
+|   |-- render-canvas/    # Reference renderer (next)
+|   |-- render-webgl/     # Optional accelerated renderer
+|   |-- controller/       # Headless state and task coordination
+|   |-- workers/          # Optional worker execution
+|   |-- annotations/      # Native models and W3C Web Annotation adapters
+|   |-- react/
+|   |-- solid/
+|   |-- svelte/
+|   |-- elements/         # Web Component
+|   `-- embed/
+|-- apps/
+|   |-- playground/
+|   |-- docs/
+|   `-- benchmarks/
+|-- validation/
+|   |-- python/
+|   |-- fixtures/
+|   `-- reports/
+|-- tests/
+|   |-- numerical/
+|   |-- integration/
+|   `-- browser/
+|-- docs/
+|   |-- adr/              # Accepted architecture and numerical decisions
+|   |-- plans/            # Active plans and learning checklist
+|   `-- specs/            # Product specification
+|-- pnpm-workspace.yaml
+|-- tsconfig.json
+|-- vitest.config.ts
+`-- package.json
 ```
 
 Import direction must remain acyclic. DSP and analysis have no DOM or UI framework dependency. Parsing providers remain independent of analysis. Renderers consume visualization contracts. Framework bindings consume the shared controller and viewer APIs.
@@ -539,11 +558,15 @@ The phases sequence work by dependency and validation readiness. They preserve t
 
 ### Phase 1: Contracts and reference pipeline
 
+**Status** Implemented. [Core package and batch STFT](../adr/core-and-stft.md).
+
 Deliver core audio/source/result contracts, numerical convention decisions for STFT, deterministic Python fixtures, FFT backend abstraction, window functions, and a validated batch STFT path.
 
 **Acceptance:** A caller can analyze supplied PCM with explicit configuration, inspect coordinates and units, and reproduce outputs against versioned Python references within documented tolerances.
 
 ### Phase 2: Parsing, metadata, and browser decoding
+
+**Status** Implemented. [Audio file parsing and decoding](../adr/audio-file-parsing-and-decoding.md).
 
 Deliver WAV and browser-supported MP3 workflows, metadata providers, capability detection, clear errors for unsupported formats, and sample-source adapters.
 
@@ -551,27 +574,31 @@ Deliver WAV and browser-supported MP3 workflows, metadata providers, capability 
 
 ### Phase 3: Analysis and extraction
 
-Deliver magnitude and power outputs, decibel conversion, Mel spectrograms, multichannel behavior, and initial feature extraction. Add conventions, fixtures, and reports per transform.
+**Status** Implemented. See the [analysis decisions](../adr/README.md).
+
+Deliver magnitude and power outputs, decibel conversion, Mel spectrograms, MFCCs, multichannel behavior, and initial acoustic features (spectral centroid, bandwidth, rolloff, flux, and RMS energy). Add conventions, fixtures, and reports per transform.
 
 **Acceptance:** Every published transform has a stable configuration contract, coordinates, units, numerical conventions, and reproducible validation evidence.
 
 ### Phase 4: Visualization model and Canvas viewer
 
+**Status** In progress. The visualization coordinates, viewport navigation, and intensity and color mapping are implemented. The Canvas2D raster renderer is the next milestone, followed by waveform envelope extraction and SVG waveform visuals, axes, interaction, and annotations.
+
 Deliver linear and logarithmic frequency views, configurable color maps and dynamic range, axes, cursor readout, zoom and pan, responsive and high-DPI rendering, time/time-frequency selections, and W3C Web Annotation import/export for supported segment selectors.
 
-**Acceptance:** A consumer can load a supported file, display a Canvas spectrogram, inspect coordinates and values, navigate the view, select a region, access the underlying numerical result, and round-trip supported time and time-frequency segment annotations through W3C JSON-LD.
+**Acceptance:** A consumer can load a supported file, display a Canvas spectrogram, inspect coordinates and values, navigate the view, select a region, access the underlying numerical result, and round-trip supported time and time-frequency segment annotations through W3C JSON-LD. A custom visual can query values and map coordinates using the same public visualization APIs as Canvas.
 
 ### Phase 5: Controller, workers, and large-source path
 
 Deliver headless interaction state, playback synchronization, task cancellation and progress, worker execution, chunked STFT, incremental/tiled results, viewport-aware computation where supported, and bounded caching.
 
-**Acceptance:** A chunked source can be analyzed and inspected progressively with documented read and cache bounds; main-thread interaction remains responsive in representative browser workloads.
+**Acceptance:** A chunked source can be analyzed and inspected progressively with documented read and cache bounds; main-thread interaction remains responsive in representative browser workloads. A headless consumer can subscribe to the current result and visualization context and synchronize multiple views through shared controller actions.
 
 ### Phase 6: Accelerated rendering and integrations
 
 Deliver WebGL2 rendering with fallback behavior, React, Solid, Svelte, Web Components, and standalone embedding. Add cross-renderer and adapter contract checks.
 
-**Acceptance:** Integrations share the same analysis and controller behavior; Canvas and WebGL agree on coordinate and color semantics within defined rendering tolerances.
+**Acceptance:** Integrations share the same analysis and controller behavior; Canvas and WebGL agree on coordinate and color semantics within defined rendering tolerances. React and Solid each include tested examples of a fully custom visualization using the public reactive data and context and of a custom view synchronized with the built-in viewer.
 
 ### Phase 7: Extended transforms and ecosystem
 
@@ -630,6 +657,7 @@ Documentation covers:
 - Working with chunked sources and large recordings.
 - Performance limits and browser compatibility.
 - Visualization customization, coordinate systems, and renderer selection.
+- Headless React and Solid integration, custom visualization examples, reactive data access, and result ownership.
 - W3C Web Annotation import/export, temporal selectors, and toolkit-specific frequency selectors.
 - Custom source, decoder, transform, feature, and renderer providers.
 
@@ -668,10 +696,10 @@ A public validation report lists supported transforms, compatibility profiles, r
 
 ### To settle before the relevant API is stable
 
-- Exact STFT defaults and the first named SciPy/librosa compatibility profile.
-- Per-transform normalization, dB reference/floor, Mel formula, and channel policies.
-- Buffer ownership and mutability rules for sources and results.
-- Metadata fields that can be reported as exact, inferred, or unavailable.
+- Any future STFT defaults and the first named SciPy/librosa compatibility profile (current options are explicit).
+- Per-transform normalization and channel policies for additional transforms.
+- Buffer ownership and mutability rules for additional incremental sources and results.
+- Metadata accuracy and availability for additional formats and providers.
 - Which optional parsing, FFT, DSP, and rendering candidates meet project requirements.
 - The initial browser and operating-system support matrix.
 - Measured numerical tolerances and performance targets for each supported workload.

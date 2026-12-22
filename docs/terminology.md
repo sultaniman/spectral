@@ -16,7 +16,7 @@
 - **Codec** - A method or implementation for encoding and decoding audio. MP3 (MPEG Audio Layer III) is a lossy audio encoding.
 - **Container** - A file structure that stores encoded audio and metadata. WAV (Waveform Audio File Format) commonly uses RIFF (Resource Interchange File Format).
 
-[PCM and source contracts](specs/phase-1-contracts-and-stft-design.md) | [Audio file package](../packages/audio-file/README.md)
+[PCM and source contracts](adr/core-and-stft.md) | [Audio file package](../packages/audio-file/README.md)
 
 ## Signal processing and Fourier analysis
 
@@ -41,7 +41,7 @@
 - **Zero padding** - Appending zero-valued samples to fill a partial window or reach the FFT size. Increasing the FFT size this way produces a finer frequency grid without adding information to the signal.
 - **Spectral leakage** - The spreading of a signal's frequency content into neighboring FFT bins due to finite-duration observation.
 
-[STFT design](specs/phase-1-contracts-and-stft-design.md)
+[STFT design](adr/core-and-stft.md)
 
 ## Spectra and signal levels
 
@@ -57,7 +57,7 @@
 - **Decibel floor** - A configured minimum decibel value used for zero and sufficiently small inputs.
 - **Dynamic range** - The ratio between the largest and smallest levels of interest, commonly expressed in decibels.
 
-[Magnitude and power design](specs/phase-3-magnitude-and-power-design.md) | [Decibel conversion design](specs/phase-3-decibel-conversion-design.md)
+[Magnitude and power design](adr/magnitude-and-power.md) | [Decibel conversion design](adr/decibel-conversion.md)
 
 ## Mel and cepstral analysis
 
@@ -73,7 +73,7 @@
 - **Cepstrum** - A representation derived by applying a transform to a logarithmic spectrum, useful for describing its spectral shape.
 - **MFCC (Mel-frequency cepstral coefficient)** - A coefficient obtained by applying a DCT to log-Mel band values. The lower-order coefficients describe broad spectral shape and are widely used in speech and audio analysis.
 
-[Mel spectrogram design](specs/phase-3-mel-spectrogram-design.md) | [MFCC design](specs/phase-3-mfcc-design.md)
+[Mel spectrogram design](adr/mel-spectrogram.md) | [MFCC design](adr/mfcc.md)
 
 ## Acoustic features
 
@@ -83,7 +83,7 @@
 - **Spectral flux** - A measure of spectral change between consecutive analysis frames. Spectral uses the Euclidean distance between their magnitude spectra.
 - **RMS (root mean square)** - A measure of signal amplitude calculated as the square root of the mean of squared samples. Spectral's `rmsEnergy()` computes this per PCM analysis frame.
 
-[Acoustic feature design](specs/phase-3-acoustic-features-design.md)
+[Acoustic feature design](adr/acoustic-features.md)
 
 ## Visualization
 
@@ -94,4 +94,4 @@
 - **Zoom** - Changing the size of the visible coordinate interval, usually around an anchor such as the cursor.
 - **Pan** - Moving the visible coordinate interval while preserving its width in the chosen display scale.
 
-[Visualization model design](specs/phase-4-visualization-model-design.md) | [Viewport design](specs/phase-4-viewport-design.md)
+[Visualization coordinate model](adr/visualization-coordinate-model.md) | [Viewport navigation](adr/viewport-navigation.md) | [Intensity and color mapping](adr/intensity-and-color-mapping.md)
