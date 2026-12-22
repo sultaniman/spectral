@@ -1,6 +1,6 @@
 # Spectral learning checklist
 
-**Current focus** Web Annotation interoperability.
+**Current focus** Bounded tile caching and viewport-driven analysis.
 
 Check off a topic once you can explain it, work through a small example, and relate it to Spectral's implementation or a numerical reference. Add new topics as development progresses.
 
@@ -164,6 +164,47 @@ Check off a topic once you can explain it, work through a small example, and rel
 
 [Annotation decision](../adr/web-annotation-interoperability.md) | [Spectral vocabulary](../specs/annotation-vocabulary.md) | [Native model](../../packages/annotations/src/model.ts) | [Web Annotation adapter](../../packages/annotations/src/web-annotation.ts)
 
+## Headless controller and analysis task lifecycle
+
+- [ ] **External snapshot stores.** Understand subscription invalidation, stable snapshot identity, immutable interaction state, and how React and Solid can consume the same store.
+- [ ] **Data ownership.** Trace the references from decoded PCM and analysis results through the controller to the renderers. Explain why repeated cursor updates need no buffer copies.
+- [ ] **Task cancellation and races.** Trace an `AbortSignal` through an asynchronous provider and consider late progress, success, and failure after a source replacement. Understand why synchronous DSP must yield or run on a worker for responsive cancellation.
+- [ ] **State transitions.** Explain how changes to the result, viewport, channel, display settings, selections, and playback position affect the shared snapshot and independent overlays.
+- [ ] **Practice.** Subscribe two views to one controller, start an analysis, replace its source before completion, then run another analysis and drive shared cursor, selection, and playback state.
+
+[Controller decision](../adr/headless-controller.md) | [Public contracts](../../packages/controller/src/types.ts) | [Controller](../../packages/controller/src/controller.ts) | [Analysis runner](../../packages/controller/src/analysis.ts)
+
+## Off-main-thread analysis with Web Workers
+
+- [ ] **Worker lifecycle.** Create a dedicated module worker, send a job, and trace progress, completion, errors, and termination.
+- [ ] **Structured cloning and transferables.** Compare copying a typed array with transferring its underlying `ArrayBuffer`. Inspect the original PCM, transferred snapshots, and returned results.
+- [ ] **Cancellation and concurrency.** Cancel synchronous DSP through worker termination and follow the controller's task identity checks during source replacement.
+- [ ] **Progress and memory.** Estimate PCM copy overhead and result buffer sizes, and explain what stage-based progress measures.
+- [ ] **Worker packaging.** Follow the module URL from the built client to the dedicated worker asset and understand why the worker bundles its dependencies.
+- [ ] **Practice.** Run the same Mel analysis synchronously and in a worker. Compare the results, render the original waveform during analysis, then cancel and retry.
+
+[Worker decision](../adr/web-worker-analysis.md) | [Worker client](../../packages/workers/src/client.ts) | [Analysis pipeline](../../packages/workers/src/execute.ts) | [Buffer transfers](../../packages/workers/src/transfer.ts)
+
+## Chunked STFT and incremental analysis
+
+- [ ] **Window halos and overlap.** Derive the number of samples needed to compute `K` consecutive frames, then work out which samples the reader retains for the next chunk.
+- [ ] **Global frame coordinates.** Map an absolute analysis index to the sample offset and time in seconds. Explain how each result tile keeps local buffer indexing and global axis coordinates.
+- [ ] **End-of-source semantics.** Compare a known-length source with short reads from an unknown-length source. Work through the final partial windows when the window is longer than the hop.
+- [ ] **Backpressure and resource budgets.** Trace an async iterator from a source read to a yielded worker result. Estimate live PCM, overlap, FFT scratch, and tile result memory, then explain why the consumer controls result retention.
+- [ ] **Practice.** Compare a batch spectrogram against incremental Mel tiles from a sequential source. Vary tile size and maximum read size, cancel a job, and request a bounded frame range from a seekable source.
+
+[Chunked analysis decision](../adr/chunked-stft-and-incremental-analysis.md) | [Source reader](../../packages/core/src/stft/chunks.ts) | [STFT kernel](../../packages/core/src/stft/stft.ts) | [Worker client](../../packages/workers/src/client.ts)
+
+## Bounded tile caching and viewport-driven analysis
+
+- [ ] **Tile alignment and coordinate mapping.** Project a viewport into absolute frame indices, align its boundaries to tile starts, and map a global frame to a tile-local buffer offset.
+- [ ] **LRU eviction and byte accounting.** Compare count limits with buffer-byte limits. Work through cache hit and eviction order while panning through overlapping views, including a partial final tile.
+- [ ] **Demand scheduling.** Derive a bounded target interval for an oversized viewport and trace one tile request at a time. Follow cancellation of an obsolete request and explain how stale completions are discarded.
+- [ ] **Sparse rendering and shared state.** Sample a loaded and unloaded cell using the global coordinate model. Explain why display changes reuse cached numerical values and why eviction does not immediately free caller-retained snapshots.
+- [ ] **Practice.** Pan and zoom a large source with a small tile cache. Observe requested ranges, hits, evictions, missing cells, and the controller's progress. Compare a fully loaded viewport against the dense reference renderer.
+
+[Tile cache decision](../adr/viewport-driven-tile-cache.md) | [Scheduler](../../packages/controller/src/tiled-analysis.ts) | [Sparse spectrogram model](../../packages/visualization/src/spectrogram.ts) | [Worker provider](../../packages/workers/src/tiled.ts)
+
 ## Numerical validation and engineering
 
 - [ ] **Floating-point arithmetic.** Understand Float32 and Float64 precision, rounding, overflow, underflow, and accuracy near zero.
@@ -177,7 +218,7 @@ Check off a topic once you can explain it, work through a small example, and rel
 ## Upcoming topics
 
 - [ ] Cepstral feature dynamics, including delta and second-order delta coefficients.
-- [ ] Headless controller design, reactive framework bindings, and public data and context access for custom visuals.
-- [ ] Chunked analysis and workers, including frame continuity, incremental results, buffer transfer, and bounded caching.
+- [ ] Reactive framework bindings and public data and context access for custom visuals.
+- [ ] Multiresolution spectrogram overviews and accelerated rendering.
 
 [Product roadmap](../specs/spectral-product-and-technical-spec.md#9-delivery-sequence)

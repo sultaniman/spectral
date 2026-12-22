@@ -285,6 +285,8 @@ It must:
 
 Context consumers can subscribe to result replacement, incremental availability, and interaction changes. Results and state must have documented ownership and lifetimes. Data access must support dense results and bounded incremental access without requiring a second full spectrogram allocation for each consumer.
 
+The [headless controller decision](../adr/headless-controller.md) defines the implemented dense-result snapshot store, provider lifecycle, display state, interaction actions, and render invalidation.
+
 Annotations are an independent data model for time markers, time ranges, frequency ranges, time-frequency regions, labels, and overlays. The package provides adapters to import and export W3C Web Annotation Data Model JSON-LD. Persistence and source identity remain the consuming application's responsibility.
 
 #### W3C Web Annotation interoperability
@@ -343,6 +345,8 @@ References: [W3C Web Annotation Data Model](https://www.w3.org/TR/annotation-mod
 
 Workers provide optional off-main-thread analysis, cancellation, progress, transferable data, incremental delivery, and bounded task queues.
 
+The [Web Worker analysis decision](../adr/web-worker-analysis.md) defines the implemented dense batch worker API, transferable buffer ownership, and cancellation lifecycle.
+
 Framework adapters are thin bindings over the shared controller and viewer APIs:
 
 - React component and hook.
@@ -367,7 +371,7 @@ The [core package and batch STFT decision](../adr/core-and-stft.md) specifies th
 
 ### 4.2 Chunked audio source
 
-`AudioSource` reads PCM by absolute sample frame offset. The contract specifies short reads at EOF, unknown length, cancellation, and caller ownership of returned buffers. Chunked processing follows the batch pipeline.
+`AudioSource` reads PCM by absolute sample frame offset. The contract specifies short reads at EOF, unknown length, cancellation, and caller ownership of returned buffers. Chunked processing follows the batch pipeline through the [incremental analysis decision](../adr/chunked-stft-and-incremental-analysis.md).
 
 ### 4.3 Analysis request and result
 
@@ -481,19 +485,19 @@ Record browser, operating system, hardware, runtime version, and analysis parame
 
 ### 7.1 Preferred development stack
 
-| Concern                    | Preferred choice       |
-| -------------------------- | ---------------------- |
-| Language                   | TypeScript             |
-| Package manager            | pnpm                   |
-| Monorepo orchestration     | pnpm recursive scripts |
-| Packaging                  | tsup                   |
-| Unit tests                 | Vitest                 |
-| Browser tests              | Playwright             |
-| Versioning                 | Changesets             |
-| Initial renderer           | Canvas2D               |
-| Later accelerated renderer | WebGL2                 |
-| Worker communication       | Comlink or equivalent  |
-| Reference validation       | NumPy, SciPy, librosa  |
+| Concern                    | Preferred choice          |
+| -------------------------- | ------------------------- |
+| Language                   | TypeScript                |
+| Package manager            | pnpm                      |
+| Monorepo orchestration     | pnpm recursive scripts    |
+| Packaging                  | tsup                      |
+| Unit tests                 | Vitest                    |
+| Browser tests              | Playwright                |
+| Versioning                 | Changesets                |
+| Initial renderer           | Canvas2D                  |
+| Later accelerated renderer | WebGL2                    |
+| Worker communication       | Typed Web Worker messages |
+| Reference validation       | NumPy, SciPy, librosa     |
 
 These are preferred choices, subject to repository setup and dependency evaluation.
 
@@ -520,7 +524,7 @@ Record dependency versions, licenses, and notices; audit them during releases.
 
 ## 8. Monorepo organization
 
-The workspace has six implemented packages. Additional packages below describe the planned structure. Publish packages incrementally when independent adoption justifies the maintenance and compatibility cost. The [core package decision](../adr/core-and-stft.md) describes the current internal contract, DSP, and analysis boundaries.
+The workspace has eight implemented packages. Additional packages below describe the planned structure. Publish packages incrementally when independent adoption justifies the maintenance and compatibility cost. The [core package decision](../adr/core-and-stft.md) describes the current internal contract, DSP, and analysis boundaries.
 
 ```text
 spectral/
@@ -531,8 +535,8 @@ spectral/
 |   |-- render-canvas/    # Reference renderer (implemented)
 |   |-- render-svg/       # SVG waveform renderer (implemented)
 |   |-- render-webgl/     # Optional accelerated renderer
-|   |-- controller/       # Headless state and task coordination
-|   |-- workers/          # Optional worker execution
+|   |-- controller/       # Headless state and task coordination (implemented)
+|   |-- workers/          # Optional worker execution (implemented)
 |   |-- annotations/      # Native models and W3C Web Annotation adapters (implemented)
 |   |-- react/
 |   |-- solid/
@@ -600,6 +604,8 @@ Deliver linear and logarithmic frequency views, configurable color maps and dyna
 **Acceptance:** A consumer can load a supported file, display a Canvas spectrogram, inspect coordinates and values, navigate the view, select a region, access the underlying numerical result, and round-trip supported time and time-frequency segment annotations through W3C JSON-LD. A custom visual can query values and map coordinates using the same public visualization APIs as Canvas.
 
 ### Phase 5: Controller, workers, and large-source path
+
+**Status** In progress. The headless controller, dense analysis lifecycle, progress and cancellation, shared view and interaction state, and playback synchronization contract are implemented. Off-main-thread dense batch analysis is implemented through Web Workers. Chunked STFT and incremental worker analysis are implemented for bounded PCM sources and seekable frame ranges. A [bounded tile cache and shared viewport-driven analysis](../adr/viewport-driven-tile-cache.md) are implemented for known-length seekable sources. Sparse scalar results support Canvas rendering and direct custom visual and cursor access.
 
 Deliver headless interaction state, playback synchronization, task cancellation and progress, worker execution, chunked STFT, incremental/tiled results, viewport-aware computation where supported, and bounded caching.
 

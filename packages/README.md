@@ -450,3 +450,178 @@ drawAnnotations(annotationGroup, projection ? [projection] : []);
 ```
 
 Repeat projection on viewport or channel changes, using the waveform time scale and position range for the waveform overlay. Textual bodies provide display labels. See the [annotation interoperability decision](../docs/adr/web-annotation-interoperability.md) and [extension vocabulary](../docs/specs/annotation-vocabulary.md).
+
+## `@spectral/controller`
+
+Use one controller to coordinate the analysis result, shared viewport, display settings, cursor, selections, annotations, and playback state. Custom visuals consume the same snapshot as the built-in renderers.
+
+```ts
+import { createController } from '@spectral/controller';
+import { powerSpectrogram, stft } from '@spectral/core';
+
+const controller = createController();
+const unsubscribe = controller.subscribe(() => render(controller.getSnapshot()));
+controller.setSource(pcm, sourceIri);
+
+await controller.analyze(({ source, signal, reportProgress }) => {
+  if (!('channels' in source)) throw new TypeError('Expected decoded PCM');
+
+  signal.throwIfAborted();
+  const result = powerSpectrogram(
+    stft(source, {
+      fftSize: 1024,
+      windowLength: 1024,
+      hopSize: 256,
+      window: 'hann-periodic',
+      precision: 'float32',
+    }),
+  );
+  reportProgress(1);
+  return result;
+});
+
+controller.setIntensity({ mode: 'decibels', sourceQuantity: 'power', reference: 1, range: { min: -80, max: 0 } });
+controller.zoom({ time: { factor: 2 } });
+
+const { result, spectrogram, viewportModel, viewport, timeRange, source } = controller.getSnapshot();
+```
+
+The provider can also be asynchronous and read from an `AudioSource`. Pass an existing scalar spectrogram to `setResult(result, sourceIri)` to use the controller with precomputed data. The controller borrows the source and result buffers. `cancel()` signals the running task, and a newer source or analysis invalidates its pending result.
+
+For spectrogram rendering, pass the snapshot's `spectrogram`, `viewportModel`, `viewport`, `channelIndex`, and `display.intensity` and `display.colorMap` to the Canvas renderer when available. Derive local coordinate scales from `viewportModel.scales(viewport, positions)`. For a waveform, use `timeRange` and `source` with your own bar density and dimensions. Each view chooses its own position ranges.
+
+The existing bindings accept the controller actions directly.
+
+```ts
+const disposeCursor = bindCursorInteraction(plots, controller.setCursor);
+const disposeSelection = bindSelectionInteraction(selectionPlots, controller.updateSelection);
+
+controller.setAnnotations(annotations);
+controller.setPlayback({ timeSeconds: 1.5, playing: true });
+```
+
+Synchronize playback with the application's transport. The controller exposes `seek`, `setPlaying`, and `setPlayback` for this shared state. When removing the views, dispose of their pointer bindings, unsubscribe, and call `controller.dispose()` to cancel work and release controller-held data.
+
+`getSnapshot()` and `subscribe()` are stable closure-bound functions for future reactive framework bindings. See the [headless controller decision](../docs/adr/headless-controller.md) for ownership, lifecycle, defaults, and cancellation behavior.
+
+## `@spectral/workers`
+
+Run the controller's spectrogram analysis on a dedicated browser worker.
+
+```ts
+import { createWorkerAnalysisExecutor } from '@spectral/workers';
+
+const executor = createWorkerAnalysisExecutor({
+  output: 'power',
+  stft: {
+    fftSize: 1024,
+    windowLength: 1024,
+    hopSize: 256,
+    window: 'hann-periodic',
+    precision: 'float32',
+  },
+  decibels: { reference: 1, floorDb: -80 },
+});
+
+controller.setSource(pcm, sourceIri);
+await controller.analyze(executor);
+```
+
+The controller's progress and cancellation APIs work with the worker executor. The standalone analyzer also returns complex STFT, MFCC, acoustic features, and waveform envelope results.
+
+```ts
+import { createWorkerAnalyzer } from '@spectral/workers';
+
+const analyzer = createWorkerAnalyzer();
+const abort = new AbortController();
+const envelope = await analyzer.analyze(
+  pcm,
+  {
+    output: 'waveform-envelope',
+    waveform: { bucketCount: 500 },
+  },
+  { signal: abort.signal, reportProgress: (fraction) => console.log(fraction) },
+);
+analyzer.dispose();
+```
+
+Each analyzer runs one job at a time. It copies in-memory PCM before transferring the samples and returns result buffers to the caller. Applications can continue to use their original PCM for visualizations and playback. The optional `createWorker` factory allows applications to supply a dedicated module worker from their own bundle. See the [Web Worker analysis decision](../docs/adr/web-worker-analysis.md) for lifecycle and buffer ownership.
+
+### Incremental analysis for large sources
+
+Use `stftChunks` for caller-provided `AudioSource` instances that support bounded reads. It yields the same STFT result contract in tiles with absolute time coordinates.
+
+```ts
+import { stftChunks } from '@spectral/core';
+
+for await (const { startFrame, result } of stftChunks(
+  audioSource,
+  {
+    fftSize: 1024,
+    windowLength: 1024,
+    hopSize: 256,
+    window: 'hann-periodic',
+    precision: 'float32',
+  },
+  { framesPerChunk: 128, maxReadFrames: 16384, signal: abort.signal },
+)) {
+  consumeTile(startFrame, result);
+}
+```
+
+Use `analyzeAudioSource` from `@spectral/workers` with the same reader limits and a spectrogram plan to compute scalar tiles off the main thread.
+
+```ts
+import { analyzeAudioSource } from '@spectral/workers';
+
+for await (const { startFrame, result } of analyzeAudioSource(
+  audioSource,
+  {
+    output: 'power',
+    stft: { fftSize: 1024, windowLength: 1024, hopSize: 256, window: 'hann-periodic', precision: 'float32' },
+    decibels: { reference: 1, floorDb: -80 },
+  },
+  { framesPerChunk: 128, maxReadFrames: 16384, signal: abort.signal },
+)) {
+  renderTile(startFrame, result);
+}
+```
+
+Each scalar tile is compatible with `createSpectrogramModel`. Set `startFrame` and `endFrame` on a seekable source to compute a bounded half-open range of analysis frames. Use an `AbortSignal` to cancel the stream, and retain only the result tiles the application needs. See the [incremental analysis decision](../docs/adr/chunked-stft-and-incremental-analysis.md) for the read and memory bounds.
+
+### Viewport-driven spectrogram tiles
+
+For a known-length, seekable `AudioSource`, configure the shared controller to retrieve tiles as the visible time range changes.
+
+```ts
+import { createController } from '@spectral/controller';
+import { createWorkerTiledAnalysisProvider } from '@spectral/workers';
+
+const controller = createController();
+const provider = createWorkerTiledAnalysisProvider({
+  output: 'power',
+  stft: { fftSize: 1024, windowLength: 1024, hopSize: 256, window: 'hann-periodic', precision: 'float32' },
+  decibels: { reference: 1, floorDb: -80 },
+});
+
+controller.setSource(audioSource, sourceIri);
+controller.startTiledAnalysis({ provider, framesPerTile: 128, maxTiles: 16, maxBytes: 64 * 1024 * 1024 });
+
+const unsubscribe = controller.subscribe(() => {
+  const { tiled, viewport, viewportModel, channelIndex, display } = controller.getSnapshot();
+  if (tiled && viewport && viewportModel && display.intensity && channelIndex !== undefined) {
+    drawSpectrogram(context, {
+      model: tiled.model,
+      viewport,
+      viewportModel,
+      channelIndex,
+      intensity: display.intensity,
+      colorMap: display.colorMap,
+    });
+  }
+});
+```
+
+Call `controller.setViewport`, `zoom`, or `pan` to navigate. `tiled.model.tiles` exposes the cached results and their absolute frame starts to custom visuals. Read an individual cell using `tiled.model.query` or `valueAt`. Missing values are `undefined`, and Canvas leaves those pixels transparent. Use `tiled.limited`, `requestedFrames`, and `cachedBytes` to present availability and cache status. Call `cancel()` to stop loading and `refreshTiledAnalysis()` to retry the current viewport. Unsubscribe and dispose of the controller when removing the view.
+
+See the [tile cache decision](../docs/adr/viewport-driven-tile-cache.md) for scheduling and buffer ownership.
