@@ -1,0 +1,30 @@
+# React and Solid bindings
+
+## Context
+
+The headless controller provides a cached snapshot, stable subscription functions, shared viewport and interaction state, dense results, and bounded tiled results. Framework integrations need to expose these capabilities through native reactivity and render the same data with the reference Canvas2D and SVG renderers.
+
+## Decision
+
+Use private `@spectral/react` and `@spectral/solid` workspace packages. They borrow an application-supplied controller. Each adapter exposes a context provider, a controller accessor, and a reactive snapshot API available independently of visual components.
+
+React uses `useSyncExternalStore` in `useSpectralSnapshot(controller?)`. React's `SpectralProvider` supplies a controller to descendants, or a component can pass one explicitly. Solid uses a signal and an owner-bound subscription in `createSpectralSnapshot(() => controller)`, with `SpectralProvider` supplying a reactive controller accessor. The APIs expose the actual controller snapshot, including source, result, tiled model, viewport, display, cursor, selection, annotation, and playback state. Custom visuals can use result buffers directly or call the model's `valueAt` and `query` methods.
+
+Both packages provide `SpectrogramViewer` and `WaveformViewer` built on the private `@spectral/viewer` browser layer. This layer mounts the same Canvas and SVG renderers, projects annotations and selections, synchronizes cursors, and handles resize and animation-frame redraw scheduling. Canvas data changes invalidate the raster and interaction changes update overlays. Waveform rendering uses bounded visible-range envelopes for in-memory PCM or an explicitly supplied envelope. Range-readable sources can supply their own envelope without forcing a complete PCM read.
+
+Unmounting a viewer or changing its controller removes the view's subscriptions, pointer bindings, resize observation, scheduled draws, and owned DOM. Framework providers and hooks leave the borrowed controller under application ownership. The owner disposes it when the application is finished. This also permits React Strict Mode effect remounts and multiple independent or synchronized views.
+
+## Playground projects
+
+`apps/react-playground` and `apps/solid-playground` are separate Vite projects. Both use a shared deterministic PCM fixture and stylesheet, accept local audio, analyze it through the worker adapter, and demonstrate viewport navigation, palettes, shared pointer readouts, and a custom spectral profile. The custom profile has direct reactive access and an inspect-time control that works when both built-in views are unmounted.
+
+Use React 19 for the React playground with React 18 and 19 as adapter peers. The Solid playground and adapter target the stable Solid 1.x line compatible with `vite-plugin-solid`. The Solid library is compiled through Vite's Solid JSX transform and emits TypeScript declarations. The React adapter uses the existing ESM package build pipeline.
+
+WebGL2 remains an optional later renderer. Canvas2D is used by both framework playgrounds. An accelerated implementation will follow benchmark evidence and retain the shared data and visualization semantics.
+
+## References
+
+- [React useSyncExternalStore](https://react.dev/reference/react/useSyncExternalStore)
+- [Solid lifecycle cleanup](https://docs.solidjs.com/reference/lifecycle/on-cleanup)
+- [Vite library mode](https://vite.dev/guide/build.html#library-mode)
+- [Vite Solid plugin](https://github.com/solidjs/vite-plugin-solid)

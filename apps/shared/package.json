@@ -1,0 +1,17 @@
+{
+  "name": "@spectral/playground-shared",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./analysis": "./analysis.ts",
+    "./demo-audio": "./demo-audio.ts",
+    "./playground.css": "./playground.css"
+  },
+  "dependencies": {
+    "@spectral/audio-file": "workspace:*",
+    "@spectral/controller": "workspace:*",
+    "@spectral/core": "workspace:*",
+    "@spectral/workers": "workspace:*"
+  }
+}

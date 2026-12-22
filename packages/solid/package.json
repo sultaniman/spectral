@@ -1,0 +1,28 @@
+{
+  "name": "@spectral/solid",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "vite build && tsc -p tsconfig.build.json --noEmit false --emitDeclarationOnly --declaration --outDir dist",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@spectral/controller": "workspace:*",
+    "@spectral/viewer": "workspace:*"
+  },
+  "peerDependencies": {
+    "solid-js": "^1.9.21"
+  },
+  "devDependencies": {
+    "solid-js": "^1.9.21",
+    "vite": "^8.3.8",
+    "vite-plugin-solid": "^2.11.17"
+  }
+}

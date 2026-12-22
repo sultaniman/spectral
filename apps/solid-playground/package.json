@@ -1,0 +1,25 @@
+{
+  "name": "@spectral/solid-playground",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@spectral/core": "workspace:*",
+    "@spectral/controller": "workspace:*",
+    "@spectral/solid": "workspace:*",
+    "@spectral/visualization": "workspace:*",
+    "solid-js": "^1.9.21",
+    "@spectral/audio-file": "workspace:*",
+    "@spectral/playground-shared": "workspace:*"
+  },
+  "devDependencies": {
+    "vite": "^8.3.8",
+    "vite-plugin-solid": "^2.11.17"
+  }
+}

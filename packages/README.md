@@ -625,3 +625,49 @@ const unsubscribe = controller.subscribe(() => {
 Call `controller.setViewport`, `zoom`, or `pan` to navigate. `tiled.model.tiles` exposes the cached results and their absolute frame starts to custom visuals. Read an individual cell using `tiled.model.query` or `valueAt`. Missing values are `undefined`, and Canvas leaves those pixels transparent. Use `tiled.limited`, `requestedFrames`, and `cachedBytes` to present availability and cache status. Call `cancel()` to stop loading and `refreshTiledAnalysis()` to retry the current viewport. Unsubscribe and dispose of the controller when removing the view.
 
 See the [tile cache decision](../docs/adr/viewport-driven-tile-cache.md) for scheduling and buffer ownership.
+
+## `@spectral/react` and `@spectral/solid`
+
+Both framework adapters accept a borrowed `SpectralController` and expose the same shared snapshot and actions to custom visuals, even when no built-in viewer is mounted.
+
+### React
+
+```tsx
+import { SpectralProvider, SpectrogramViewer, useSpectralSnapshot } from '@spectral/react';
+
+function CustomReadout() {
+  const snapshot = useSpectralSnapshot();
+  const model = snapshot.tiled?.model ?? snapshot.spectrogram;
+  const value =
+    model && snapshot.cursor?.frequencyHz !== undefined && snapshot.channelIndex !== undefined
+      ? model.query(snapshot.channelIndex, snapshot.cursor.timeSeconds, snapshot.cursor.frequencyHz)
+      : undefined;
+  return <output>{value?.value ?? '—'}</output>;
+}
+
+<SpectralProvider controller={controller}>
+  <SpectrogramViewer style={{ height: 320 }} />
+  <CustomReadout />
+</SpectralProvider>;
+```
+
+### Solid
+
+```tsx
+import { SpectralProvider, SpectrogramViewer, createSpectralSnapshot } from '@spectral/solid';
+
+function CustomReadout() {
+  const snapshot = createSpectralSnapshot();
+  const model = () => snapshot().tiled?.model ?? snapshot().spectrogram;
+  return <output>{model()?.time.count ?? 0} frames</output>;
+}
+
+<SpectralProvider controller={controller}>
+  <SpectrogramViewer style={{ height: '320px' }} />
+  <CustomReadout />
+</SpectralProvider>;
+```
+
+Each package exports `WaveformViewer` and `useSpectralController` as well. A React consumer can pass an explicit controller to the hook, and a Solid consumer can pass a controller accessor to `createSpectralSnapshot`. Providers are optional for explicit controllers. Viewer elements need a sized host. An optional waveform envelope allows the waveform view to render data prepared from a range-readable source.
+
+The framework adapters unsubscribe and remove their view resources on unmount. The caller owns controller disposal and can replace source or analysis results through the controller API independently of the visual components. See the [framework binding decision](../docs/adr/react-and-solid-bindings.md) and [playground instructions](../apps/README.md).

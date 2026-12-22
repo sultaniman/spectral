@@ -24,5 +24,6 @@ Accepted decisions describe the contracts, numerical conventions, and implementa
 | [Web Worker analysis](web-worker-analysis.md)                                     | Batch processing, transferable buffers, stage progress, and cancellation                 |
 | [Chunked STFT and incremental analysis](chunked-stft-and-incremental-analysis.md) | Bounded source reads, frame continuity, and incremental worker results                   |
 | [Viewport-driven tile cache](viewport-driven-tile-cache.md)                       | Bounded tile scheduling, sparse data access, and shared viewport rendering               |
+| [React and Solid bindings](react-and-solid-bindings.md)                           | Native snapshot subscriptions, shared browser viewer, and framework playgrounds          |
 
 Use descriptive kebab-case filenames for new decisions. Record changes to an accepted decision through a new ADR that links to the previous one.

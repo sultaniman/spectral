@@ -524,7 +524,7 @@ Record dependency versions, licenses, and notices; audit them during releases.
 
 ## 8. Monorepo organization
 
-The workspace has eight implemented packages. Additional packages below describe the planned structure. Publish packages incrementally when independent adoption justifies the maintenance and compatibility cost. The [core package decision](../adr/core-and-stft.md) describes the current internal contract, DSP, and analysis boundaries.
+The workspace has eleven implemented packages. Additional packages below describe the planned structure. Publish packages incrementally when independent adoption justifies the maintenance and compatibility cost. The [core package decision](../adr/core-and-stft.md) describes the current internal contract, DSP, and analysis boundaries.
 
 ```text
 spectral/
@@ -534,17 +534,19 @@ spectral/
 |   |-- visualization/    # Coordinates, viewport, color semantics (implemented)
 |   |-- render-canvas/    # Reference renderer (implemented)
 |   |-- render-svg/       # SVG waveform renderer (implemented)
-|   |-- render-webgl/     # Optional accelerated renderer
+|   |-- render-webgl/     # Optional accelerated renderer (deferred)
 |   |-- controller/       # Headless state and task coordination (implemented)
 |   |-- workers/          # Optional worker execution (implemented)
 |   |-- annotations/      # Native models and W3C Web Annotation adapters (implemented)
-|   |-- react/
-|   |-- solid/
+|   |-- viewer/           # Shared browser viewer (implemented)
+|   |-- react/            # React bindings (implemented)
+|   |-- solid/            # Solid bindings (implemented)
 |   |-- svelte/
 |   |-- elements/         # Web Component
 |   `-- embed/
 |-- apps/
-|   |-- playground/
+|   |-- react-playground/ # Vite React example (implemented)
+|   |-- solid-playground/ # Vite Solid example (implemented)
 |   |-- docs/
 |   `-- benchmarks/
 |-- validation/
@@ -611,9 +613,11 @@ Deliver headless interaction state, playback synchronization, task cancellation 
 
 **Acceptance:** A chunked source can be analyzed and inspected progressively with documented read and cache bounds; main-thread interaction remains responsive in representative browser workloads. A headless consumer can subscribe to the current result and visualization context and synchronize multiple views through shared controller actions.
 
-### Phase 6: Accelerated rendering and integrations
+### Phase 6: Framework integrations and accelerated rendering
 
-Deliver WebGL2 rendering with fallback behavior, React, Solid, Svelte, Web Components, and standalone embedding. Add cross-renderer and adapter contract checks.
+**Status** React and Solid bindings, the shared browser viewer, and two Vite playgrounds are implemented. The [binding decision](../adr/react-and-solid-bindings.md) documents the shared APIs and lifecycle. WebGL2 is deferred pending performance benchmarks.
+
+Deliver React, Solid, Svelte, Web Components, and standalone embedding. Evaluate WebGL2 rendering with fallback behavior when benchmarks warrant acceleration. Add cross-renderer and adapter contract checks.
 
 **Acceptance:** Integrations share the same analysis and controller behavior; Canvas and WebGL agree on coordinate and color semantics within defined rendering tolerances. React and Solid each include tested examples of a fully custom visualization using the public reactive data and context and of a custom view synchronized with the built-in viewer.
 

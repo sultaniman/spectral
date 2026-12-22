@@ -1,6 +1,6 @@
 # Spectral learning checklist
 
-**Current focus** Bounded tile caching and viewport-driven analysis.
+**Current focus** Framework bindings and custom reactive visualization.
 
 Check off a topic once you can explain it, work through a small example, and relate it to Spectral's implementation or a numerical reference. Add new topics as development progresses.
 
@@ -205,6 +205,16 @@ Check off a topic once you can explain it, work through a small example, and rel
 
 [Tile cache decision](../adr/viewport-driven-tile-cache.md) | [Scheduler](../../packages/controller/src/tiled-analysis.ts) | [Sparse spectrogram model](../../packages/visualization/src/spectrogram.ts) | [Worker provider](../../packages/workers/src/tiled.ts)
 
+## React and Solid bindings
+
+- [ ] **External store subscriptions.** Trace the controller's snapshot and subscriber callbacks through React's `useSyncExternalStore`. Explain why snapshot identity and stable subscription functions matter.
+- [ ] **Solid reactive ownership.** Trace the controller accessor, signal and cleanup as a provider's controller changes or a component unmounts.
+- [ ] **Controller ownership.** Mount multiple views on one borrowed controller in React Strict Mode or Solid. Understand which resources each viewer disposes and when the application disposes the controller.
+- [ ] **Render invalidation.** Distinguish changes that require a new Canvas raster from changes to SVG cursor and selection overlays. Inspect resize and device-pixel-ratio behavior.
+- [ ] **Practice.** Run each playground, turn off both built-in views, and use the custom spectrum's inspector and viewport controls. Remount the views and verify shared data, cursor, and selection state.
+
+[Binding decision](../adr/react-and-solid-bindings.md) | [React](../../packages/react/src/bindings.tsx) | [Solid](../../packages/solid/src/bindings.tsx) | [Shared viewer](../../packages/viewer/src/index.ts)
+
 ## Numerical validation and engineering
 
 - [ ] **Floating-point arithmetic.** Understand Float32 and Float64 precision, rounding, overflow, underflow, and accuracy near zero.
@@ -218,7 +228,7 @@ Check off a topic once you can explain it, work through a small example, and rel
 ## Upcoming topics
 
 - [ ] Cepstral feature dynamics, including delta and second-order delta coefficients.
-- [ ] Reactive framework bindings and public data and context access for custom visuals.
+- [ ] Svelte and Web Component adapters, including reactive lifecycle and embedding.
 - [ ] Multiresolution spectrogram overviews and accelerated rendering.
 
 [Product roadmap](../specs/spectral-product-and-technical-spec.md#9-delivery-sequence)
