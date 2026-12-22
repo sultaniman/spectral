@@ -1,0 +1,187 @@
+import {
+  createSelection,
+  selectionPointFromPosition,
+  type Selection,
+  type SelectionBounds,
+  type SelectionMode,
+  type SelectionPoint,
+} from '@spectral/visualization';
+import type { CursorPlot } from './cursor.js';
+import { plotPosition, validatePlots } from './plot-pointer.js';
+
+export interface SelectionPlot extends CursorPlot {
+  readonly getMode: () => SelectionMode;
+  /** Source-coordinate limits, captured at the start of the drag. */
+  readonly getBounds?: () => SelectionBounds | undefined;
+}
+
+export type SelectionInteractionEvent =
+  | { readonly type: 'preview'; readonly viewId: string; readonly selection: Selection | undefined }
+  | { readonly type: 'commit'; readonly viewId: string; readonly selection: Selection }
+  | { readonly type: 'clear' | 'cancel'; readonly viewId: string };
+
+const DEFAULT_MIN_DRAG_DISTANCE = 3;
+
+interface Gesture {
+  readonly plot: SelectionPlot;
+  readonly pointerId: number;
+  readonly startX: number;
+  readonly startY: number;
+  readonly anchor: SelectionPoint;
+  readonly mode: SelectionMode;
+  readonly bounds: SelectionBounds | undefined;
+  crossed: boolean;
+}
+
+/**
+ * Bind a captured primary-pointer gesture. The caller owns preview and committed selection state.
+ * @see https://developer.mozilla.org/en-US/docs/Web/API/Element/setPointerCapture
+ * @see https://developer.mozilla.org/en-US/docs/Web/API/Element/lostpointercapture_event
+ */
+export function bindSelectionInteraction(
+  plots: readonly SelectionPlot[],
+  onChange: (event: SelectionInteractionEvent) => void,
+  options?: { readonly minDragDistance?: number },
+): () => void {
+  validatePlots(plots);
+
+  const threshold = options?.minDragDistance ?? DEFAULT_MIN_DRAG_DISTANCE;
+  if (!Number.isFinite(threshold) || threshold < 0) throw new RangeError('Invalid minimum drag distance');
+
+  let gesture: Gesture | undefined;
+  const finish = (event: SelectionInteractionEvent): void => {
+    const current = gesture;
+    if (!current) return;
+    gesture = undefined;
+    if (current.plot.element.hasPointerCapture(current.pointerId)) {
+      current.plot.element.releasePointerCapture(current.pointerId);
+    }
+
+    onChange(event);
+  };
+  const listeners = plots.map((plot) => {
+    const down = (event: Event): void => {
+      const pointer = event as PointerEvent;
+      if (gesture || !pointer.isPrimary || pointer.button !== 0) return;
+
+      const mode = plot.getMode();
+      const scales = plot.getScales();
+      if (
+        (mode !== 'time' && mode !== 'time-frequency') ||
+        !scales ||
+        (mode === 'time-frequency' && !scales.frequency)
+      ) {
+        return;
+      }
+
+      const position = plotPosition(plot.element, scales, pointer, false);
+      const anchor = position && selectionPointFromPosition(scales, position, mode);
+      if (!anchor) return;
+
+      const sourceBounds = plot.getBounds?.();
+      const bounds = sourceBounds && {
+        ...(sourceBounds.timeSeconds !== undefined && { timeSeconds: { ...sourceBounds.timeSeconds } }),
+        ...(sourceBounds.frequencyHz !== undefined && { frequencyHz: { ...sourceBounds.frequencyHz } }),
+      };
+
+      try {
+        // Validate the captured bounds before acquiring the pointer; this initial range is empty.
+        createSelection(anchor, anchor, mode, bounds);
+      } catch (error) {
+        if (error instanceof RangeError) return;
+        throw error;
+      }
+
+      try {
+        plot.element.setPointerCapture(pointer.pointerId);
+      } catch {
+        return;
+      }
+
+      pointer.preventDefault();
+      gesture = {
+        plot,
+        pointerId: pointer.pointerId,
+        startX: pointer.clientX,
+        startY: pointer.clientY,
+        anchor,
+        mode,
+        bounds,
+        crossed: false,
+      };
+      onChange({ type: 'preview', viewId: plot.viewId, selection: undefined });
+    };
+    const update = (event: Event, final: boolean): void => {
+      const pointer = event as PointerEvent;
+      const current = gesture;
+      if (!current || current.plot !== plot || current.pointerId !== pointer.pointerId) return;
+
+      const scales = plot.getScales();
+      if (!scales || (current.mode === 'time-frequency' && !scales.frequency) || plot.getMode() !== current.mode) {
+        finish({ type: 'cancel', viewId: plot.viewId });
+        return;
+      }
+
+      const position = plotPosition(plot.element, scales, pointer, true);
+      const focus = position && selectionPointFromPosition(scales, position, current.mode);
+      if (!focus) {
+        finish({ type: 'cancel', viewId: plot.viewId });
+        return;
+      }
+
+      current.crossed ||= Math.hypot(pointer.clientX - current.startX, pointer.clientY - current.startY) > threshold;
+      if (!current.crossed) {
+        if (final) finish({ type: 'clear', viewId: plot.viewId });
+        return;
+      }
+
+      const selection = createSelection(current.anchor, focus, current.mode, current.bounds);
+      if (final) {
+        finish(
+          selection ? { type: 'commit', viewId: plot.viewId, selection } : { type: 'cancel', viewId: plot.viewId },
+        );
+      } else {
+        onChange({ type: 'preview', viewId: plot.viewId, selection });
+      }
+    };
+    const move = (event: Event): void => update(event, false);
+    const up = (event: Event): void => update(event, true);
+    const cancel = (event: Event): void => {
+      if (gesture?.plot === plot && gesture.pointerId === (event as PointerEvent).pointerId) {
+        finish({ type: 'cancel', viewId: plot.viewId });
+      }
+    };
+    const key = (event: Event): void => {
+      if ((event as KeyboardEvent).key === 'Escape' && gesture?.plot === plot) {
+        event.preventDefault();
+        finish({ type: 'cancel', viewId: plot.viewId });
+      }
+    };
+    const document = plot.element.ownerDocument;
+
+    plot.element.addEventListener('pointerdown', down);
+    plot.element.addEventListener('pointermove', move);
+    plot.element.addEventListener('pointerup', up);
+    plot.element.addEventListener('pointercancel', cancel);
+    plot.element.addEventListener('lostpointercapture', cancel);
+    document.addEventListener('keydown', key);
+    return { plot, document, down, move, up, cancel, key };
+  });
+
+  let disposed = false;
+  return () => {
+    if (disposed) return;
+    disposed = true;
+
+    for (const { plot, document, down, move, up, cancel, key } of listeners) {
+      plot.element.removeEventListener('pointerdown', down);
+      plot.element.removeEventListener('pointermove', move);
+      plot.element.removeEventListener('pointerup', up);
+      plot.element.removeEventListener('pointercancel', cancel);
+      plot.element.removeEventListener('lostpointercapture', cancel);
+      document.removeEventListener('keydown', key);
+    }
+
+    if (gesture) finish({ type: 'cancel', viewId: gesture.plot.viewId });
+  };
+}

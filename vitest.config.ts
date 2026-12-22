@@ -4,8 +4,10 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   resolve: {
     alias: {
+      '@spectral/annotations': fileURLToPath(new URL('./packages/annotations/src/index.ts', import.meta.url)),
       '@spectral/core': fileURLToPath(new URL('./packages/core/src/index.ts', import.meta.url)),
       '@spectral/visualization': fileURLToPath(new URL('./packages/visualization/src/index.ts', import.meta.url)),
+      '@spectral/render-canvas': fileURLToPath(new URL('./packages/render-canvas/src/index.ts', import.meta.url)),
     },
   },
   test: {

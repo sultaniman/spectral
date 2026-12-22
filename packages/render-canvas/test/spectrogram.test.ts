@@ -1,0 +1,185 @@
+import { describe, expect, it, vi } from 'vitest';
+import { decibelSpectrogram, melSpectrogram, powerSpectrogram, stft, type PcmSignal } from '@spectral/core';
+import {
+  createColorMap,
+  createIntensityMapper,
+  createSpectrogramModel,
+  createViewportModel,
+  type SpectrogramModel,
+} from '@spectral/visualization';
+import { drawSpectrogram, type DrawSpectrogramOptions, type SpectrogramCanvasContext } from '../src/spectrogram.js';
+
+function models(empty = false) {
+  const samples = new Float64Array(empty ? 0 : 8);
+  const signal: PcmSignal = {
+    precision: 'float64',
+    channels: [samples, samples.slice()],
+    frameCount: samples.length,
+    sampleRate: 8,
+    sampleUnit: null,
+  };
+  const power = powerSpectrogram(
+    stft(signal, {
+      fftSize: 4,
+      windowLength: 4,
+      hopSize: 4,
+      window: 'rectangular',
+      precision: 'float64',
+    }),
+  );
+
+  if (!empty) {
+    power.channels[0].set([0, 0.2, 0.4, 0.6, 0.8, 1]);
+    power.channels[1].set([1, 0.8, 0.6, 0.4, 0.2, 0]);
+  }
+
+  return { power, model: createSpectrogramModel(power) };
+}
+
+function canvas(width: number, height: number) {
+  const createImageData = vi.fn(
+    (w: number, h: number, _settings?: ImageDataSettings) =>
+      ({
+        width: w,
+        height: h,
+        colorSpace: 'srgb',
+        data: new Uint8ClampedArray(w * h * 4),
+      }) as ImageData,
+  );
+  const putImageData = vi.fn((_image: ImageData, _x: number, _y: number) => {});
+  const context: SpectrogramCanvasContext = { canvas: { width, height }, createImageData, putImageData };
+  return { context, createImageData, putImageData };
+}
+
+function options(model: SpectrogramModel): DrawSpectrogramOptions {
+  const viewportModel = createViewportModel(model, { frequencyScale: 'linear' });
+  return {
+    model,
+    viewportModel,
+    viewport: viewportModel?.bounds,
+    channelIndex: 0,
+    intensity: createIntensityMapper({ mode: 'stored', range: { min: 0, max: 1 } }),
+    colorMap: createColorMap('grayscale'),
+  };
+}
+
+function bytes(target: ReturnType<typeof canvas>) {
+  return Array.from(target.putImageData.mock.calls[0][0].data);
+}
+
+const gray = (value: number) => [value, value, value, 255];
+
+describe('drawSpectrogram', () => {
+  it('draws time left to right and high frequencies at the top, selecting a channel', () => {
+    const { model } = models();
+    const target = canvas(2, 4);
+    drawSpectrogram(target.context, { ...options(model), channelIndex: 1 });
+    expect(target.createImageData).toHaveBeenCalledOnce();
+    expect(target.createImageData).toHaveBeenCalledWith(2, 4, { colorSpace: 'srgb' });
+    expect(target.putImageData).toHaveBeenCalledOnce();
+    expect(target.putImageData.mock.calls[0].slice(1)).toEqual([0, 0]);
+    expect(bytes(target)).toEqual([
+      ...gray(153),
+      ...gray(0),
+      ...gray(204),
+      ...gray(51),
+      ...gray(204),
+      ...gray(51),
+      ...gray(255),
+      ...gray(102),
+    ]);
+  });
+
+  it('uses custom alpha and respects viewport crops', () => {
+    const { model } = models();
+    const target = canvas(1, 1);
+    const base = options(model);
+    drawSpectrogram(target.context, {
+      ...base,
+      viewport: { timeSeconds: { min: 0.5, max: 1 }, frequencyHz: { min: 0, max: 1 } },
+      colorMap: createColorMap([
+        { position: 0, color: [10, 20, 30, 40] },
+        { position: 1, color: [10, 20, 30, 40] },
+      ]),
+    });
+    expect(bytes(target)).toEqual([10, 20, 30, 40]);
+
+    const cropped = canvas(1, 1);
+    drawSpectrogram(cropped.context, {
+      ...base,
+      viewport: { timeSeconds: { min: 0.5, max: 1 }, frequencyHz: { min: 0, max: 1 } },
+    });
+    expect(bytes(cropped)).toEqual(gray(153));
+  });
+
+  it('samples log-frequency DC and nonuniform Mel cells using the axis model', () => {
+    const { power, model } = models();
+    const logViewport = createViewportModel(model, { frequencyScale: 'log', frequencyBounds: { min: 0.1, max: 4 } })!;
+    const target = canvas(1, 2);
+    drawSpectrogram(target.context, { ...options(model), viewportModel: logViewport, viewport: logViewport.bounds });
+    expect(bytes(target)).toEqual([...gray(204), ...gray(153)]);
+
+    const mel = melSpectrogram(power, {
+      bandCount: 2,
+      minFrequency: 0,
+      maxFrequency: 4,
+      scale: 'htk',
+      normalization: 'none',
+    });
+    mel.channels[0].set([0, 1, 0, 1]);
+    const melModel = createSpectrogramModel(mel);
+    const melTarget = canvas(1, 2);
+    drawSpectrogram(melTarget.context, options(melModel));
+    expect(bytes(melTarget)).toEqual([...gray(255), ...gray(0)]);
+  });
+
+  it('clears empty data and avoids allocating for a zero-sized canvas', () => {
+    const target = canvas(2, 1);
+    drawSpectrogram(target.context, options(models(true).model));
+    expect(bytes(target)).toEqual(Array(8).fill(0));
+    const zero = canvas(0, 10);
+    drawSpectrogram(zero.context, options(models().model));
+    expect(zero.createImageData).not.toHaveBeenCalled();
+    expect(zero.putImageData).not.toHaveBeenCalled();
+  });
+
+  it('rejects invalid channel, quantity, viewport and budget before drawing', () => {
+    const { power, model } = models();
+    const target = canvas(2, 2);
+    const base = options(model);
+    const db = createIntensityMapper({
+      mode: 'decibels',
+      sourceQuantity: 'magnitude',
+      reference: 1,
+      range: { min: -80, max: 0 },
+    });
+    expect(() => drawSpectrogram(target.context, { ...base, channelIndex: 2 })).toThrow(RangeError);
+    expect(() => drawSpectrogram(target.context, { ...base, intensity: db })).toThrow(TypeError);
+    const dbModel = createSpectrogramModel(decibelSpectrogram(power, { reference: 1, floorDb: -80 }));
+    expect(() => drawSpectrogram(target.context, { ...options(dbModel), intensity: db })).toThrow(TypeError);
+    expect(() => drawSpectrogram(target.context, { ...base, viewport: undefined })).toThrow(TypeError);
+    expect(() => drawSpectrogram(target.context, { ...base, maxRasterBytes: 15 })).toThrow(RangeError);
+    expect(() =>
+      drawSpectrogram(target.context, {
+        ...base,
+        colorMap: { ...base.colorMap, createLookupTable: () => new Uint8Array(4) },
+      }),
+    ).toThrow(RangeError);
+    expect(() => drawSpectrogram(canvas(-1, 2).context, base)).toThrow(RangeError);
+    const larger = models().model;
+    const fakeAxes = { ...larger, time: { ...larger.time, extent: { min: 0, max: 2 } } };
+    const foreign = createViewportModel(fakeAxes, { frequencyScale: 'linear' })!;
+    expect(() =>
+      drawSpectrogram(target.context, { ...base, viewportModel: foreign, viewport: foreign.bounds }),
+    ).toThrow(RangeError);
+    expect(target.putImageData).not.toHaveBeenCalled();
+  });
+
+  it('does not publish a partially rendered image when a value fails', () => {
+    const { power, model } = models();
+    power.channels[0][1] = NaN;
+    const target = canvas(2, 2);
+    expect(() => drawSpectrogram(target.context, options(model))).toThrow(RangeError);
+    expect(target.putImageData).not.toHaveBeenCalled();
+  });
+});

@@ -236,3 +236,217 @@ const rgba = table.subarray(index * 4, index * 4 + 4);
 ```
 
 The display range remains explicit and consistent across views, channels, and renderers. See the [color mapping conventions](../docs/adr/intensity-and-color-mapping.md) for the raw-to-dB mapper, interpolation, and lookup table semantics.
+
+## `@spectral/render-canvas`
+
+Draw a scalar spectrogram using the shared coordinate, viewport, intensity, and color APIs. Give the canvas its CSS size through application layout, then resize the backing bitmap for the device pixel ratio.
+
+```ts
+import { drawSpectrogram, resizeCanvas } from '@spectral/render-canvas';
+import {
+  createColorMap,
+  createDecibelRange,
+  createIntensityMapper,
+  createViewportModel,
+} from '@spectral/visualization';
+
+const navigation = createViewportModel(model, { frequencyScale: 'linear' });
+const ctx = canvas.getContext('2d', { colorSpace: 'srgb', alpha: true });
+
+if (ctx) {
+  const { width, height } = canvas.getBoundingClientRect();
+  resizeCanvas(canvas, { cssWidth: width, cssHeight: height, devicePixelRatio: window.devicePixelRatio });
+
+  drawSpectrogram(ctx, {
+    model,
+    viewportModel: navigation,
+    viewport: navigation?.bounds,
+    channelIndex: 0,
+    intensity: createIntensityMapper({ mode: 'stored', range: createDecibelRange(0, 80) }),
+    colorMap: createColorMap('viridis'),
+  });
+}
+```
+
+Repeat the resize operation when the CSS size or device pixel ratio changes, and draw with the current viewport whenever the view changes. The renderer samples actual backing-pixel centers using the shared data model. See the [Canvas2D rasterization decision](../docs/adr/canvas2d-spectrogram-renderer.md) for sizing, output budget, color mapping, and sampling conventions.
+
+## `@spectral/render-svg`
+
+Draw a rounded-bar waveform into a dedicated SVG element. Pass the same time range as the spectrogram to align the views. Choose a bucket count from the display width to control bar density.
+
+```ts
+import { waveformEnvelope, type PcmSignal } from '@spectral/core';
+import { drawWaveform } from '@spectral/render-svg';
+import { waveformFrameRange, type NumericRange } from '@spectral/visualization';
+
+function renderWaveform(svg: SVGSVGElement, pcm: PcmSignal, timeSeconds: NumericRange) {
+  const { width, height } = svg.getBoundingClientRect();
+  const bucketCount = Math.max(1, Math.ceil(width / 12));
+  const frames = waveformFrameRange(pcm, timeSeconds);
+  const envelope = waveformEnvelope(pcm, { ...frames, bucketCount });
+
+  drawWaveform(svg, { envelope, timeSeconds, width, height, channelIndex: 0, amplitudeLimit: 1 });
+}
+```
+
+This example uses an amplitude limit of `1` for normalized PCM. Use `mode: 'signed'` to display signed minima and maxima. Set the SVG's CSS `color` to style its bars. Each draw replaces the SVG's children. Use the envelope directly or call `createWaveformBars` from `@spectral/visualization` to render with React, Solid, or another view. [Waveform architecture decision](../docs/adr/waveform-envelope-and-svg.md).
+
+### Spectrogram and waveform axes
+
+Give the axes an SVG overlay with one `<g>` per axis. Use the data plot's bounds in the overlay's coordinate system and leave space for the labels. For a high-DPI canvas, use the displayed plot size in SVG units. Share the time domain and position range with the waveform to align its ticks with the spectrogram.
+
+```ts
+import { drawAxis } from '@spectral/render-svg';
+import {
+  createAmplitudeTicks,
+  createFrequencyTicks,
+  createLinearScale,
+  createTimeTicks,
+} from '@spectral/visualization';
+
+const time = { start: plotLeft, end: plotLeft + plotWidth };
+const frequency = { start: plotTop + plotHeight, end: plotTop };
+const scales = navigation.scales(viewport, { time, frequency });
+const timeTicks = createTimeTicks(scales.time);
+
+drawAxis(timeGroup, { range: time, ticks: timeTicks, side: 'bottom', offset: frequency.start });
+drawAxis(frequencyGroup, {
+  range: frequency,
+  ticks: createFrequencyTicks(scales.frequency, navigation.frequencyScale),
+  side: 'left',
+  offset: plotLeft,
+});
+
+const amplitude = { start: waveformTop + waveformHeight, end: waveformTop };
+const amplitudeScale = createLinearScale({ min: -amplitudeLimit, max: amplitudeLimit }, amplitude);
+drawAxis(amplitudeGroup, {
+  range: amplitude,
+  ticks: createAmplitudeTicks(amplitudeScale),
+  side: 'left',
+  offset: plotLeft,
+});
+```
+
+Reuse `timeTicks` for the waveform when both plots share the same horizontal coordinates. Use `minSpacing` or a custom `format` when labels need more room or another unit. The same `{ value, position, label }` records can be rendered by a custom view. [Axis architecture decision](../docs/adr/axis-ticks-and-svg-labels.md).
+
+### Synchronized cursor and readouts
+
+Use the plot elements as pointer targets and put cursor groups in separate SVG overlays with `pointer-events: none`. The `getScales` callbacks should return the current coordinate scales in the respective overlay position units after a viewport or size change. Store the cursor in application state if other views also consume it.
+
+```ts
+import { bindCursorInteraction, drawCursor } from '@spectral/render-svg';
+import { projectCursor, readSpectrogramCursor, readWaveformSample } from '@spectral/visualization';
+
+const disposeCursor = bindCursorInteraction(
+  [
+    { element: canvas, viewId: 'spectrum', getScales: getSpectrumScales },
+    { element: waveformSvg, viewId: 'waveform', getScales: getWaveformScales },
+  ],
+  (cursor) => {
+    const spectrum = getSpectrumScales();
+    const wave = getWaveformScales();
+
+    drawCursor(spectrumCursorGroup, {
+      projection: projectCursor(cursor, 'spectrum', spectrum),
+      time: spectrum.time.range,
+      vertical: spectrum.frequency.range,
+    });
+    drawCursor(waveformCursorGroup, {
+      projection: projectCursor(cursor, 'waveform', wave),
+      time: wave.time.range,
+      vertical: waveformPositionRange,
+    });
+
+    const spectral = readSpectrogramCursor(model, channelIndex, cursor, 'spectrum', spectrum);
+    const sample = cursor && readWaveformSample(pcm, channelIndex, cursor.timeSeconds);
+    updateReadout({ cursor, spectral, sample });
+  },
+);
+```
+
+The cursor time stays continuous across both views. The sample and spectral readouts expose their actual coordinates and units. Call `disposeCursor()` when the plots are removed. A headless or framework integration can also call `cursorFromPosition` and `projectCursor` directly for its own interaction and overlay rendering. [Cursor architecture decision](../docs/adr/cursor-synchronization-and-readouts.md).
+
+### Time and time-frequency selections
+
+Attach selection groups to the same pointer-transparent SVG overlays used for cursors. Keep the committed selection in application state and use the gesture events to render a preview. This example assumes nonempty PCM and corresponding views.
+
+```ts
+import { bindSelectionInteraction, drawSelection } from '@spectral/render-svg';
+import { projectSelection, type Selection } from '@spectral/visualization';
+
+let committed: Selection | undefined;
+const getBounds = () => ({ timeSeconds: { min: 0, max: pcm.frameCount / pcm.sampleRate } });
+
+function renderSelection(selection: Selection | undefined) {
+  const spectrum = getSpectrumScales();
+  const wave = getWaveformScales();
+
+  drawSelection(spectrumSelectionGroup, projectSelection(selection, spectrum, spectrum.frequency.range));
+  drawSelection(waveformSelectionGroup, projectSelection(selection, wave, waveformPositionRange));
+}
+
+const disposeSelection = bindSelectionInteraction(
+  [
+    { element: canvas, viewId: 'spectrum', getScales: getSpectrumScales, getMode: () => 'time-frequency', getBounds },
+    { element: waveformSvg, viewId: 'waveform', getScales: getWaveformScales, getMode: () => 'time', getBounds },
+  ],
+  (event) => {
+    if (event.type === 'preview') {
+      renderSelection(event.selection ?? committed);
+      return;
+    }
+
+    if (event.type === 'commit') committed = event.selection;
+    if (event.type === 'clear') committed = undefined;
+    renderSelection(committed);
+  },
+);
+```
+
+Use `getMode: () => 'time'` for a time-only spectrogram gesture. Reproject the committed selection when the viewport changes and call `disposeSelection()` when removing the plots. For touch dragging, use a plot `touch-action` style appropriate to the application's scrolling and gesture policy. `selectedSpectrogramCells(model, selection)` returns the intersecting frame and bin ranges, and `waveformFrameRange(pcm, selection.timeSeconds)` provides the PCM frame range. [Selection architecture decision](../docs/adr/time-and-time-frequency-selections.md).
+
+## `@spectral/annotations`
+
+Create a persistent annotation from a committed selection. Supply the original audio resource's stable IRI. Spectral generates an annotation UUID URN at creation when an ID is omitted.
+
+```ts
+import {
+  annotationRegionFromSelection,
+  createAnnotation,
+  createTextualBody,
+  exportWebAnnotation,
+  importWebAnnotation,
+  exportWebAnnotationCollection,
+} from '@spectral/annotations';
+
+const annotation = createAnnotation({
+  source: sourceIri,
+  region: annotationRegionFromSelection(selection),
+  body: createTextualBody('Voiced segment', { purpose: 'tagging' }),
+  motivation: 'tagging',
+});
+
+const json = exportWebAnnotation(annotation);
+const imported = importWebAnnotation(json);
+const collection = exportWebAnnotationCollection({ id: collectionIri, pageId: pageIri, items: [imported] });
+```
+
+The model also supports `{ kind: 'time-point', timeSeconds }` and `{ kind: 'frequency-range', frequencyHz, channelIndex }`. Time and frequency intervals use `{ min, max }` in seconds and hertz. An omitted channel index applies the annotation across source channels.
+
+`importWebAnnotation` returns the original JSON document snapshot and an optional native `annotation`. Keep the imported record when preserving unfamiliar selectors or metadata and export that record to retain the document. Use `importWebAnnotationPage` and `importWebAnnotationCollection` for bulk documents and their embedded annotations. Linked pages remain available as IRIs for the application to resolve.
+
+### Persistent annotation overlays
+
+Project annotations into the current view of their source. Use a dedicated group in a pointer-transparent overlay SVG.
+
+```ts
+import { projectAnnotation } from '@spectral/visualization';
+import { drawAnnotations } from '@spectral/render-svg';
+
+const view = { source: sourceIri, channelIndex, scales: getSpectrumScales(), vertical: frequencyPositionRange };
+const projection = imported.annotation && projectAnnotation(imported.annotation, view);
+
+drawAnnotations(annotationGroup, projection ? [projection] : []);
+```
+
+Repeat projection on viewport or channel changes, using the waveform time scale and position range for the waveform overlay. Textual bodies provide display labels. See the [annotation interoperability decision](../docs/adr/web-annotation-interoperability.md) and [extension vocabulary](../docs/specs/annotation-vocabulary.md).

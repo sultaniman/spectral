@@ -1,6 +1,6 @@
 # Spectral learning checklist
 
-**Current focus** Intensity mapping, dynamic range, and color maps.
+**Current focus** Web Annotation interoperability.
 
 Check off a topic once you can explain it, work through a small example, and relate it to Spectral's implementation or a numerical reference. Add new topics as development progresses.
 
@@ -104,6 +104,66 @@ Check off a topic once you can explain it, work through a small example, and rel
 
 [Color mapping design](../adr/intensity-and-color-mapping.md) | [Intensity mapping](../../packages/visualization/src/intensity.ts) | [Color maps](../../packages/visualization/src/color-map.ts)
 
+## Canvas2D rasterization
+
+- [ ] **CSS size and backing pixels.** Calculate backing-store dimensions from a CSS size and device pixel ratio, including fractional ratios. Explain why changing canvas dimensions resets its bitmap.
+- [ ] **Pixel-center sampling.** Invert a backing-pixel center into seconds and hertz, then locate the underlying frame and frequency cell using the shared axis model.
+- [ ] **Raster memory layout.** Calculate the interleaved RGBA offset for a row and column and select a color from the shared lookup table.
+- [ ] **Frequency orientation and clipping.** Explain why high frequencies map toward the top of the bitmap and how a positive logarithmic viewport lower bound handles a partially visible DC cell.
+- [ ] **Practice.** Draw a small known spectrogram into a Canvas2D context, predict several pixel colors, then compare them with readouts from the model while zooming and changing the device pixel ratio.
+
+[Canvas2D decision](../adr/canvas2d-spectrogram-renderer.md) | [Renderer implementation](../../packages/render-canvas/src/spectrogram.ts)
+
+## Waveform envelopes and SVG rendering
+
+- [ ] **Sample frames and time.** Derive sample-cell boundaries from the sample rate and convert a visible time interval into a half-open frame range.
+- [ ] **Min/max aggregation.** Partition an uneven frame count into buckets and calculate the signed extrema of each. Compare the result with averaging or picking one sample per bucket when the signal contains a sharp transient.
+- [ ] **Peak and signed displays.** Compare a symmetric absolute-peak bar with a signed min/max bar for signals that have a DC offset or asymmetric transients. Understand how an explicit amplitude limit preserves a consistent vertical scale.
+- [ ] **Viewport-aligned geometry.** Project the actual bucket boundaries into screen coordinates, clip partially visible buckets, and leave the part of the view outside the source duration empty.
+- [ ] **SVG geometry.** Calculate the width, height, position, and corner radius of a rounded bar. Understand how `viewBox` maps user coordinates to the allocated CSS viewport and how `currentColor` controls the fill.
+- [ ] **Practice.** Extract a four-bucket envelope from a stereo PCM fixture with one impulse in each channel. Draw peak and signed waveforms, zoom in, and verify that the impulse positions align with the spectrogram's time scale.
+
+[Waveform decision](../adr/waveform-envelope-and-svg.md) | [Envelope extraction](../../packages/core/src/waveform.ts) | [Bar geometry](../../packages/visualization/src/waveform.ts) | [SVG renderer](../../packages/render-svg/src/waveform.ts)
+
+## Axis ticks and SVG labels
+
+- [ ] **Linear tick steps.** Choose a step from the 1–2–5 sequence for a visible time or amplitude range. Compare zero-anchored ticks before and after a small pan.
+- [ ] **Nonlinear tick placement.** Compare logarithmic decade ticks with evenly spaced ticks in Mel coordinates. Convert the Mel ticks back to hertz and project them through the selected frequency scale.
+- [ ] **Label formatting and spacing.** Format fractional seconds and hertz values with enough precision to distinguish ticks. Calculate the spacing after projection into SVG units when the axis runs bottom to top.
+- [ ] **Practice.** Build a time scale for a waveform and spectrogram with the same viewport and width. Verify that time ticks share x positions, then compare the vertical axes in linear, logarithmic, and Mel views and check that zero amplitude is at the waveform midpoint.
+
+[Axis decision](../adr/axis-ticks-and-svg-labels.md) | [Time and amplitude ticks](../../packages/visualization/src/ticks.ts) | [Frequency ticks](../../packages/visualization/src/frequency-ticks.ts) | [SVG axis](../../packages/render-svg/src/axis.ts)
+
+## Cursor synchronization and readouts
+
+- [ ] **Inverse coordinate mapping.** Convert a pointer position in a plot to continuous time and frequency. Compare the resulting frequency under linear, logarithmic, and Mel display scales.
+- [ ] **Continuous and sampled coordinates.** Distinguish the pointer time from the actual PCM sample start and the spectral frame start. Follow cell lookup when the cursor lies on a frame or bin boundary.
+- [ ] **Synchronized views.** Project the same time into two plots with different widths or viewports. Explain why a spectrogram frequency belongs to its originating view and when a cursor falls outside another view.
+- [ ] **Readout units.** Distinguish PCM amplitude from waveform envelope extrema and raw magnitude, power, or decibel spectrogram values; inspect each result's units.
+- [ ] **Practice.** Hover over a spectrogram and a waveform sharing a time range. Check the crosshair positions and the corresponding PCM and spectral values at a known transient, including a padded spectral interval and a zoomed frequency view.
+
+[Cursor decision](../adr/cursor-synchronization-and-readouts.md) | [Coordinate and spectral readouts](../../packages/visualization/src/cursor.ts) | [Waveform readouts](../../packages/visualization/src/waveform.ts) | [Browser binding and SVG cursor](../../packages/render-svg/src/cursor.ts)
+
+## Time and time-frequency selections
+
+- [ ] **Half-open ranges.** Normalize forward and reverse drags into source-relative time and frequency intervals. Calculate which sample cells or analysis cells intersect a selection, including exact endpoint ties.
+- [ ] **Selection clipping.** Intersect a physical region with a viewport or the source duration. Understand how clipping before projection avoids invalid logarithmic coordinates when a region includes DC.
+- [ ] **Cross-view geometry.** Project the same selection into a waveform and a spectrogram with different widths and frequency scales. Explain how a time-frequency region projects to a time span in the waveform.
+- [ ] **Interaction lifecycle.** Trace pointer capture, drag preview, commit, click-to-clear, and cancellation. Explain how application-owned committed state survives a canceled gesture.
+- [ ] **Practice.** Select an audio segment from the waveform, then choose a narrower frequency region on the spectrogram. Inspect the selected sample, frame, and bin ranges and compare the overlay after zooming or panning.
+
+[Selection decision](../adr/time-and-time-frequency-selections.md) | [Selection model](../../packages/visualization/src/selection.ts) | [Pointer interaction](../../packages/render-svg/src/selection-interaction.ts) | [SVG selection](../../packages/render-svg/src/selection.ts)
+
+## Annotations and Web Annotation interoperability
+
+- [ ] **Annotation identity and resource identity.** Distinguish an annotation IRI, the audio source IRI, and a collection or page IRI. Understand why local recordings need application-managed persistent identity.
+- [ ] **Selectors and refinements.** Express a time interval as a Media Fragment. Refine it with absolute frequency bounds and an optional source channel. Compare the semantics of a point marker with a half-open interval.
+- [ ] **JSON-LD contexts.** Follow how compact names map to vocabulary IRIs, including the Spectral extensions, and how context inheritance works for embedded collection pages.
+- [ ] **Interoperability and opaque records.** Compare native projection with the imported document snapshot. Preserve unfamiliar selectors and metadata across an import/export round trip.
+- [ ] **Practice.** Create an annotation from a time-frequency selection, export a collection, reimport it, and draw its overlay in the waveform and spectrogram. Repeat using an external temporal annotation.
+
+[Annotation decision](../adr/web-annotation-interoperability.md) | [Spectral vocabulary](../specs/annotation-vocabulary.md) | [Native model](../../packages/annotations/src/model.ts) | [Web Annotation adapter](../../packages/annotations/src/web-annotation.ts)
+
 ## Numerical validation and engineering
 
 - [ ] **Floating-point arithmetic.** Understand Float32 and Float64 precision, rounding, overflow, underflow, and accuracy near zero.
@@ -117,7 +177,6 @@ Check off a topic once you can explain it, work through a small example, and rel
 ## Upcoming topics
 
 - [ ] Cepstral feature dynamics, including delta and second-order delta coefficients.
-- [ ] Rendering geometry, including high-DPI coordinates, cell rasterization, and axis ticks.
 - [ ] Headless controller design, reactive framework bindings, and public data and context access for custom visuals.
 - [ ] Chunked analysis and workers, including frame continuity, incremental results, buffer transfer, and bounded caching.
 

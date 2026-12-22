@@ -27,6 +27,8 @@ importers:
         specifier: ^5.1.1
         version: 5.1.1(vite@8.3.8(esbuild@0.28.2)(tsx@4.23.15))
 
+  packages/annotations: {}
+
   packages/audio-file:
     dependencies:
       '@spectral/core':
@@ -35,8 +37,30 @@ importers:
 
   packages/core: {}
 
+  packages/render-canvas:
+    dependencies:
+      '@spectral/visualization':
+        specifier: workspace:*
+        version: link:../visualization
+    devDependencies:
+      '@spectral/core':
+        specifier: workspace:*
+        version: link:../core
+
+  packages/render-svg:
+    dependencies:
+      '@spectral/core':
+        specifier: workspace:*
+        version: link:../core
+      '@spectral/visualization':
+        specifier: workspace:*
+        version: link:../visualization
+
   packages/visualization:
     dependencies:
+      '@spectral/annotations':
+        specifier: workspace:*
+        version: link:../annotations
       '@spectral/core':
         specifier: workspace:*
         version: link:../core

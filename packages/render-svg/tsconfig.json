@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@spectral/annotations": ["../annotations/src/index.ts"],
+      "@spectral/core": ["../core/src/index.ts"],
+      "@spectral/visualization": ["../visualization/src/index.ts"]
+    }
+  },
+  "include": ["src/**/*.ts"]
+}

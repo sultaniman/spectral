@@ -24,3 +24,19 @@ export { createIntensityMapper, createDecibelRange } from './intensity.js';
 export type { IntensityMapper, IntensityMappingOptions } from './intensity.js';
 export { createColorMap, lookupColorIndex } from './color-map.js';
 export type { BuiltinColorMapName, ColorMap, ColorStop, RgbaColor } from './color-map.js';
+export { waveformFrameRange, createWaveformBars, readWaveformSample } from './waveform.js';
+export type { WaveformBar, WaveformBarOptions, WaveformSample } from './waveform.js';
+export { createAmplitudeTicks, createTimeTicks } from './ticks.js';
+export type { AxisTick, AxisTickOptions } from './ticks.js';
+export { createFrequencyTicks } from './frequency-ticks.js';
+export { cursorFromPosition, projectCursor, readSpectrogramCursor } from './cursor.js';
+export type { Cursor, CursorScales, CursorProjection, SpectrogramCursorReadout } from './cursor.js';
+export {
+  createSelection,
+  selectionPointFromPosition,
+  projectSelection,
+  selectedSpectrogramCells,
+} from './selection.js';
+export type { Selection, SelectionMode, SelectionPoint, SelectionBounds, SelectionProjection } from './selection.js';
+export { projectAnnotation } from './annotations.js';
+export type { AnnotationProjection, AnnotationView } from './annotations.js';

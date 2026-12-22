@@ -240,9 +240,19 @@ The [viewport navigation decision](../adr/viewport-navigation.md) defines the st
 
 The [intensity and color mapping decision](../adr/intensity-and-color-mapping.md) defines scalar intensity mapping, explicit dynamic range, color interpolation, and shared lookup table semantics.
 
+The [waveform envelope and SVG rendering decision](../adr/waveform-envelope-and-svg.md) defines signed amplitude extrema, shared time coordinates, and renderer-independent bar geometry for custom visuals.
+
+The [axis ticks and SVG labels decision](../adr/axis-ticks-and-svg-labels.md) defines scale-aware tick generation, label formatting, and an SVG axis renderer shared by the spectrogram and waveform.
+
+The [cursor synchronization decision](../adr/cursor-synchronization-and-readouts.md) defines shared time, view-specific frequency, PCM and spectral readouts, and browser pointer binding.
+
+The [time and time-frequency selection decision](../adr/time-and-time-frequency-selections.md) defines physical selection ranges, data-cell intersection, synchronized geometry, and drag interaction.
+
 ### 3.7 Renderers
 
 **Canvas2D** is the first renderer and the reference for visual behavior.
+
+The [Canvas2D rasterization decision](../adr/canvas2d-spectrogram-renderer.md) defines the initial shared-data raster path, backing-store sizing, and pixel-center sampling convention.
 
 It must support:
 
@@ -252,6 +262,8 @@ It must support:
 - Caching where it improves measured workloads.
 - Axes, cursor, selections, and overlays supplied through visualization semantics.
 - Visual and coordinate tests against the renderer-independent model.
+
+**SVG** is the initial waveform renderer. It draws rounded bars from PCM envelopes using the shared time scale and supports centered peak and signed amplitude displays.
 
 **WebGL2** is an optional later renderer. It may use textures and shaders for spectral color mapping and scaling. It must handle resource disposal and context loss, and provide a fallback path to Canvas where available.
 
@@ -283,7 +295,7 @@ For a time-range segment on an audio resource, export an Annotation whose target
 
 For a time-frequency region, refine the temporal FragmentSelector with a toolkit-defined FrequencyRangeSelector. The extension records absolute frequency bounds in hertz and, where applicable, channel identifiers. Frequency bounds are also half-open. They describe the analyzed signal, not screen pixels or a logarithmic display coordinate. A frequency-only region uses the same extension without a temporal FragmentSelector. A time-point marker uses a toolkit-defined TimePointSelector rather than a zero-width time interval.
 
-The frequency and time-point selectors are toolkit extensions, not terms defined by W3C. Define their JSON-LD context, stable type IRIs, units, boundary rules, and channel semantics before stabilizing the public interchange contract. Do not use the Media Fragments spatial `xywh` selector for frequency ranges; it describes image coordinates. General Web Annotation consumers can still read the standard temporal target, but may ignore toolkit-specific refinements.
+The [Spectral annotation vocabulary](annotation-vocabulary.md) defines the frequency and time-point extension IRIs, context, units, boundary rules, and source channel semantics. General Web Annotation consumers can read the temporal target and may ignore the toolkit-specific refinements.
 
 Bodies use Web Annotation bodies such as TextualBody for comments, labels, or descriptions. Preserve motivation and other standard properties when importing and exporting. Preserve unknown properties and selector types as opaque data when possible; do not silently discard unsupported information.
 
@@ -296,9 +308,7 @@ Illustrative time-frequency annotation:
   "@context": [
     "http://www.w3.org/ns/anno.jsonld",
     {
-      "spectrogram": "https://example.org/vocab/spectrogram#",
-      "minFrequencyHz": "spectrogram:minFrequencyHz",
-      "maxFrequencyHz": "spectrogram:maxFrequencyHz"
+      "spectral": "https://github.com/sultaniman/spectral/blob/main/docs/specs/annotation-vocabulary.md#"
     }
   ],
   "id": "urn:uuid:00000000-0000-4000-8000-000000000001",
@@ -316,16 +326,16 @@ Illustrative time-frequency annotation:
       "conformsTo": "http://www.w3.org/TR/media-frags/",
       "value": "t=12.4,18.7",
       "refinedBy": {
-        "type": "spectrogram:FrequencyRangeSelector",
-        "minFrequencyHz": 220,
-        "maxFrequencyHz": 1200
+        "type": "spectral:FrequencyRangeSelector",
+        "spectral:minFrequencyHz": 220,
+        "spectral:maxFrequencyHz": 1200
       }
     }
   }
 }
 ```
 
-The example namespace is illustrative. The project must publish or otherwise define its extension vocabulary before claiming portable frequency-range interoperability.
+The [annotation interoperability decision](../adr/web-annotation-interoperability.md) defines the supported compact JSON-LD profile and handling of opaque documents.
 
 References: [W3C Web Annotation Data Model](https://www.w3.org/TR/annotation-model/) and [Media Fragments URI 1.0](https://www.w3.org/TR/media-frags/).
 
@@ -510,7 +520,7 @@ Record dependency versions, licenses, and notices; audit them during releases.
 
 ## 8. Monorepo organization
 
-The workspace has three implemented packages. Additional packages below describe the planned structure. Publish packages incrementally when independent adoption justifies the maintenance and compatibility cost. The [core package decision](../adr/core-and-stft.md) describes the current internal contract, DSP, and analysis boundaries.
+The workspace has six implemented packages. Additional packages below describe the planned structure. Publish packages incrementally when independent adoption justifies the maintenance and compatibility cost. The [core package decision](../adr/core-and-stft.md) describes the current internal contract, DSP, and analysis boundaries.
 
 ```text
 spectral/
@@ -518,11 +528,12 @@ spectral/
 |   |-- core/             # PCM, DSP, analysis, result contracts (implemented)
 |   |-- audio-file/       # Parsing, Web Audio, PCM source adapter (implemented)
 |   |-- visualization/    # Coordinates, viewport, color semantics (implemented)
-|   |-- render-canvas/    # Reference renderer (next)
+|   |-- render-canvas/    # Reference renderer (implemented)
+|   |-- render-svg/       # SVG waveform renderer (implemented)
 |   |-- render-webgl/     # Optional accelerated renderer
 |   |-- controller/       # Headless state and task coordination
 |   |-- workers/          # Optional worker execution
-|   |-- annotations/      # Native models and W3C Web Annotation adapters
+|   |-- annotations/      # Native models and W3C Web Annotation adapters (implemented)
 |   |-- react/
 |   |-- solid/
 |   |-- svelte/
@@ -582,9 +593,9 @@ Deliver magnitude and power outputs, decibel conversion, Mel spectrograms, MFCCs
 
 ### Phase 4: Visualization model and Canvas viewer
 
-**Status** In progress. The visualization coordinates, viewport navigation, and intensity and color mapping are implemented. The Canvas2D raster renderer is the next milestone, followed by waveform envelope extraction and SVG waveform visuals, axes, interaction, and annotations.
+**Status** Library foundations implemented. The visualization coordinates, viewport navigation, intensity and color mapping, Canvas2D spectrogram rasterization, SVG waveforms, shared axes, synchronized cursor readouts, selections, and annotation overlays and interchange are implemented.
 
-Deliver linear and logarithmic frequency views, configurable color maps and dynamic range, axes, cursor readout, zoom and pan, responsive and high-DPI rendering, time/time-frequency selections, and W3C Web Annotation import/export for supported segment selectors.
+Deliver linear and logarithmic frequency views, configurable color maps and dynamic range, waveforms with shared time coordinates, axes, cursor readout, zoom and pan, responsive and high-DPI rendering, time/time-frequency selections, and W3C Web Annotation import/export for supported segment selectors.
 
 **Acceptance:** A consumer can load a supported file, display a Canvas spectrogram, inspect coordinates and values, navigate the view, select a region, access the underlying numerical result, and round-trip supported time and time-frequency segment annotations through W3C JSON-LD. A custom visual can query values and map coordinates using the same public visualization APIs as Canvas.
 
@@ -704,7 +715,6 @@ A public validation report lists supported transforms, compatibility profiles, r
 - The initial browser and operating-system support matrix.
 - Measured numerical tolerances and performance targets for each supported workload.
 - Which file decoder providers, if any, support bounded-memory access for each format.
-- The stable JSON-LD context and type IRIs for toolkit-specific frequency-range and time-point selectors.
 
 These are explicit implementation decisions, not reasons to weaken the product goals. Resolve each before the public contract that depends on it becomes stable.
 

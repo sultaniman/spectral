@@ -1,0 +1,22 @@
+{
+  "name": "@spectral/render-canvas",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@spectral/visualization": "workspace:*"
+  },
+  "devDependencies": {
+    "@spectral/core": "workspace:*"
+  },
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --target es2022 --platform browser --dts --clean",
+    "typecheck": "tsc --noEmit"
+  }
+}
