@@ -8,8 +8,15 @@
     "format": "pnpm exec oxfmt .",
     "format:check": "pnpm exec oxfmt --check .",
     "test": "pnpm exec vitest run",
+    "test:browser": "playwright test",
     "test:watch": "pnpm exec vitest",
-    "typecheck": "pnpm --recursive --if-present run typecheck"
+    "typecheck": "pnpm --recursive --if-present run typecheck",
+    "validation:stft:report": "pnpm exec vitest run packages/core/test/stft.numerical.test.ts && node --import tsx validation/reports/generate-stft-report.ts && pnpm exec oxfmt validation/reports/stft.md",
+    "validation:spectrogram:report": "pnpm exec vitest run packages/core/test/spectrogram.numerical.test.ts && node --import tsx validation/reports/generate-spectrogram-report.ts && pnpm exec oxfmt validation/reports/spectrogram.md",
+    "validation:decibels:report": "pnpm exec vitest run packages/core/test/decibels.numerical.test.ts && node --import tsx validation/reports/generate-decibel-report.ts && pnpm exec oxfmt validation/reports/decibels.md",
+    "validation:mel:report": "pnpm exec vitest run packages/core/test/mel.numerical.test.ts && node --import tsx validation/reports/generate-mel-report.ts && pnpm exec oxfmt validation/reports/mel.md",
+    "validation:mfcc:report": "pnpm exec vitest run packages/core/test/mfcc.numerical.test.ts && node --import tsx validation/reports/generate-mfcc-report.ts && pnpm exec oxfmt validation/reports/mfcc.md",
+    "validation:acoustic-features:report": "pnpm exec vitest run packages/core/test/acoustic-features.numerical.test.ts && node --import tsx validation/reports/generate-acoustic-feature-report.ts && pnpm exec oxfmt validation/reports/acoustic-features.md"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

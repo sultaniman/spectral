@@ -27,6 +27,14 @@ importers:
         specifier: ^5.1.1
         version: 5.1.1(vite@8.3.8(esbuild@0.28.2)(tsx@4.23.15))
 
+  packages/audio-file:
+    dependencies:
+      '@spectral/core':
+        specifier: workspace:*
+        version: link:../core
+
+  packages/core: {}
+
 packages:
 
   '@emnapi/core@2.0.0-beta.2':
