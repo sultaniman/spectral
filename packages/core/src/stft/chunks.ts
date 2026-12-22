@@ -172,7 +172,9 @@ export async function* readStftBlocks(
         }
 
         for (const sample of channel) {
-          if (!Number.isFinite(sample)) throw new RangeError('PCM samples must be finite');
+          if (!Number.isFinite(sample)) {
+            throw new RangeError('PCM samples must be finite');
+          }
         }
 
         buffered[index].set(channel, bufferedLength);

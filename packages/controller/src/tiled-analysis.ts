@@ -50,7 +50,9 @@ export function createTiledAnalysisSession(
   const maxTiles = options.maxTiles ?? defaultMaxTiles;
   const maxBytes = options.maxBytes ?? defaultMaxBytes;
   for (const n of [framesPerTile, maxTiles, maxBytes]) {
-    if (!Number.isSafeInteger(n) || n < 1) throw new RangeError('Tile budgets must be positive safe integers');
+    if (!Number.isSafeInteger(n) || n < 1) {
+      throw new RangeError('Tile budgets must be positive safe integers');
+    }
   }
 
   validateControllerSource(source);
@@ -114,20 +116,30 @@ export function createTiledAnalysisSession(
   const inTarget = (start: number) => start >= target.start && start < target.endExclusive;
   const countBytes = (result: SpectrogramData) => {
     const buffers = new Set<ArrayBufferLike>();
-    for (const channel of result.channels) buffers.add(channel.buffer);
+    for (const channel of result.channels) {
+      buffers.add(channel.buffer);
+    }
     if (result.transform === 'mel-spectrogram') {
       buffers.add(result.axes.frequency.values.buffer);
       buffers.add(result.filterPointsHz.buffer);
     }
     let total = 0;
-    for (const buffer of buffers) total += buffer.byteLength;
+    for (const buffer of buffers) {
+      total += buffer.byteLength;
+    }
     return total;
   };
   const progress = () => {
     const count = Math.ceil((target.endExclusive - target.start) / framesPerTile);
-    if (!count) return 1;
+    if (!count) {
+      return 1;
+    }
     let found = 0;
-    for (const key of cache.keys()) if (inTarget(key)) found++;
+    for (const key of cache.keys()) {
+      if (inTarget(key)) {
+        found++;
+      }
+    }
     return found / count;
   };
   const schedule = () => {
@@ -137,7 +149,9 @@ export function createTiledAnalysisSession(
     });
   };
   const pump = () => {
-    if (pending || disposed || stopped) return;
+    if (pending || disposed || stopped) {
+      return;
+    }
     const count = Math.ceil((target.endExclusive - target.start) / framesPerTile);
     // Load near the center first, so a partially available viewport has useful data quickly.
     let left = Math.floor((count - 1) / 2);
@@ -160,23 +174,33 @@ export function createTiledAnalysisSession(
       }
     }
 
-    if (start === undefined) return;
+    if (start === undefined) {
+      return;
+    }
     const controller = new AbortController();
     const work = { start, controller };
     pending = work;
     const end = Math.min(start + framesPerTile, totalFrames);
     Promise.resolve()
       .then(() => {
-        if (disposed || pending !== work) return undefined;
+        if (disposed || pending !== work) {
+          return undefined;
+        }
         return loadTile({ source, startFrame: work.start, endFrame: end, signal: controller.signal });
       })
       .then(
         (result) => {
-          if (disposed || pending !== work) return;
+          if (disposed || pending !== work) {
+            return;
+          }
           pending = undefined;
           try {
-            if (!result) throw new TypeError('Missing tile result');
-            if (result.shape.frameCount !== end - work.start) throw new RangeError('Invalid tile frame count');
+            if (!result) {
+              throw new TypeError('Missing tile result');
+            }
+            if (result.shape.frameCount !== end - work.start) {
+              throw new RangeError('Invalid tile frame count');
+            }
             const tile = { startFrame: work.start, result };
             createTiledSpectrogramModel(metadata, totalFrames, [tile]);
             const size = countBytes(result);
@@ -187,7 +211,9 @@ export function createTiledAnalysisSession(
               return;
             }
             for (const [key, entry] of cache) {
-              if (cache.size < maxTiles && bytes + size <= maxBytes) break;
+              if (cache.size < maxTiles && bytes + size <= maxBytes) {
+                break;
+              }
               if (!inTarget(key)) {
                 cache.delete(key);
                 bytes -= entry.bytes;
@@ -209,7 +235,9 @@ export function createTiledAnalysisSession(
           }
         },
         (error) => {
-          if (disposed || pending !== work) return;
+          if (disposed || pending !== work) {
+            return;
+          }
           pending = undefined;
           stopped = true;
           publish({ status: 'error', error });
@@ -219,7 +247,9 @@ export function createTiledAnalysisSession(
   return {
     getSnapshot: () => snapshot,
     request(range: IndexRange) {
-      if (disposed) return;
+      if (disposed) {
+        return;
+      }
       if (
         !Number.isSafeInteger(range.start) ||
         !Number.isSafeInteger(range.endExclusive) ||
@@ -288,7 +318,9 @@ export function createTiledAnalysisSession(
       if (generation === revision && !stopped && !disposed) schedule();
     },
     cancel() {
-      if (disposed) return;
+      if (disposed) {
+        return;
+      }
       generation++;
       stopped = true;
       const old = pending;
@@ -300,7 +332,9 @@ export function createTiledAnalysisSession(
       }
     },
     dispose() {
-      if (disposed) return;
+      if (disposed) {
+        return;
+      }
       disposed = true;
       generation++;
       const old = pending;

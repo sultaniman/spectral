@@ -87,7 +87,9 @@ export function createSpectrogramModel<Result extends SpectrogramData>(result: R
     }
 
     for (const label of result.channelLabels) {
-      if (typeof label !== 'string') throw new TypeError('Channel labels must be strings');
+      if (typeof label !== 'string') {
+        throw new TypeError('Channel labels must be strings');
+      }
     }
   }
 
@@ -154,7 +156,9 @@ export function createSpectrogramModel<Result extends SpectrogramData>(result: R
       checkIndex(channelIndex, channelCount);
       const frameIndex = time.indexAt(timeSeconds);
       const binIndex = frequency.indexAt(frequencyHz);
-      if (frameIndex === undefined || binIndex === undefined) return undefined;
+      if (frameIndex === undefined || binIndex === undefined) {
+        return undefined;
+      }
 
       return {
         channelIndex,
@@ -189,16 +193,28 @@ export interface TiledSpectrogramModel extends SpectrogramReadModel {
 }
 
 function structurallyEqual(left: unknown, right: unknown): boolean {
-  if (Object.is(left, right)) return true;
-  if (ArrayBuffer.isView(left) || ArrayBuffer.isView(right)) {
-    if (!ArrayBuffer.isView(left) || !ArrayBuffer.isView(right)) return false;
-    const a = left as unknown as ArrayLike<number>;
-    const b = right as unknown as ArrayLike<number>;
-    if (a.length !== b.length) return false;
-    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  if (Object.is(left, right)) {
     return true;
   }
-  if (!left || !right || typeof left !== 'object' || typeof right !== 'object') return false;
+  if (ArrayBuffer.isView(left) || ArrayBuffer.isView(right)) {
+    if (!ArrayBuffer.isView(left) || !ArrayBuffer.isView(right)) {
+      return false;
+    }
+    const a = left as unknown as ArrayLike<number>;
+    const b = right as unknown as ArrayLike<number>;
+    if (a.length !== b.length) {
+      return false;
+    }
+    for (let i = 0; i < a.length; i++) {
+      if (a[i] !== b[i]) {
+        return false;
+      }
+    }
+    return true;
+  }
+  if (!left || !right || typeof left !== 'object' || typeof right !== 'object') {
+    return false;
+  }
   const a = left as Record<string, unknown>;
   const b = right as Record<string, unknown>;
   const keys = Object.keys(a);
@@ -280,7 +296,9 @@ export function createTiledSpectrogramModel(
       else high = middle;
     }
     const tile = snapshot[low - 1];
-    if (!tile || frameIndex >= tile.startFrame + tile.result.shape.frameCount) return undefined;
+    if (!tile || frameIndex >= tile.startFrame + tile.result.shape.frameCount) {
+      return undefined;
+    }
     return tile.result.channels[channelIndex][(frameIndex - tile.startFrame) * tile.result.shape.binCount + binIndex];
   };
   return Object.freeze<TiledSpectrogramModel>({
@@ -295,9 +313,13 @@ export function createTiledSpectrogramModel(
       checkIndex(channelIndex, base.channelCount);
       const frameIndex = time.indexAt(timeSeconds);
       const binIndex = base.frequency.indexAt(frequencyHz);
-      if (frameIndex === undefined || binIndex === undefined) return undefined;
+      if (frameIndex === undefined || binIndex === undefined) {
+        return undefined;
+      }
       const value = valueAt(channelIndex, frameIndex, binIndex);
-      if (value === undefined) return undefined;
+      if (value === undefined) {
+        return undefined;
+      }
       return {
         channelIndex,
         frameIndex,
