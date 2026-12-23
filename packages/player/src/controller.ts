@@ -12,8 +12,11 @@ import { boundPlaybackRange, samePlaybackRange } from './playback-range.js';
 export interface PlayerConnectionOptions {
   /** Keep the playback position in view when it moves outside the current time range. */
   readonly followPlayback?: boolean;
-  /** Keep active playback within the latest committed time selection. */
-  readonly followSelection?: boolean;
+  /**
+   * Keep active playback within the latest committed time selection. A callback can
+   * suspend selection following while a host plays another interval.
+   */
+  readonly followSelection?: boolean | (() => boolean);
 }
 
 /** Compare playback position and activity. */
@@ -39,6 +42,10 @@ export function connectPlayer(
   let previousTime = player.getSnapshot().timeSeconds;
   let unsubscribePlayer: (() => void) | undefined;
   let unsubscribeController: (() => void) | undefined;
+  const followsSelection = () =>
+    typeof options.followSelection === 'function'
+      ? options.followSelection()
+      : options.followSelection;
 
   /** Unsubscribe both stores without disposing either borrowed object. */
   function disconnect(): void {
@@ -82,7 +89,7 @@ export function connectPlayer(
     snapshot: ControllerSnapshot,
     duration: number | undefined,
   ): PlaybackRange | undefined {
-    const selection = options.followSelection
+    const selection = followsSelection()
       ? snapshot.selections.at(-1)?.timeSeconds
       : undefined;
     return boundPlaybackRange(selection, duration);
@@ -168,7 +175,7 @@ export function connectPlayer(
       !samePlayback(current.playback, prior.playback) &&
       !(publishing && samePlayback(current.playback, publishing));
     const selectionChanged =
-      options.followSelection &&
+      followsSelection() &&
       !samePlaybackRange(
         current.selections.at(-1)?.timeSeconds,
         prior.selections.at(-1)?.timeSeconds,

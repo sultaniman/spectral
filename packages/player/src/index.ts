@@ -11,6 +11,11 @@ export type {
 } from './types.js';
 export { connectPlayer } from './controller.js';
 export type { PlayerConnectionOptions } from './controller.js';
+export { createAnnotationPlayback } from './annotation-playback.js';
+export type {
+  AnnotationPlayback,
+  AnnotationPlaybackSnapshot,
+} from './annotation-playback.js';
 export {
   clampPlayerSliderValue,
   defaultPlaybackRates,

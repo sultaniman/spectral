@@ -48,6 +48,15 @@ Clearing the selection releases the bounds. All playgrounds enable this option.
 Disconnection removes subscriptions, while the application's owner disposes the player and
 controller.
 
+`followSelection` also accepts a callback so a host may suspend selection following while
+playing a separate interval. `createAnnotationPlayback(player, controller)` provides this
+policy, reads the committed annotation by ID, and plays its interval through `playRange`.
+It publishes the playing annotation ID and playback availability through a snapshot and
+subscriptions. Stop releases the interval and leaves the playhead at its current position.
+Natural completion, source replacement, record removal, and temporal geometry changes end
+annotation playback. Marker navigation pauses and seeks to the annotated timestamp. The
+helper borrows both stores and is disposed before its player and controller.
+
 Both React and Solid expose a separate `PlayerProvider` and a framework-native player
 snapshot hook or accessor. Applications can compose the playback provider with the
 spectral controller provider or pass a player explicitly. Each playground implements its
@@ -59,7 +68,8 @@ small PCM WAV for native playback, while uploaded files retain their original en
 Test native events, snapshot identity, seeking before metadata, source replacement, object
 URL ownership, playback rejection and cancellation, and controller synchronization.
 Chromium tests cover play, pause, stop, seek, player controls, playhead projection, and
-viewport following in large tiled recordings.
+viewport following in large tiled recordings, as well as annotation playback and selection
+independence.
 
 ## References
 
