@@ -383,9 +383,26 @@ dense-result snapshot store, provider lifecycle, display state, interaction acti
 render invalidation.
 
 Annotations are an independent data model for time markers, time ranges, frequency ranges,
-time-frequency regions, labels, and overlays. The package provides adapters to import and
-export W3C Web Annotation Data Model JSON-LD. Persistence and source identity remain the
-consuming application's responsibility.
+time-frequency regions, labels, and optional six-digit RGB hex color. The package provides
+adapters to import and export W3C Web Annotation Data Model JSON-LD. The controller
+supports collection replacement, addition, update by stable ID, removal and active
+annotation focus independently of playback selections. It can also publish a transient
+annotation preview across linked views while the committed collection remains available
+for persistence and interchange. Persistence and source identity remain the consuming
+application's responsibility.
+
+The React and Solid adapters provide standalone controlled annotation panels and editors,
+as well as overlays. The analysis playgrounds demonstrate the annotation workspace with a
+plot-anchored editor, source-relative time and frequency fields, activation, explicit
+navigation to a region, and file import/export. The plot roots support opt-in direct
+annotation selection and interval resize gestures. Valid changes to editor drafts preview
+immediately in linked plots; committing replaces the original record and cancellation
+discards the preview. Annotation panels can expose controlled playback actions for time
+intervals and timestamp navigation for markers. The player package provides
+`createAnnotationPlayback` to coordinate these actions with the recording's existing
+transport and preserve the committed playback selection. The playgrounds derive local
+source IDs from the SHA-256 digest of encoded audio on browsers with secure digest
+capability.
 
 #### W3C Web Annotation interoperability
 
@@ -409,9 +426,13 @@ time-point marker uses a toolkit-defined TimePointSelector rather than a zero-wi
 interval.
 
 The [Spectral annotation vocabulary](annotation-vocabulary.md) defines the frequency and
-time-point extension IRIs, context, units, boundary rules, and source channel semantics.
-General Web Annotation consumers can read the temporal target and may ignore the
-toolkit-specific refinements.
+time-point extension IRIs, context, units, boundary rules, source channel semantics, and
+the optional `spectral:color` property. A
+[machine-readable RDF vocabulary](../ns/annotation.jsonld) and
+[companion JSON-LD context](../ns/annotation-context.jsonld) specify the canonical
+namespace. Spectral recognizes the companion context locally and accepts the legacy
+Markdown-based namespace for existing documents. General Web Annotation consumers can read
+the temporal target and may ignore the toolkit-specific refinements.
 
 Bodies use Web Annotation bodies such as TextualBody for comments, labels, or
 descriptions. Preserve motivation and other standard properties when importing and
@@ -430,7 +451,7 @@ Illustrative time-frequency annotation:
   "@context": [
     "http://www.w3.org/ns/anno.jsonld",
     {
-      "spectral": "https://github.com/sultaniman/spectral/blob/main/docs/specs/annotation-vocabulary.md#"
+      "spectral": "https://sultaniman.github.io/spectral/ns/annotation.jsonld#"
     }
   ],
   "id": "urn:uuid:00000000-0000-4000-8000-000000000001",
@@ -453,7 +474,8 @@ Illustrative time-frequency annotation:
         "spectral:maxFrequencyHz": 1200
       }
     }
-  }
+  },
+  "spectral:color": "#22D3EE"
 }
 ```
 

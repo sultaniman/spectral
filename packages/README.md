@@ -622,6 +622,7 @@ const annotation = createAnnotation({
   region: annotationRegionFromSelection(selection),
   body: createTextualBody('Voiced segment', { purpose: 'tagging' }),
   motivation: 'tagging',
+  color: '#22D3EE',
 });
 
 const json = exportWebAnnotation(annotation);
@@ -637,6 +638,12 @@ The model also supports `{ kind: 'time-point', timeSeconds }` and
 `{ kind: 'frequency-range', frequencyHz, channelIndex }`. Time and frequency intervals use
 `{ min, max }` in seconds and hertz. An omitted channel index applies the annotation
 across source channels.
+
+Annotation color is optional and stored as a normalized six-digit RGB hex string. Omit it
+to use the renderer's theme color. The interchange adapter supports the
+[canonical vocabulary](../docs/ns/annotation.jsonld) and its
+[companion context](../docs/ns/annotation-context.jsonld), including offline legacy
+documents using the previous Markdown namespace.
 
 `importWebAnnotation` returns the original JSON document snapshot and an optional native
 `annotation`. Keep the imported record when preserving unfamiliar selectors or metadata
@@ -735,6 +742,14 @@ const disposeSelection = bindSelectionInteraction(
 controller.setAnnotations(annotations);
 controller.setPlayback({ timeSeconds: 1.5, playing: true });
 ```
+
+Use `controller.addAnnotation(annotation)` to append a record,
+`controller.updateAnnotation(annotation)` to replace one by its ID, and
+`controller.removeAnnotation(id)` to remove it. `controller.setActiveAnnotation(id)`
+coordinates active focus in the persistent annotation overlays independently of playback
+selection. `controller.setAnnotationPreview(annotation)` displays a temporary new or
+edited annotation across linked views. Clear it with
+`controller.setAnnotationPreview(undefined)` when saving or discarding a draft.
 
 Synchronize playback with the application's transport. The controller exposes `seek`,
 `setPlaying`, and `setPlayback` for this shared state. When removing the views, dispose of
@@ -1014,6 +1029,68 @@ loader lets integrations provide waveform data; the viewer also requests envelop
 asynchronously for supported sources. See the
 [worker reduction decision](../docs/adr/worker-reductions.md).
 
+### Controlled annotation panels and editors
+
+`AnnotationPanel` and `AnnotationEditor` are available in both adapters. They can mount as
+independent controls without a plot, player, or provider. The host owns the collection,
+active ID and temporary form draft. Use the headless annotation model to initialize and
+validate drafts and commit them to native annotations.
+
+```tsx
+import { AnnotationPanel, AnnotationEditor } from '@spectral/react';
+import { annotationFromDraft } from '@spectral/annotations';
+
+<>
+  <AnnotationPanel
+    annotations={annotations}
+    activeAnnotationId={activeId}
+    onSelect={setActiveId}
+    onAdd={beginNewDraft}
+    onEdit={beginEditDraft}
+    onImport={importFile}
+    onExport={exportCollection}
+  />
+  {draft && (
+    <AnnotationEditor
+      draft={draft}
+      bounds={{ durationSeconds, maxFrequencyHz, channelCount }}
+      onChange={setDraft}
+      onSave={(value) => {
+        const annotation = annotationFromDraft(value, sourceIri, previous, {
+          durationSeconds,
+          maxFrequencyHz,
+          channelCount,
+        });
+        commitAnnotation(annotation);
+      }}
+      onCancel={closeEditor}
+    />
+  )}
+</>;
+```
+
+In the example, `beginNewDraft` calls `createAnnotationDraft()` and `beginEditDraft`
+passes the selected native annotation to `createAnnotationDraft(previous)`. The host can
+update an externally stored collection or use the controller's annotation actions. The
+panel's Import and Export callbacks and the editor's Delete, Reveal and Use current
+selection callbacks are optional. Both controls support the same style hooks as the other
+Spectral controls. The Solid versions use the same prop and draft shape.
+
+Supply `onPlay`, `onStop`, and `onJump` to add controlled playback actions to the panel.
+`playingAnnotationId` switches the active interval's action to Stop and `playbackDisabled`
+controls availability independently of the annotation editing actions. Use
+`createAnnotationPlayback` from `@spectral/player` to provide these actions for a shared
+controller and player. Its snapshot supplies the playing ID and availability. See
+[annotation playback](player/README.md#annotation-playback).
+
+Pass `annotationInteraction` to the waveform or spectrogram plot root to enable direct
+annotation selection and interval resize handles. Its `onSelect` callback receives the
+annotation and view IDs, and `onResize` receives the gesture phase and physical annotation
+region. A `tap` phase completes a stationary resize handle interaction, allowing the host
+to keep its editor draft open with the current values. A host can apply the region from
+resize previews and commits to its editor draft and publish the resulting preview through
+the controller, then commit the annotation on Save.
+
 ### Default styles and customization
 
 Import the optional stylesheet using `@spectral/react/styles.css`,
@@ -1116,6 +1193,12 @@ Compose `PlayerProvider` with `SpectralProvider`, and use `usePlayerSnapshot` an
 `usePlayer` in React, or `createPlayerSnapshot` and `usePlayer` in Solid, to build custom
 transport controls. The providers borrow the player and controller. On application
 teardown, call `disconnect()`, `player.dispose()`, and `controller.dispose()`.
+
+For annotation playback, create `createAnnotationPlayback(player, controller)` before
+connecting the player. Pass `playback.followSelection` into `connectPlayer` to preserve
+the controller's selection during annotation playback. The helper exposes `play(id)`,
+`stop(id)`, `jump(id)`, and a subscribable snapshot. Dispose it before disposing the
+player or controller. See [the player guide](player/README.md#annotation-playback).
 
 See the [composable player decision](../docs/adr/composable-audio-player.md) for source
 ownership and playback synchronization.

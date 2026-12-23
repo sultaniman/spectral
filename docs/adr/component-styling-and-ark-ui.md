@@ -41,6 +41,19 @@ optional `data-spectral-theme="light"` or `"dark"` scopes. Applications can over
 tokens per instance, use local component styles, or omit the baseline entirely. Consumers
 import the stylesheet explicitly.
 
+Both adapters export standalone controlled `AnnotationPanel` and `AnnotationEditor`
+components with explicit collection, draft, and action props. Applications supply file I/O
+and persistence. The playgrounds mount the panel in the inspector and the editor in an Ark
+UI nonmodal popover, using projected source coordinates as a virtual anchor. The shared
+renderer and `AnnotationLayer` own annotation geometry and appearance, and the form owns
+only its controlled draft inputs and validation feedback.
+
+Plot roots can opt into annotation selection and resize gestures through
+`annotationInteraction`. The playgrounds route those events into the same editor draft
+used by the numeric inputs. The annotation layer projects the controller's transient
+preview and the active interval's resize handles, while ordinary selection gestures and
+playback retain their existing behavior.
+
 Use CSS for HTML and SVG presentation. Use typed rendering/display options for raster
 pixel appearance and shared geometry. Resolve any theme-derived raster settings at the
 browser integration boundary, with changes invalidating only the affected render

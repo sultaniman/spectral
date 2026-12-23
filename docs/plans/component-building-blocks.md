@@ -108,7 +108,7 @@ signatures will be established in the first implementation phase.
 | Selection           | `SelectionLayer`, selection controls, shared tool policy                                                                                   | Preview, commit and clear time or time-frequency regions                                                                     |
 | Playback            | `PlayPauseButton`, `StopButton`, `SeekSlider`, `CurrentTime`, `Duration`, `VolumeSlider`, `MuteButton`, `PlaybackRateSelect`, `LoopToggle` | Accessible control primitives composed around the player                                                                     |
 | Synchronization     | `PlaybackSync`, follow toggle, follow status                                                                                               | Connect transport and controller with optional tracking and explicit lifecycle                                               |
-| Annotations         | `AnnotationLayer`, `AnnotationMarker`, `AnnotationList`, `AnnotationEditor`, annotation actions                                            | Render or navigate records, create from selections, edit and export by stable identifier                                     |
+| Annotations         | `AnnotationLayer`, `AnnotationPanel`, `AnnotationEditor`, annotation actions                                                               | Render or navigate records, create from selections, edit and export by stable identifier                                     |
 | Convenience views   | Existing `WaveformViewer`, `SpectrogramViewer`, optional example `PlayerControls`                                                          | Compose a complete working interface from the primitives with sensible defaults                                              |
 
 Use plain named exports for tree shaking and consistent interfaces across frameworks.
@@ -411,12 +411,13 @@ from a committed selection uses `annotationRegionFromSelection` and the current 
 identity; frequency-dependent regions can carry the selected channel identifier. An
 application can supply its collection and react to changes for persistence.
 
-`AnnotationLayer` projects visible regions into the local plot. A list and editor offer an
-accessible alternative for inspection, textual body/label editing, navigation and
-deletion. An active annotation identifier can coordinate highlight between views and list.
-Region editing handles are a separate step following correct marker and selection
-semantics. The host application supplies source IRIs and persistence and chooses
-navigation or playback behavior when an annotation is activated.
+`AnnotationLayer` projects visible regions into the local plot. The standalone
+`AnnotationPanel` and `AnnotationEditor` offer accessible controls for inspection, textual
+body/label editing, navigation and deletion. An active annotation identifier can
+coordinate highlight between views and list. Region editing handles are a separate step
+following correct marker and selection semantics. The host application supplies source
+IRIs and persistence and chooses navigation or playback behavior when an annotation is
+activated.
 
 ### Example composition
 
@@ -460,8 +461,8 @@ configuration.
       <AnnotationLayer />
       <CustomSpectrumReadout />
     </SpectrogramRoot>
-    <AnnotationList />
-    <AnnotationEditor />
+    <AnnotationPanel {...annotationPanelProps} />
+    <AnnotationEditor {...annotationEditorProps} />
   </PlayerProvider>
 </SpectralProvider>
 ```
@@ -551,13 +552,14 @@ configuration.
 - [ ] Add an optional full-duration timeline overview with the current viewport window.
       Verify resetting, dragging and seeking without recomputing the full spectrogram on
       every interaction.
-- [ ] Implement annotation list, layer and selection-backed creation primitives with
-      source, channel and region semantics. Define controlled collection changes and
-      active annotation focus.
-- [ ] Implement metadata editing, activation/navigation and deletion, using Ark UI for
-      composite menu, popover and field interactions where needed. Add optional region
-      editing handles once the basic components pass coordinate and keyboard-interaction
-      checks. Verify W3C export/import round trips across the component workflow.
+- [x] Implement the standalone annotation panel, layer and selection-backed creation
+      primitives with source, channel and region semantics. Define controlled collection
+      changes and active annotation focus.
+- [x] Implement metadata editing, activation/navigation and deletion, using the Ark UI
+      popover and shared controlled editor. Verify W3C export/import round trips across
+      the component workflow.
+- [x] Add direct annotation hit-testing and optional region editing handles, building on
+      the completed [interactive annotation editor](interactive-annotation-editor.md).
 
 ### 6. Integration recipes and compatibility checks
 
