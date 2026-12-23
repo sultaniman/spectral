@@ -79,10 +79,32 @@ function fixture() {
       display: { viewportOptions: { frequencyScale: 'linear' } },
     },
   } as unknown as PlotSnapshot;
+  const partNodes = {
+    selection: [elements.selections, elements.preview, elements.selectionHandles],
+    cursor: [elements.cursor],
+    annotations: [elements.annotations],
+    playhead: [elements.playback],
+    'time-axis': [elements.timeAxis],
+    'vertical-axis': [elements.verticalAxis],
+  };
+  const layers = createViewerLayers({
+    ...elements,
+    partNodes,
+  } as unknown as ViewerLayerElements);
+  for (const part of [
+    'selection',
+    'cursor',
+    'annotations',
+    'playhead',
+    'time-axis',
+    'vertical-axis',
+  ] as const) {
+    layers.setActive(part, true);
+  }
   return {
     elements,
     view,
-    layers: createViewerLayers(elements as unknown as ViewerLayerElements),
+    layers,
     movePlot: (left: number) => {
       plotLeft = left;
     },

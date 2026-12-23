@@ -12,6 +12,7 @@ import {
 import type { ComponentPropsWithoutRef, CSSProperties, ReactNode, Ref } from 'react';
 import type { SpectralController } from '@spectral/controller';
 import {
+  applyPartPresentation,
   mountSpectrogramRoot,
   mountWaveformRoot,
   type PlotSnapshot,
@@ -238,48 +239,32 @@ function Part({
   useLayoutEffect(() => {
     const target = element.current;
     if (!target) return;
-    const oldClass = target.getAttribute('class');
-    const oldLabel = target.getAttribute('aria-label');
-    if (props.className)
-      target.setAttribute('class', [oldClass, props.className].filter(Boolean).join(' '));
-    const style = (target as HTMLElement | SVGElement).style;
-    const savedStyles: [string, string, string][] = [];
-    for (const [key, value] of Object.entries(props.style ?? {})) {
+    const styles = Object.entries(props.style ?? {}).map(([key, value]) => {
       const property = key.startsWith('--')
         ? key
         : key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
-      savedStyles.push([
-        property,
-        style.getPropertyValue(property),
-        style.getPropertyPriority(property),
-      ]);
       const unitless =
         /^(opacity|z-index|font-weight|line-height|flex|flex-grow|flex-shrink|order|scale|stroke-opacity|fill-opacity)$/.test(
           property,
         );
-      if (value !== undefined && value !== null)
-        style.setProperty(
-          property,
-          typeof value === 'number' && value !== 0 && !unitless && !key.startsWith('--')
-            ? `${value}px`
-            : String(value),
-        );
-    }
-    if (props['aria-label'] !== undefined)
-      target.setAttribute('aria-label', props['aria-label']);
-    return () => {
-      for (const [property, value, priority] of savedStyles) {
-        if (value) style.setProperty(property, value, priority);
-        else style.removeProperty(property);
-      }
-      for (const [attribute, value] of [
-        ['class', oldClass],
-        ['aria-label', oldLabel],
-      ] as const) {
-        if (value === null) target.removeAttribute(attribute);
-        else target.setAttribute(attribute, value);
-      }
-    };
+      return {
+        property,
+        value:
+          value === undefined || value === null
+            ? undefined
+            : typeof value === 'number' &&
+                value !== 0 &&
+                !unitless &&
+                !key.startsWith('--')
+              ? `${value}px`
+              : String(value),
+      };
+    });
+    return applyPartPresentation(target, {
+      className: props.className,
+      label: props['aria-label'],
+      styles,
+    });
   }, [root, name, props.className, props.style, props['aria-label']]);
   return null;
 }

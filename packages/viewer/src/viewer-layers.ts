@@ -17,6 +17,7 @@ import {
   projectSelectionHandles,
 } from '@spectral/visualization';
 import type { PlotSnapshot } from './plot.js';
+import type { ViewerPart } from './viewer-root.js';
 
 /** Group the DOM elements used for axes and overlays. */
 export interface ViewerLayerElements {
@@ -32,22 +33,14 @@ export interface ViewerLayerElements {
   readonly playback: SVGGElement;
   readonly timeAxis: SVGGElement;
   readonly verticalAxis: SVGGElement;
+  readonly partNodes: Record<ViewerLayerPart, readonly Element[]>;
 }
 
 /** Borrows existing layer elements; each layer is redrawn only when its inputs change. */
-export type ViewerLayerPart =
-  | 'selection'
-  | 'cursor'
-  | 'annotations'
-  | 'playhead'
-  | 'time-axis'
-  | 'vertical-axis';
+export type ViewerLayerPart = Exclude<ViewerPart, 'surface' | 'loading'>;
 
 /** Draw active axes and overlays from plot snapshots. */
-export function createViewerLayers(
-  elements: ViewerLayerElements,
-  initiallyActive = true,
-) {
+export function createViewerLayers(elements: ViewerLayerElements) {
   const {
     root,
     plot,
@@ -65,11 +58,7 @@ export function createViewerLayers(
   const doc = root.ownerDocument;
   const keys = new Map<string, readonly unknown[]>();
   let disposed = false;
-  const active = new Set<ViewerLayerPart>(
-    initiallyActive
-      ? ['selection', 'cursor', 'annotations', 'playhead', 'time-axis', 'vertical-axis']
-      : [],
-  );
+  const active = new Set<ViewerLayerPart>();
   const partForKey = (name: string): ViewerLayerPart =>
     (
       {
@@ -98,19 +87,8 @@ export function createViewerLayers(
       if (enabled) active.add(part);
       else active.delete(part);
       for (const key of [...keys.keys()]) if (partForKey(key) === part) keys.delete(key);
-      const owned =
-        part === 'selection'
-          ? [selections, preview, selectionHandles]
-          : part === 'cursor'
-            ? [cursor]
-            : part === 'annotations'
-              ? [annotations]
-              : part === 'playhead'
-                ? [playback]
-                : part === 'time-axis'
-                  ? [timeAxis]
-                  : [verticalAxis];
-      if (!enabled) for (const element of owned) element.replaceChildren();
+      if (!enabled)
+        for (const element of elements.partNodes[part]) element.replaceChildren();
     },
     draw(view: PlotSnapshot, hideSelectionHandles: boolean) {
       if (disposed) return;

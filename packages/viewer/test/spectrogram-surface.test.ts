@@ -26,6 +26,61 @@ afterEach(() => {
 });
 
 describe('spectrogram surface', () => {
+  it('retries failed draws and redraws an earlier view after a failed change', () => {
+    const canvas = {
+      ownerDocument: { defaultView: { setTimeout, clearTimeout } },
+      getContext: () => ({ clearRect: vi.fn() }),
+    } as unknown as HTMLCanvasElement;
+    const surface = createSpectrogramSurface(canvas, vi.fn());
+    const view = {
+      width: 100,
+      height: 50,
+      devicePixelRatio: 1,
+      channelIndex: 0,
+      intensity: {},
+      colorMap: {},
+      controller: { disposed: false, source: {}, spectrogram: {}, viewport: {} },
+    } as unknown as PlotSnapshot;
+    const changed = { ...view, width: 200 };
+
+    expect(surface.draw(view, false).contentDrawn).toBe(true);
+    mocks.draw.mockImplementationOnce(() => {
+      throw new Error('draw failed');
+    });
+    expect(() => surface.draw(changed, false)).toThrow('draw failed');
+    expect(surface.draw(view, false).contentDrawn).toBe(true);
+    mocks.draw.mockImplementationOnce(() => {
+      throw new Error('draw failed');
+    });
+    expect(() => surface.draw(changed, false)).toThrow('draw failed');
+    expect(surface.draw(changed, false).contentDrawn).toBe(true);
+    expect(surface.draw(changed, false).contentDrawn).toBe(false);
+    surface.dispose();
+  });
+
+  it('retries when a context is unavailable and remembers an intentional clear', () => {
+    const clearRect = vi.fn();
+    const getContext = vi.fn().mockReturnValueOnce(null).mockReturnValue({ clearRect });
+    const canvas = {
+      ownerDocument: { defaultView: { setTimeout, clearTimeout } },
+      getContext,
+    } as unknown as HTMLCanvasElement;
+    const surface = createSpectrogramSurface(canvas, vi.fn());
+    const view = {
+      width: 100,
+      height: 50,
+      devicePixelRatio: 1,
+      controller: { disposed: false },
+    } as unknown as PlotSnapshot;
+
+    expect(surface.draw(view, false)).toEqual({ hasData: false, contentDrawn: false });
+    expect(surface.draw(view, false)).toEqual({ hasData: false, contentDrawn: false });
+    expect(surface.draw(view, false)).toEqual({ hasData: false, contentDrawn: false });
+    expect(getContext).toHaveBeenCalledTimes(2);
+    expect(clearRect).toHaveBeenCalledOnce();
+    surface.dispose();
+  });
+
   it('reuses unchanged content and settles overview previews after navigation', () => {
     vi.useFakeTimers();
     const requestDraw = vi.fn();

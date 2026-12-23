@@ -40,6 +40,42 @@ test.afterAll(() => {
   for (const server of servers) server.kill();
 });
 
+test('part presentation restores prior attributes and CSS priority', async ({ page }) => {
+  await page.goto(`${origins.react}/test/plot-composition/`);
+  const modulePath = `/@fs${fileURLToPath(new URL('../../packages/viewer/src/part-presentation.ts', import.meta.url))}`;
+  const states = await page.evaluate(async (path) => {
+    const { applyPartPresentation } = await import(/* @vite-ignore */ path);
+    const target = document.createElement('div');
+    target.className = 'viewer';
+    target.style.setProperty('color', 'red', 'important');
+    const restore = applyPartPresentation(target, {
+      className: 'custom',
+      label: 'Position',
+      styles: [
+        { property: 'color', value: 'blue' },
+        { property: '--custom', value: '3px', priority: 'important' },
+      ],
+    });
+    const applied = [
+      target.className,
+      target.getAttribute('aria-label'),
+      target.style.color,
+      target.style.getPropertyPriority('--custom'),
+    ];
+    restore();
+    const restored = [
+      target.className,
+      target.getAttribute('aria-label'),
+      target.style.color,
+      target.style.getPropertyPriority('color'),
+      target.style.getPropertyValue('--custom'),
+    ];
+    return { applied, restored };
+  }, modulePath);
+  expect(states.applied).toEqual(['viewer custom', 'Position', 'blue', 'important']);
+  expect(states.restored).toEqual(['viewer', null, 'red', 'important', '']);
+});
+
 for (const framework of ['react', 'solid'] as const) {
   test(`${framework} plot parts register, update, replace and clean up`, async ({
     page,
@@ -77,7 +113,11 @@ for (const framework of ['react', 'solid'] as const) {
         ),
       )
       .toBe('3px');
+    await playhead.evaluate((element) =>
+      element.setAttribute('data-test-identity', 'retained'),
+    );
     await page.getByText('change style').click();
+    await expect(playhead).toHaveAttribute('data-test-identity', 'retained');
     await expect
       .poll(() =>
         playhead.evaluate((element) =>

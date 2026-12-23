@@ -1,9 +1,27 @@
 /** Creates the DOM and SVG anatomy shared by viewer compositions. */
 
-import type { PlotAxisVisibility } from './index.js';
 import type { PlotKind } from './plot.js';
 
 const ns = 'http://www.w3.org/2000/svg';
+
+/** Axis labels and ticks are visible by default. Hidden axes release their gutters. */
+export interface PlotAxisVisibility {
+  readonly time?: boolean;
+  readonly vertical?: boolean;
+  /** Retain both axis gutters to align plots with independently visible axes. */
+  readonly reserveSpace?: boolean;
+}
+
+/** Independently mounted visual parts. Axis and overlay containers belong to the root. */
+export type ViewerPart =
+  | 'surface'
+  | 'time-axis'
+  | 'vertical-axis'
+  | 'playhead'
+  | 'cursor'
+  | 'selection'
+  | 'annotations'
+  | 'loading';
 
 /** Build the compatibility viewer anatomy. The caller owns removal. */
 export function createViewerRoot(host: HTMLElement, kind: PlotKind) {
@@ -113,9 +131,25 @@ export function createViewerRoot(host: HTMLElement, kind: PlotKind) {
     element.setAttribute('data-spectral-component', `${kind}-viewer`);
     element.setAttribute('data-spectral-part', part);
   }
-  axes.append(timeAxis, verticalAxis);
-  overlay.append(annotations, selections, preview, playback, cursor, selectionHandles);
-  plot.append(surface, overlay, loading);
+  const partNodes = {
+    surface: [surface],
+    loading: [loading],
+    selection: [selections, preview, selectionHandles],
+    cursor: [cursor],
+    annotations: [annotations],
+    playhead: [playback],
+    'time-axis': [timeAxis],
+    'vertical-axis': [verticalAxis],
+  } satisfies Record<ViewerPart, Element[]>;
+  const overlayOrder = [
+    partNodes.annotations[0],
+    partNodes.selection[0],
+    partNodes.selection[1],
+    partNodes.playhead[0],
+    partNodes.cursor[0],
+    partNodes.selection[2],
+  ];
+  plot.append(overlay);
   root.append(plot, axes);
   host.append(root);
   const setBusy = (busy: boolean, hasData = false) => {
@@ -141,6 +175,8 @@ export function createViewerRoot(host: HTMLElement, kind: PlotKind) {
     playback,
     timeAxis,
     verticalAxis,
+    partNodes,
+    overlayOrder,
     applyAxisVisibility,
     setBusy,
   };

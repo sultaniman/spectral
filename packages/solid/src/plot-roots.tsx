@@ -13,6 +13,7 @@ import {
 import type { Accessor, JSX } from 'solid-js';
 import type { SpectralController } from '@spectral/controller';
 import {
+  applyPartPresentation,
   mountSpectrogramRoot,
   mountWaveformRoot,
   type PlotSnapshot,
@@ -210,11 +211,6 @@ function Part(
     const style = props.style;
     const label = props['aria-label'];
     if (!target) return;
-    const oldClass = target.getAttribute('class');
-    const oldLabel = target.getAttribute('aria-label');
-    if (className)
-      target.setAttribute('class', [oldClass, className].filter(Boolean).join(' '));
-    const targetStyle = (target as HTMLElement | SVGElement).style;
     const inputStyle = target.ownerDocument.createElement('span').style;
     if (typeof style === 'string') inputStyle.cssText = style;
     else if (style) {
@@ -223,33 +219,12 @@ function Part(
           inputStyle.setProperty(property, String(value));
       }
     }
-    const savedStyles: [string, string, string][] = [];
-    for (const property of Array.from(inputStyle)) {
-      savedStyles.push([
-        property,
-        targetStyle.getPropertyValue(property),
-        targetStyle.getPropertyPriority(property),
-      ]);
-      targetStyle.setProperty(
-        property,
-        inputStyle.getPropertyValue(property),
-        inputStyle.getPropertyPriority(property),
-      );
-    }
-    if (label !== undefined) target.setAttribute('aria-label', label);
-    onCleanup(() => {
-      for (const [property, value, priority] of savedStyles) {
-        if (value) targetStyle.setProperty(property, value, priority);
-        else targetStyle.removeProperty(property);
-      }
-      for (const [attribute, value] of [
-        ['class', oldClass],
-        ['aria-label', oldLabel],
-      ] as const) {
-        if (value === null) target.removeAttribute(attribute);
-        else target.setAttribute(attribute, value);
-      }
-    });
+    const styles = Array.from(inputStyle, (property) => ({
+      property,
+      value: inputStyle.getPropertyValue(property),
+      priority: inputStyle.getPropertyPriority(property),
+    }));
+    onCleanup(applyPartPresentation(target, { className, label, styles }));
   });
   return null;
 }

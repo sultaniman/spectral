@@ -88,7 +88,8 @@ export function createSpectrogramSurface(
       ) {
         return { hasData, contentDrawn: false };
       }
-      previous = key;
+      // Resizing or drawing can mutate the canvas before a failure; publish the key only on success.
+      previous = [];
       resizeCanvas(canvas, {
         cssWidth: view.width,
         cssHeight: view.height,
@@ -103,6 +104,7 @@ export function createSpectrogramSurface(
         view.channelIndex === undefined
       ) {
         context.clearRect(0, 0, canvas.width, canvas.height);
+        previous = key;
         return { hasData, contentDrawn: false };
       }
       const model =
@@ -121,6 +123,7 @@ export function createSpectrogramSurface(
         colorMap: view.colorMap,
         rasterCache,
       });
+      previous = key;
       return { hasData, contentDrawn: true };
     },
     getRasterCacheSnapshot: () => rasterCache.getSnapshot(),

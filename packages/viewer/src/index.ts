@@ -1,12 +1,18 @@
 /** Mounts composable waveform and spectrogram viewers on a shared controller. */
 
 import type { SpectralController } from '@spectral/controller';
-import { createViewerRoot } from './viewer-root.js';
+import {
+  createViewerRoot,
+  type PlotAxisVisibility,
+  type ViewerPart,
+} from './viewer-root.js';
+export type { PlotAxisVisibility, ViewerPart } from './viewer-root.js';
 import { createViewerInteraction } from './viewer-interaction.js';
 import { createSpectrogramSurface } from './spectrogram-surface.js';
 import { createWaveformSurface } from './waveform-surface.js';
 import { createViewerLayers, type ViewerLayerPart } from './viewer-layers.js';
 import { createWaveformResource, type WaveformResource } from './waveform-resource.js';
+export { applyPartPresentation } from './part-presentation.js';
 export { createWaveformResource } from './waveform-resource.js';
 export type {
   WaveformResource,
@@ -50,14 +56,6 @@ export interface ViewRenderSample {
   readonly height: number;
   readonly devicePixelRatio: number;
   readonly rasterCache?: SpectrogramRasterCacheSnapshot;
-}
-
-/** Axis labels and ticks are visible by default. Hidden axes release their gutters. */
-export interface PlotAxisVisibility {
-  readonly time?: boolean;
-  readonly vertical?: boolean;
-  /** Retain both axis gutters to align plots with independently visible axes. */
-  readonly reserveSpace?: boolean;
 }
 
 /** Local SVG waveform geometry. Bars have square corners by default. */
@@ -111,17 +109,6 @@ export interface MountedViewer<Options> {
   setOptions(options: Options): void;
 }
 
-/** Independently mounted visual parts. Axis and overlay containers belong to the root. */
-export type ViewerPart =
-  | 'surface'
-  | 'time-axis'
-  | 'vertical-axis'
-  | 'playhead'
-  | 'cursor'
-  | 'selection'
-  | 'annotations'
-  | 'loading';
-
 /** Represent an independently mounted and disposable viewer part. */
 export interface MountedViewerPart {
   /** The owned DOM element, available for styling and accessibility attributes. */
@@ -168,19 +155,6 @@ function mountRoot(
       vertical: active.has('vertical-axis') && options.axes?.vertical !== false,
       reserveSpace: options.axes?.reserveSpace,
     });
-  for (const element of [
-    anatomy.surface,
-    anatomy.loading,
-    anatomy.selections,
-    anatomy.preview,
-    anatomy.selectionHandles,
-    anatomy.cursor,
-    anatomy.annotations,
-    anatomy.playback,
-    anatomy.timeAxis,
-    anatomy.verticalAxis,
-  ])
-    element.remove();
   applyAxes();
   let stopped = false;
   const handle = createPlotHandle(plot, controller, kind, {
@@ -199,7 +173,7 @@ function mountRoot(
   );
   let spectrogramSurface: ReturnType<typeof createSpectrogramSurface> | undefined;
   let waveformSurface: ReturnType<typeof createWaveformSurface> | undefined;
-  const layers = createViewerLayers(anatomy, false);
+  const layers = createViewerLayers(anatomy);
   const waveformResource =
     kind === 'waveform'
       ? createWaveformResource({
@@ -334,34 +308,11 @@ function mountRoot(
     active.clear();
     root.remove();
   };
-  const overlayOrder = [
-    anatomy.annotations,
-    anatomy.selections,
-    anatomy.preview,
-    anatomy.playback,
-    anatomy.cursor,
-    anatomy.selectionHandles,
-  ];
   const mountPart = (part: ViewerPart): MountedViewerPart => {
     if (stopped) throw new Error('Viewer is disposed');
     if (active.has(part)) throw new Error(`Viewer part ${part} is already mounted`);
     active.add(part);
-    const nodes: Element[] =
-      part === 'surface'
-        ? [anatomy.surface]
-        : part === 'loading'
-          ? [anatomy.loading]
-          : part === 'selection'
-            ? [anatomy.selections, anatomy.preview, anatomy.selectionHandles]
-            : part === 'playhead'
-              ? [anatomy.playback]
-              : part === 'cursor'
-                ? [anatomy.cursor]
-                : part === 'annotations'
-                  ? [anatomy.annotations]
-                  : part === 'time-axis'
-                    ? [anatomy.timeAxis]
-                    : [anatomy.verticalAxis];
+    const nodes: readonly Element[] = anatomy.partNodes[part];
     if (part === 'surface') {
       plot.insertBefore(anatomy.surface, anatomy.overlay);
       if (kind === 'spectrogram')
@@ -376,7 +327,7 @@ function mountRoot(
       layers.setActive(part, true);
       applyAxes();
     } else {
-      for (const node of overlayOrder)
+      for (const node of anatomy.overlayOrder)
         if (nodes.includes(node) || node.parentNode === anatomy.overlay)
           anatomy.overlay.append(node);
       layers.setActive(part as ViewerLayerPart, true);

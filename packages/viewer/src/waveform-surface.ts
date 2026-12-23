@@ -42,7 +42,8 @@ export function createWaveformSurface(svg: SVGSVGElement) {
       ) {
         return { hasData, contentDrawn: false };
       }
-      previous = key;
+      // Keep failed or partially applied SVG updates eligible for another draw.
+      previous = [];
 
       if (
         !hasData ||
@@ -53,6 +54,7 @@ export function createWaveformSurface(svg: SVGSVGElement) {
         height <= 0
       ) {
         svg.replaceChildren();
+        previous = key;
         return { hasData, contentDrawn: false };
       }
       drawWaveform(svg, {
@@ -65,6 +67,7 @@ export function createWaveformSurface(svg: SVGSVGElement) {
         channelIndex,
         amplitudeLimit: view.waveformAmplitudeLimit,
       });
+      previous = key;
       return { hasData, contentDrawn: true };
     },
     dispose() {
