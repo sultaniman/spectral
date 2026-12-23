@@ -1,6 +1,9 @@
 # Architecture decisions
 
-Accepted decisions describe the contracts, numerical conventions, and implementation trade-offs of the current code and planned implementation. The [product specification](../specs/spectral-product-and-technical-spec.md) retains the broader scope and delivery roadmap.
+Accepted decisions describe the contracts, numerical conventions, and implementation
+trade-offs of the current code and planned implementation. The
+[product specification](../specs/spectral-product-and-technical-spec.md) retains the
+broader scope and delivery roadmap.
 
 | Decision                                                                          | Area                                                                                     |
 | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -35,4 +38,5 @@ Accepted decisions describe the contracts, numerical conventions, and implementa
 | [Worker-side reductions](worker-reductions.md)                                    | Bounded streaming waveform extrema and spectrogram overview aggregation                  |
 | [Canvas2D raster column caching](canvas2d-raster-cache.md)                        | Packed raster columns, bounded reuse, and viewer invalidation                            |
 
-Use descriptive kebab-case filenames for new decisions. Record changes to an accepted decision through a new ADR that links to the previous one.
+Use descriptive kebab-case filenames for new decisions. Record changes to an accepted
+decision through a new ADR that links to the previous one.

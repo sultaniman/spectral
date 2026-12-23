@@ -1,6 +1,14 @@
 {
-  "printWidth": 120,
+  "printWidth": 90,
+  "proseWrap": "always",
   "singleQuote": true,
   "sortPackageJson": false,
-  "ignorePatterns": ["node_modules", "dist", ".pnpm-store", "coverage", "playwright-report", "test-results"]
+  "ignorePatterns": [
+    "node_modules",
+    "dist",
+    ".pnpm-store",
+    "coverage",
+    "playwright-report",
+    "test-results"
+  ]
 }
