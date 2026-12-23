@@ -4,6 +4,8 @@
 
 Source specification: [Spectral product and technical specification](../specs/spectral-product-and-technical-spec.md). Related roadmap: [composable audio visualization components](component-building-blocks.md).
 
+The [audio engineering and measurement plan](audio-engineering-and-measurement.md) builds on these DSP primitives for calibrated metering, recording quality review, critical listening, reference comparisons and non-destructive processing.
+
 ## Goal
 
 Extend Spectral into a browser-native audio preprocessing and DSP toolkit. Applications should be able to compose numerical operations, extract reproducible inputs for deep neural networks (DNNs), inspect intermediate representations, and synchronize model outputs with existing audio visualizations.

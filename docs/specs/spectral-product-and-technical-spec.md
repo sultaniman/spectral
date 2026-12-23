@@ -638,6 +638,8 @@ Evaluate and add CQT, wavelet, reassigned, cepstral, advanced feature providers,
 
 The [DSP and audio DNN expansion plan](../plans/dsp-and-dnn-expansion.md) proposes the sequence for signal preprocessing, spectral measurements, advanced transforms, reproducible model inputs, dataset interchange, and feature and prediction visualization.
 
+The [audio engineering and measurement plan](../plans/audio-engineering-and-measurement.md) builds on that sequence for calibrated measurements, loudness and stereo metering, recording quality inspection, reference comparisons, critical listening, system measurement, and non-destructive processing and export. Live measurement is proposed as a subsequent milestone.
+
 **Acceptance:** Each added capability has documented use, numerical behavior, reference fixtures where applicable, packaging, and compatibility notes.
 
 ## 10. Quality gates and release criteria
