@@ -23,59 +23,85 @@
   font-size: var(--text-xl);
 }
 
-.waveform-player {
+.plot-player {
   min-width: 0;
   border: 1px solid var(--border-faint);
-  border-radius: var(--radius-md);
+  border-radius: var(--spectral-panel-radius, var(--spectral-radius, 0px));
   background: var(--surface-base);
 }
 
-.waveform-player-toolbar,
-.waveform-player-options,
-.waveform-player-options > label {
+.plot-player-toolbar,
+.plot-player-options,
+.plot-player-options > label {
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
 
-.waveform-player-toolbar {
+.plot-player-toolbar {
   min-height: 42px;
   padding: var(--space-2) var(--space-3);
   flex-wrap: wrap;
 }
 
-.waveform-player-options {
+.plot-player-options {
   flex-wrap: wrap;
   min-width: 0;
   gap: var(--space-2) var(--space-3);
 }
 
-.waveform-player-options > label {
+.plot-player-options > label {
   gap: var(--space-1);
   font-size: var(--text-sm);
   color: var(--text-secondary);
   white-space: nowrap;
 }
 
-.waveform-player-options select {
+.plot-player-options select {
   min-width: 90px;
 }
 
-.waveform-player-navigation {
+.plot-player-navigation {
   margin-left: auto;
 }
 
-.waveform-player-surface {
+.plot-player-surface {
   padding: 0 var(--space-3);
 }
 
-.player-demo-waveform {
+.plot-player .player-demo-waveform,
+.plot-player .player-demo-spectrogram {
   width: 100%;
-  height: clamp(150px, 24vh, 220px);
   margin: 0;
 }
 
-.waveform-player-readout {
+.plot-player .player-demo-waveform {
+  height: clamp(150px, 24vh, 220px);
+}
+
+.plot-player .player-demo-spectrogram {
+  height: clamp(260px, 46vh, 460px);
+  min-height: 0;
+}
+
+.spectrogram-display-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-height: 32px;
+  padding: 0 var(--space-3) var(--space-2);
+}
+
+.spectrogram-display-controls [data-spectral-component='range-slider'][data-spectral-part='root'] {
+  width: 132px;
+}
+
+.spectrogram-display-controls .color-legend {
+  margin-left: auto;
+}
+
+.plot-player-readout {
   min-height: 36px;
   padding: var(--space-1) var(--space-3);
   display: flex;
@@ -84,14 +110,11 @@
   gap: var(--space-2) var(--space-3);
 }
 
-.waveform-selection-actions {
+.plot-player-readout button {
   margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
 }
 
-.waveform-player .embedded-player {
+.plot-player .embedded-player {
   position: static;
   margin: 0;
   box-shadow: none;
@@ -102,19 +125,19 @@
     padding: var(--space-3) var(--space-2);
   }
 
-  .waveform-player-toolbar {
+  .plot-player-toolbar {
     padding: var(--space-2);
   }
 
-  .waveform-player-options {
+  .plot-player-options {
     flex-basis: 100%;
   }
 
-  .waveform-player-navigation {
+  .plot-player-navigation {
     margin-left: 0;
   }
 
-  .waveform-player-readout {
+  .plot-player-readout {
     padding-inline: var(--space-2);
   }
 }

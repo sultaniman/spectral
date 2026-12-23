@@ -97,6 +97,9 @@ export function StudioHeader(props: {
         <A href="/player" end>
           Player &amp; waveform
         </A>
+        <A href="/spectrogram" end>
+          Player &amp; spectrogram
+        </A>
       </nav>
     </>
   );

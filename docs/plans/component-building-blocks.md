@@ -219,6 +219,10 @@ Define a plot-level tool policy so click-to-seek, drag-to-select, navigation and
 
 The playhead, pointer cursor and selection preview are distinct state. The browser player is the playback clock. Cursor movement publishes the pointer's source time and view-specific frequency. Selection commits use normalized half-open intervals. Annotation selections and active annotation identifiers have distinct semantics from the transient drag preview.
 
+The controller's `fitSelection()` action fits the committed region within the available timeline and frequency bounds. Time-only selections preserve the current frequency viewport. Viewers can opt into pointer-anchored wheel zoom with `wheelZoom`, and the playback connection keeps a fitted selection in view when playback stops at its endpoint.
+
+Viewers can opt into `dragMode` for selection and pan tools. Primary-button dragging follows the selected tool and middle-button dragging pans temporarily. Pointer capture keeps a pan gesture active outside the plot, viewport updates are coalesced, and panning preserves committed selections. The Solid playground shares its navigation toolbar across plot workspaces.
+
 `PlaybackSync` borrows the current controller and player. Start from the existing `connectPlayer` behavior and extend follow policy incrementally:
 
 | Policy       | Behavior                                                                                |

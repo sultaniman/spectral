@@ -1,4 +1,5 @@
 import { Show } from 'solid-js';
+import type { PlaybackRange } from '@spectral/player';
 import {
   createPlayerSelector,
   CurrentTime,
@@ -14,7 +15,7 @@ import {
 } from '@spectral/solid';
 import { formatClock } from '@spectral/playground-shared/workspace';
 
-export function PlayerControls(props: { embedded?: boolean }) {
+export function PlayerControls(props: { embedded?: boolean; selection?: PlaybackRange }) {
   const error = createPlayerSelector((snapshot) => snapshot.error);
   const errorMessage = () => {
     const value = error();
@@ -30,11 +31,16 @@ export function PlayerControls(props: { embedded?: boolean }) {
     <section class={`player-panel${props.embedded ? ' embedded-player' : ''}`} aria-label="Audio player">
       <div class="player-transport">
         <div class="transport-buttons">
-          <PlayPauseButton class="primary transport-play" data-spectral-size="md">
-            <span class="icon icon-playback" aria-hidden="true" />
+          <PlayPauseButton
+            class="primary transport-play"
+            data-spectral-icon-only=""
+            range={props.selection}
+            title={props.selection ? 'Play or pause selected region' : 'Play or pause'}
+          >
+            <span class="icon icon-playback" data-spectral-part="icon" aria-hidden="true" />
           </PlayPauseButton>
-          <StopButton class="transport-stop" title="Stop">
-            <span class="icon icon-stop" aria-hidden="true" />
+          <StopButton class="transport-stop" data-spectral-icon-only="" title="Stop">
+            <span class="icon icon-stop" data-spectral-part="icon" aria-hidden="true" />
           </StopButton>
         </div>
         <div class="player-position">
@@ -45,10 +51,10 @@ export function PlayerControls(props: { embedded?: boolean }) {
       </div>
       <div class="player-settings">
         <div class="volume-control">
-          <MuteButton class="volume-button">
-            <span class="icon icon-volume" aria-hidden="true" />
+          <MuteButton class="volume-button" data-spectral-icon-only="">
+            <span class="icon icon-volume" data-spectral-part="icon" aria-hidden="true" />
           </MuteButton>
-          <VolumeSlider />
+          <VolumeSlider showValue />
         </div>
         <label class="control-row">
           Speed <PlaybackRateSelect />

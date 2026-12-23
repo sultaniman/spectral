@@ -8,7 +8,7 @@ export {
 } from './bindings.js';
 export type { ViewerProps } from './bindings.js';
 export { PlayerProvider, usePlayer, usePlayerSnapshot, usePlayerSelector } from './player.js';
-export type { PlotAxisVisibility, PlotDisplayOverrides, ViewRenderSample } from '@spectral/viewer';
+export type { PlotAxisVisibility, PlotDisplayOverrides, PlotDragMode, ViewRenderSample } from '@spectral/viewer';
 export {
   PlayPauseButton,
   StopButton,
@@ -23,7 +23,9 @@ export {
 } from './player-controls.js';
 export type {
   PlayerButtonProps,
+  PlayPauseButtonProps,
   PlayerSliderProps,
+  VolumeSliderProps,
   PlayerTimeProps,
   PlaybackRateSelectProps,
   LoopToggleProps,

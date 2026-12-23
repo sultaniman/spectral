@@ -56,8 +56,10 @@ export interface ViewerProps {
   style?: CSSProperties;
   'aria-label'?: string;
   selectionMode?: 'time' | 'time-frequency';
+  dragMode?: WaveformViewerOptions['dragMode'];
   display?: PlotDisplayOverrides;
   axes?: PlotAxisVisibility;
+  wheelZoom?: WaveformViewerOptions['wheelZoom'];
   onError?: (error: unknown) => void;
   onRender?: WaveformViewerOptions['onRender'];
   envelope?: WaveformViewerOptions['envelope'];
@@ -72,8 +74,10 @@ function Viewer({
   style,
   'aria-label': label,
   selectionMode,
+  dragMode,
   display,
   axes,
+  wheelZoom,
   onError,
   onRender,
   envelope,
@@ -81,8 +85,18 @@ function Viewer({
 }: ViewerProps & { kind: 'spectrogram' | 'waveform' }) {
   const resolved = useSpectralController(controller);
   const host = useRef<HTMLDivElement>(null);
-  const current = useRef({ selectionMode, display, axes, onError, onRender, envelope, loadEnvelope });
-  current.current = { selectionMode, display, axes, onError, onRender, envelope, loadEnvelope };
+  const current = useRef({
+    selectionMode,
+    dragMode,
+    display,
+    axes,
+    wheelZoom,
+    onError,
+    onRender,
+    envelope,
+    loadEnvelope,
+  });
+  current.current = { selectionMode, dragMode, display, axes, wheelZoom, onError, onRender, envelope, loadEnvelope };
   const update = useRef<(() => void) | undefined>(undefined);
 
   useEffect(() => {
@@ -111,7 +125,20 @@ function Viewer({
 
   useEffect(() => {
     update.current?.();
-  }, [kind, resolved, viewId, selectionMode, display, axes, onError, onRender, envelope, loadEnvelope]);
+  }, [
+    kind,
+    resolved,
+    viewId,
+    selectionMode,
+    dragMode,
+    display,
+    axes,
+    wheelZoom,
+    onError,
+    onRender,
+    envelope,
+    loadEnvelope,
+  ]);
   return <div ref={host} className={className} style={style} aria-label={label} />;
 }
 

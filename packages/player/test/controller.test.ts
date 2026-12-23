@@ -90,6 +90,82 @@ describe('player controller connection', () => {
     controller.dispose();
   });
 
+  it('keeps a selection-fitted viewport in place when playback reaches its end', async () => {
+    const { controller, player, media } = setup();
+    const selection = { timeSeconds: { min: 2, max: 3 }, frequencyHz: { min: 1, max: 4 } };
+    controller.setSelections([selection]);
+    controller.fitSelection();
+    const disconnect = connectPlayer(player, controller, { followPlayback: true });
+    await player.playRange(selection.timeSeconds);
+    media.currentTime = 3.1;
+    media.dispatchEvent(new Event('timeupdate'));
+    expect(controller.getSnapshot().playback).toEqual({ timeSeconds: 3, playing: false });
+    expect(controller.getSnapshot().viewport).toEqual({
+      timeSeconds: selection.timeSeconds,
+      frequencyHz: selection.frequencyHz,
+    });
+    disconnect();
+    player.dispose();
+    controller.dispose();
+  });
+
+  it('adopts committed selections and resized endpoints during active playback', async () => {
+    const { controller, player, media } = setup();
+    const disconnect = connectPlayer(player, controller, { followSelection: true });
+    player.seek(2);
+    await player.play();
+    controller.updateSelection({ type: 'preview', selection: { timeSeconds: { min: 1, max: 5 } } });
+    expect(player.getSnapshot().playbackRange).toBeUndefined();
+    controller.setSelections([{ timeSeconds: { min: 1, max: 5 } }]);
+    expect(player.getSnapshot()).toMatchObject({ timeSeconds: 2, playing: true, playbackRange: { min: 1, max: 5 } });
+
+    controller.setSelections([{ timeSeconds: { min: 1, max: 3 } }]);
+    expect(player.getSnapshot()).toMatchObject({ timeSeconds: 2, playing: true, playbackRange: { min: 1, max: 3 } });
+    media.currentTime = 3.1;
+    media.dispatchEvent(new Event('timeupdate'));
+    expect(player.getSnapshot()).toMatchObject({ timeSeconds: 3, playing: false, playbackRange: undefined });
+    expect(controller.getSnapshot().playback).toEqual({ timeSeconds: 3, playing: false });
+    expect(controller.getSnapshot().selections).toHaveLength(1);
+
+    controller.setPlaying(true);
+    expect(player.getSnapshot()).toMatchObject({ timeSeconds: 1, playing: true, playbackRange: { min: 1, max: 3 } });
+    controller.setSelections([]);
+    expect(player.getSnapshot()).toMatchObject({ playing: true, playbackRange: undefined });
+    media.currentTime = 4;
+    media.dispatchEvent(new Event('timeupdate'));
+    expect(player.getSnapshot()).toMatchObject({ timeSeconds: 4, playing: true });
+    disconnect();
+    player.dispose();
+    controller.dispose();
+  });
+
+  it('enforces a selection when playback is outside its bounds or the playhead is scrubbed past it', async () => {
+    const { controller, player, media } = setup();
+    const disconnect = connectPlayer(player, controller, { followSelection: true });
+    await player.play();
+    controller.setSelections([{ timeSeconds: { min: 2, max: 6 } }]);
+    expect(player.getSnapshot()).toMatchObject({ timeSeconds: 2, playing: true });
+
+    player.seek(5);
+    controller.setSelections([{ timeSeconds: { min: 2, max: 4 } }]);
+    expect(player.getSnapshot()).toMatchObject({ timeSeconds: 4, playing: false });
+
+    controller.setPlaying(true);
+    player.seek(8);
+    expect(player.getSnapshot()).toMatchObject({ timeSeconds: 4, playing: false });
+
+    player.setLoop(true);
+    controller.setPlaying(true);
+    player.seek(8);
+    expect(player.getSnapshot()).toMatchObject({ timeSeconds: 2, playing: true, playbackRange: { min: 2, max: 4 } });
+    media.currentTime = 4.1;
+    media.dispatchEvent(new Event('timeupdate'));
+    expect(player.getSnapshot()).toMatchObject({ timeSeconds: 2, playing: true });
+    disconnect();
+    player.dispose();
+    controller.dispose();
+  });
+
   it('stops old playback when the analysis source changes and remains independent on disposal', async () => {
     const { controller, player } = setup();
     connectPlayer(player, controller);

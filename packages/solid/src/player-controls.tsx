@@ -1,4 +1,4 @@
-import type { SpectralPlayer } from '@spectral/player';
+import type { PlaybackRange, SpectralPlayer } from '@spectral/player';
 import { For, splitProps, type Accessor, type JSX } from 'solid-js';
 import { createPlayerSelector, usePlayer } from './player.js';
 import { SliderParts } from './range-slider.js';
@@ -7,9 +7,11 @@ type PlayerProp = { player?: SpectralPlayer };
 type ButtonProps = PlayerProp & JSX.ButtonHTMLAttributes<HTMLButtonElement>;
 type OutputProps = PlayerProp & JSX.OutputHTMLAttributes<HTMLOutputElement>;
 export type PlayerButtonProps = ButtonProps;
+export type PlayPauseButtonProps = ButtonProps & { range?: PlaybackRange };
 export type PlayerTimeProps = OutputProps & { format?: (seconds: number | undefined) => string };
 export type PlayerSliderProps = PlayerProp &
   Omit<JSX.HTMLAttributes<HTMLDivElement>, 'children'> & { disabled?: boolean };
+export type VolumeSliderProps = PlayerSliderProps & { showValue?: boolean };
 export type PlaybackRateSelectProps = PlayerProp &
   Omit<JSX.SelectHTMLAttributes<HTMLSelectElement>, 'value' | 'defaultValue'> & {
     rates?: readonly number[];
@@ -43,7 +45,7 @@ function formatSeekTime(seconds: number): string {
   return `${minutes}:${String(Math.floor(remainder / 100)).padStart(2, '0')}.${String(remainder % 100).padStart(2, '0')}`;
 }
 
-export function PlayPauseButton(props: ButtonProps): JSX.Element {
+export function PlayPauseButton(props: PlayPauseButtonProps): JSX.Element {
   const [local, rest] = splitProps(props, [
     'player',
     'children',
@@ -52,31 +54,53 @@ export function PlayPauseButton(props: ButtonProps): JSX.Element {
     'type',
     'aria-label',
     'aria-labelledby',
+    'range',
   ]);
   const player = playerAccessor(props);
   const playing = createPlayerSelector((s) => s.playing, Object.is, player);
   const unavailable = createPlayerSelector((s) => s.source === undefined || s.disposed, Object.is, player);
+  const duration = createPlayerSelector((s) => s.durationSeconds, Object.is, player);
+  const rangeUnavailable = () => {
+    const range = local.range;
+    const end = duration();
+    return range !== undefined && (end === undefined || range.min >= end);
+  };
   return (
     <button
       {...rest}
       type={local.type ?? 'button'}
-      disabled={local.disabled || unavailable()}
+      disabled={local.disabled || unavailable() || (!playing() && rangeUnavailable())}
       aria-labelledby={local['aria-labelledby']}
-      aria-label={local['aria-label'] ?? (local['aria-labelledby'] ? undefined : playing() ? 'Pause' : 'Play')}
+      aria-label={
+        local['aria-label'] ??
+        (local['aria-labelledby'] ? undefined : playing() ? 'Pause' : local.range ? 'Play selected region' : 'Play')
+      }
       data-spectral-component="play-pause-button"
       data-spectral-part="root"
       data-spectral-state={playing() ? 'playing' : 'paused'}
       onClick={(event) => {
         callHandler(local.onClick, event);
         if (event.defaultPrevented) return;
-        if (playing()) player().pause();
-        else
-          void player()
-            .play()
-            .catch(() => {});
+        if (playing()) {
+          player().pause();
+          return;
+        }
+
+        const instance = player();
+        const selected = local.range;
+        const state = instance.getSnapshot();
+        const active = state.playbackRange;
+        const resume =
+          selected &&
+          active?.min === selected.min &&
+          active.max === Math.min(selected.max, state.durationSeconds ?? selected.max) &&
+          state.timeSeconds >= active.min &&
+          state.timeSeconds < active.max;
+        const start = selected && !resume ? instance.playRange(selected) : instance.play();
+        void start.catch(() => {});
       }}
     >
-      {local.children ?? (playing() ? 'Pause' : 'Play')}
+      {local.children ?? (playing() ? 'Pause' : local.range ? 'Play selection' : 'Play')}
     </button>
   );
 }
@@ -124,6 +148,11 @@ export function MuteButton(props: ButtonProps): JSX.Element {
   ]);
   const player = playerAccessor(props);
   const muted = createPlayerSelector((s) => s.muted, Object.is, player);
+  const volumeLevel = createPlayerSelector(
+    (s) => (s.volume === 0 ? 'zero' : s.volume < 0.5 ? 'low' : 'high'),
+    Object.is,
+    player,
+  );
   const disposed = createPlayerSelector((s) => s.disposed, Object.is, player);
   return (
     <button
@@ -133,6 +162,7 @@ export function MuteButton(props: ButtonProps): JSX.Element {
       aria-labelledby={local['aria-labelledby']}
       aria-label={local['aria-label'] ?? (local['aria-labelledby'] ? undefined : muted() ? 'Unmute' : 'Mute')}
       data-spectral-state={muted() ? 'muted' : 'unmuted'}
+      data-spectral-volume-level={volumeLevel()}
       data-spectral-component="mute-button"
       data-spectral-part="root"
       onClick={(event) => {
@@ -173,8 +203,8 @@ export function Duration(props: PlayerTimeProps): JSX.Element {
   return <TimeOutput {...props} kind="duration" />;
 }
 
-function PlayerSlider(props: PlayerSliderProps & { kind: 'seek-slider' | 'volume-slider' }): JSX.Element {
-  const [local, rest] = splitProps(props, ['player', 'kind', 'disabled', 'aria-label', 'aria-labelledby']);
+function PlayerSlider(props: VolumeSliderProps & { kind: 'seek-slider' | 'volume-slider' }): JSX.Element {
+  const [local, rest] = splitProps(props, ['player', 'kind', 'disabled', 'showValue', 'aria-label', 'aria-labelledby']);
   const player = playerAccessor(props);
   const value = createPlayerSelector(
     (s) => (local.kind === 'seek-slider' ? s.timeSeconds : s.volume),
@@ -182,6 +212,7 @@ function PlayerSlider(props: PlayerSliderProps & { kind: 'seek-slider' | 'volume
     player,
   );
   const duration = createPlayerSelector((s) => s.durationSeconds, Object.is, player);
+  const muted = createPlayerSelector((s) => local.kind === 'volume-slider' && s.muted, Object.is, player);
   const unavailable = createPlayerSelector(
     (s) => s.disposed || (local.kind === 'seek-slider' && s.source === undefined),
     Object.is,
@@ -190,6 +221,7 @@ function PlayerSlider(props: PlayerSliderProps & { kind: 'seek-slider' | 'volume
   const hasDuration = () => duration() !== undefined && Number.isFinite(duration()) && duration()! > 0;
   const max = () => (local.kind === 'seek-slider' && hasDuration() ? duration()! : 1);
   const disabled = () => !!local.disabled || unavailable() || (local.kind === 'seek-slider' && !hasDuration());
+  const volumeText = () => `${Math.round(value() * 100)}%`;
   return (
     <SliderParts
       {...rest}
@@ -200,16 +232,22 @@ function PlayerSlider(props: PlayerSliderProps & { kind: 'seek-slider' | 'volume
       step={0.01}
       largeStep={local.kind === 'seek-slider' ? Math.max(0.01, max() / 10) : 0.1}
       disabled={disabled()}
+      {...(local.kind === 'volume-slider' && { 'data-spectral-state': muted() ? 'muted' : 'unmuted' })}
       onValueChange={(next) => {
-        if (local.kind === 'seek-slider') player().seek(next);
-        else player().setVolume(next);
+        const instance = player();
+        if (local.kind === 'seek-slider') instance.seek(next);
+        else {
+          instance.setVolume(next);
+          if (next > 0 && instance.getSnapshot().muted) instance.setMuted(false);
+        }
       }}
       aria-labelledby={local['aria-labelledby']}
       aria-label={
         local['aria-label'] ??
         (local['aria-labelledby'] ? undefined : local.kind === 'seek-slider' ? 'Playback position' : 'Volume')
       }
-      valueText={local.kind === 'seek-slider' ? formatSeekTime(value()) : `${Math.round(value() * 100)}%`}
+      valueText={local.kind === 'seek-slider' ? formatSeekTime(value()) : `${volumeText()}${muted() ? ', muted' : ''}`}
+      valueLabel={local.kind === 'volume-slider' && local.showValue ? volumeText() : undefined}
     />
   );
 }
@@ -218,7 +256,7 @@ export function SeekSlider(props: PlayerSliderProps): JSX.Element {
   return <PlayerSlider {...props} kind="seek-slider" />;
 }
 
-export function VolumeSlider(props: PlayerSliderProps): JSX.Element {
+export function VolumeSlider(props: VolumeSliderProps): JSX.Element {
   return <PlayerSlider {...props} kind="volume-slider" />;
 }
 

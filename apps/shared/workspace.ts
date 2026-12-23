@@ -1,6 +1,23 @@
-import type { ControllerSnapshot, SpectralController } from '@spectral/controller';
+import type { AnalysisState, ControllerSnapshot, SpectralController } from '@spectral/controller';
 
 export const SAMPLE_NAME = 'Harmonic study.wav';
+
+export function analysisStatus(analysis: AnalysisState, opening: boolean) {
+  if (opening) return { status: 'opening', label: 'Opening audio…', progress: undefined };
+
+  const labels = {
+    idle: 'Waiting',
+    running: 'Analyzing audio…',
+    ready: 'Analysis ready',
+    error: 'Analysis failed',
+    cancelled: 'Analysis cancelled',
+  };
+  const progress =
+    analysis.status === 'running' && analysis.progress !== undefined && Number.isFinite(analysis.progress)
+      ? Math.round(Math.max(0, Math.min(1, analysis.progress)) * 100)
+      : undefined;
+  return { status: analysis.status, label: labels[analysis.status], progress };
+}
 
 export const workspaceThemeOptions = [
   { value: 'dark', label: 'Dark' },

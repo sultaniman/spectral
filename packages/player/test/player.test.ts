@@ -166,6 +166,17 @@ describe('browser player', () => {
     player.dispose();
   });
 
+  it('can install a paused range without playing and constrain its next playback', async () => {
+    const { player, media } = setup();
+    player.setSource('/audio.wav');
+    media.metadata(10);
+    player.setPlaybackRange({ min: 2, max: 4 });
+    expect(player.getSnapshot()).toMatchObject({ timeSeconds: 0, playing: false, playbackRange: { min: 2, max: 4 } });
+    await player.play();
+    expect(player.getSnapshot()).toMatchObject({ timeSeconds: 2, playing: true });
+    player.dispose();
+  });
+
   it('validates intervals and clears range playback on source replacement', async () => {
     const { player, media } = setup();
     player.setSource('/audio.wav');
@@ -176,6 +187,24 @@ describe('browser player', () => {
     await player.playRange({ min: 1, max: 2 });
     player.setSource('/replacement.wav');
     expect(player.getSnapshot()).toMatchObject({ playing: false, playbackRange: undefined, timeSeconds: 0 });
+    player.dispose();
+  });
+
+  it('releases the active range without moving or pausing playback', async () => {
+    const { player, media } = setup();
+    player.setSource('/audio.wav');
+    media.metadata(10);
+    player.setLoop(true);
+    await player.playRange({ min: 2, max: 4 });
+    player.seek(3);
+
+    player.clearPlaybackRange();
+    expect(player.getSnapshot()).toMatchObject({ timeSeconds: 3, playing: true, playbackRange: undefined, loop: true });
+    expect(media.loop).toBe(true);
+
+    media.currentTime = 5;
+    media.dispatchEvent(new Event('timeupdate'));
+    expect(player.getSnapshot()).toMatchObject({ timeSeconds: 5, playing: true });
     player.dispose();
   });
 

@@ -11,20 +11,21 @@ import {
   usePlayerSelector,
   VolumeSlider,
 } from '@spectral/react';
+import type { PlaybackRange } from '@spectral/player';
 import { formatClock } from '@spectral/playground-shared/workspace';
 
-export function PlayerControls() {
+export function PlayerControls({ selection }: { selection?: PlaybackRange }) {
   const error = usePlayerSelector((snapshot) => snapshot.error);
 
   return (
     <section className="player-panel" aria-label="Audio player">
       <div className="player-transport">
         <div className="transport-buttons">
-          <PlayPauseButton className="primary transport-play">
-            <span className="icon icon-playback" aria-hidden="true" />
+          <PlayPauseButton className="primary transport-play" data-spectral-icon-only="" range={selection}>
+            <span className="icon icon-playback" data-spectral-part="icon" aria-hidden="true" />
           </PlayPauseButton>
-          <StopButton className="transport-stop" title="Stop">
-            <span className="icon icon-stop" aria-hidden="true" />
+          <StopButton className="transport-stop" data-spectral-icon-only="" title="Stop">
+            <span className="icon icon-stop" data-spectral-part="icon" aria-hidden="true" />
           </StopButton>
         </div>
         <div className="player-position">
@@ -35,10 +36,10 @@ export function PlayerControls() {
       </div>
       <div className="player-settings">
         <div className="volume-control">
-          <MuteButton className="volume-button">
-            <span className="icon icon-volume" aria-hidden="true" />
+          <MuteButton className="volume-button" data-spectral-icon-only="">
+            <span className="icon icon-volume" data-spectral-part="icon" aria-hidden="true" />
           </MuteButton>
-          <VolumeSlider />
+          <VolumeSlider showValue />
         </div>
         <label className="control-row">
           Speed <PlaybackRateSelect />

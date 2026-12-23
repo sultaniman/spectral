@@ -15,7 +15,11 @@ const denseExecutor = createWorkerAnalysisExecutor(plan);
 const tiledProvider = createWorkerTiledAnalysisProvider(plan);
 
 /** Choose the dense or seekable tiled path using the decoded source and complex STFT allocation size. */
-export function startPlaygroundAnalysis(controller: SpectralController, pcm: PcmSignal): void {
+export function startPlaygroundAnalysis(
+  controller: SpectralController,
+  pcm: PcmSignal,
+  viewportOptions?: Parameters<SpectralController['setViewportOptions']>[0],
+): void {
   const { fftSize, hopSize } = plan.stft;
   const frames = Math.ceil(pcm.frameCount / hopSize);
   const bins = fftSize / 2 + 1;
@@ -24,6 +28,7 @@ export function startPlaygroundAnalysis(controller: SpectralController, pcm: Pcm
 
   if (frames * complexFrameBytes <= maxDenseOutputBytes) {
     controller.setSource(pcm);
+    if (viewportOptions) controller.setViewportOptions(viewportOptions);
     // The controller publishes analysis failures in its snapshot for the playground to display.
     void controller.analyze(denseExecutor).catch(() => {});
     return;
@@ -38,18 +43,12 @@ export function startPlaygroundAnalysis(controller: SpectralController, pcm: Pcm
   // The range source borrows the decoded PCM.
   const source = createPcmSource(pcm);
   controller.setSource(source);
-  controller.startTiledAnalysis({ provider: tiledProvider, framesPerTile, maxTiles, maxBytes: maxTileCacheBytes });
-
-  // Reserve one boundary tile so an unaligned pan or playback-follow viewport still fits the cache.
-  // Subsequent pans and zooms retain the original transform resolution and full navigation domain.
-  const { viewport, tiled } = controller.getSnapshot();
-  if (viewport && tiled) {
-    const endFrame = Math.min(tiled.model.time.count, framesPerTile * Math.max(1, tilesInCache - 1));
-    if (endFrame > 0) {
-      controller.setViewport({
-        timeSeconds: { min: viewport.timeSeconds.min, max: tiled.model.time.cellBounds(endFrame - 1).max },
-        frequencyHz: viewport.frequencyHz,
-      });
-    }
-  }
+  if (viewportOptions) controller.setViewportOptions(viewportOptions);
+  controller.startTiledAnalysis({
+    provider: tiledProvider,
+    framesPerTile,
+    maxTiles,
+    maxBytes: maxTileCacheBytes,
+    overview: { prefetch: true },
+  });
 }

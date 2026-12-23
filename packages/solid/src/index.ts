@@ -12,7 +12,13 @@ export type { ButtonProps, CheckboxProps, ControlSize, SelectProps } from './con
 export { RangeSlider } from './range-slider.js';
 export type { RangeSliderProps } from './range-slider.js';
 export { PlayerProvider, usePlayer, createPlayerSnapshot, createPlayerSelector } from './player.js';
-export type { PlotAxisVisibility, PlotDisplayOverrides, ViewRenderSample, WaveformStyle } from '@spectral/viewer';
+export type {
+  PlotAxisVisibility,
+  PlotDisplayOverrides,
+  PlotDragMode,
+  ViewRenderSample,
+  WaveformStyle,
+} from '@spectral/viewer';
 export {
   PlayPauseButton,
   StopButton,
@@ -27,8 +33,10 @@ export {
 } from './player-controls.js';
 export type {
   PlayerButtonProps,
+  PlayPauseButtonProps,
   PlayerTimeProps,
   PlayerSliderProps,
+  VolumeSliderProps,
   PlaybackRateSelectProps,
   LoopToggleProps,
   PlayerStatusProps,

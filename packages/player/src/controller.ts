@@ -1,13 +1,19 @@
-import type { PlaybackState, SpectralController } from '@spectral/controller';
-import type { SpectralPlayer } from './types.js';
+import type { ControllerSnapshot, PlaybackState, SpectralController } from '@spectral/controller';
+import type { PlaybackRange, SpectralPlayer } from './types.js';
 
 export interface PlayerConnectionOptions {
   /** Keep the playback position in view when it moves outside the current time range. */
   readonly followPlayback?: boolean;
+  /** Keep active playback within the latest committed time selection. */
+  readonly followSelection?: boolean;
 }
 
 function samePlayback(left: PlaybackState, right: PlaybackState): boolean {
   return left.timeSeconds === right.timeSeconds && left.playing === right.playing;
+}
+
+function sameRange(left: PlaybackRange | undefined, right: PlaybackRange | undefined): boolean {
+  return left?.min === right?.min && left?.max === right?.max;
 }
 
 /** Borrow both stores and synchronize transport actions with the shared playback position. */
@@ -44,7 +50,7 @@ export function connectPlayer(
         ? { min: 0, max: sourceDurationSeconds }
         : undefined);
     if (disposed || !range || !bounds) return;
-    if (timeSeconds >= range.min && timeSeconds < range.max) return;
+    if (timeSeconds >= range.min && timeSeconds <= range.max) return;
 
     const width = range.max - range.min;
     const min = Math.max(bounds.min, Math.min(timeSeconds - width / 2, bounds.max - width));
@@ -55,16 +61,41 @@ export function connectPlayer(
     }
   }
 
+  function selectedRange(snapshot: ControllerSnapshot, duration: number | undefined): PlaybackRange | undefined {
+    const selection = options.followSelection ? snapshot.selections.at(-1)?.timeSeconds : undefined;
+    if (!selection || duration === undefined || selection.min >= duration) return undefined;
+
+    return { min: selection.min, max: Math.min(selection.max, duration) };
+  }
+
   function syncFromPlayer(): void {
     if (disconnected || applyingController) return;
-    const transport = player.getSnapshot();
-    const positionChanged = transport.timeSeconds !== previousTime;
-    previousTime = transport.timeSeconds;
-    const current = controller.getSnapshot();
+    let transport = player.getSnapshot();
+    let current = controller.getSnapshot();
     if (current.disposed) {
       disconnect();
       return;
     }
+
+    const selection = selectedRange(current, transport.durationSeconds);
+    if (transport.playing && selection && !sameRange(transport.playbackRange, selection)) {
+      applyingController = true;
+      try {
+        player.setPlaybackRange(selection);
+        transport = player.getSnapshot();
+        current = controller.getSnapshot();
+      } finally {
+        applyingController = false;
+      }
+    }
+
+    if (current.disposed || disconnected) {
+      disconnect();
+      return;
+    }
+
+    const positionChanged = transport.timeSeconds !== previousTime;
+    previousTime = transport.timeSeconds;
 
     // Decoding and native playback can differ slightly at EOF. Use the controller's clamped domain.
     const playback: PlaybackState = {
@@ -103,8 +134,12 @@ export function connectPlayer(
     }
 
     const sourceChanged = current.source !== prior.source || current.sourceId !== prior.sourceId;
-    const playbackChanged = !samePlayback(current.playback, prior.playback);
-    if (!sourceChanged && (!playbackChanged || (publishing && samePlayback(current.playback, publishing)))) return;
+    const playbackChanged =
+      !samePlayback(current.playback, prior.playback) && !(publishing && samePlayback(current.playback, publishing));
+    const selectionChanged =
+      options.followSelection &&
+      !sameRange(current.selections.at(-1)?.timeSeconds, prior.selections.at(-1)?.timeSeconds);
+    if (!sourceChanged && !playbackChanged && !selectionChanged) return;
 
     applyingController = true;
     try {
@@ -112,15 +147,21 @@ export function connectPlayer(
         // The application owns the encoded resource. Stop the old recording before it is replaced.
         player.stop();
       } else if (transport.source !== undefined) {
+        const selection = selectedRange(current, transport.durationSeconds);
+        if (selectionChanged && (!selection || !transport.playing)) player.clearPlaybackRange();
         if (
+          playbackChanged &&
           current.playback.timeSeconds !== prior.playback.timeSeconds &&
           current.playback.timeSeconds !== transport.timeSeconds
         ) {
           player.seek(current.playback.timeSeconds);
         }
-        if (current.playback.playing !== prior.playback.playing) {
-          if (current.playback.playing) void player.play().catch(() => syncFromPlayer());
-          else player.pause();
+        if (playbackChanged && current.playback.playing !== prior.playback.playing) {
+          if (current.playback.playing) {
+            const active = player.getSnapshot().playbackRange;
+            const start = selection && !sameRange(active, selection) ? player.playRange(selection) : player.play();
+            void start.catch(() => syncFromPlayer());
+          } else player.pause();
         }
       }
     } finally {

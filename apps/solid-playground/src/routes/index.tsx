@@ -21,6 +21,7 @@ import { createDemoWave } from '@spectral/playground-shared/playback';
 import { startPlaygroundAnalysis } from '@spectral/playground-shared/analysis';
 import {
   SAMPLE_NAME,
+  analysisStatus,
   channelLabel,
   defaultScaleVisibility,
   displayChannelCount,
@@ -36,6 +37,7 @@ import {
   type ScaleVisibility,
 } from '@spectral/playground-shared/workspace';
 import { PlayerControls } from '../PlayerControls.js';
+import { PlotNavigation } from '../PlotNavigation.js';
 import { useStudioHeader } from '../studio-layout.js';
 import { waveformPresetOptions, waveformPresets, type WaveformPreset } from '../waveform-presets.js';
 
@@ -108,11 +110,20 @@ function PlotPane(props: {
   spectrogram: boolean;
   scales: ScaleVisibility;
   waveformStyle: WaveformStyle;
+  panMode: boolean;
   onError: (cause: unknown) => void;
 }) {
   const display = createMemo(() => (props.channel === undefined ? undefined : { channelIndex: props.channel }));
-  const waveformAxes = createMemo(() => ({ time: props.scales.time, vertical: props.scales.amplitude }));
-  const spectrogramAxes = createMemo(() => ({ time: props.scales.time, vertical: props.scales.frequency }));
+  const waveformAxes = createMemo(() => ({
+    time: props.scales.time,
+    vertical: props.scales.amplitude,
+    reserveSpace: true,
+  }));
+  const spectrogramAxes = createMemo(() => ({
+    time: props.scales.time,
+    vertical: props.scales.frequency,
+    reserveSpace: true,
+  }));
   const label = () => (props.channel === undefined ? undefined : channelLabel(props.channel, props.count));
   return (
     <div class="plot-stack">
@@ -132,6 +143,8 @@ function PlotPane(props: {
             class="plot-host waveform-host"
             display={display()}
             axes={waveformAxes()}
+            dragMode={props.panMode ? 'pan' : 'select'}
+            wheelZoom
             waveformStyle={props.waveformStyle}
             onError={props.onError}
           />
@@ -147,6 +160,8 @@ function PlotPane(props: {
             class="plot-host spectrogram-host"
             display={display()}
             axes={spectrogramAxes()}
+            dragMode={props.panMode ? 'pan' : 'select'}
+            wheelZoom
             onError={props.onError}
           />
         </section>
@@ -162,11 +177,13 @@ function App() {
   let loadRevision = 0;
   const [fileName, setFileName] = createSignal(SAMPLE_NAME);
   const [error, setError] = createSignal('');
+  const [opening, setOpening] = createSignal(false);
   const [waveform, setWaveform] = createSignal(true);
   const [waveformPreset, setWaveformPreset] = createSignal<WaveformPreset>('square');
   const [spectrogram, setSpectrogram] = createSignal(true);
   const [builtins, setBuiltins] = createSignal(true);
   const [compare, setCompare] = createSignal(false);
+  const [panMode, setPanMode] = createSignal(false);
   const [scales, setScales] = createSignal(defaultScaleVisibility);
   const onViewerError = (cause: unknown) => setError(cause instanceof Error ? cause.message : 'Viewer error');
   const range = () => s().timeRange;
@@ -193,10 +210,11 @@ function App() {
     return typeof value === 'string' ? value : 'linear';
   };
   const sampleRate = () => s().source?.sampleRate;
-  const ready = () => s().analysis.status === 'ready';
+  const status = () => analysisStatus(s().analysis, opening());
 
   function loadSample() {
     loadRevision++;
+    setOpening(false);
     const pcm = createDemoPcm();
     startPlaygroundAnalysis(c(), pcm);
     player().setSource(createDemoWave(pcm));
@@ -207,6 +225,7 @@ function App() {
 
   async function openFile(file: File) {
     setError('');
+    setOpening(true);
     const revision = ++loadRevision;
     let context: AudioContext | undefined;
     try {
@@ -217,9 +236,11 @@ function App() {
       player().setSource(file);
       setFileName(file.name);
       if (source.channels.length < 2) setCompare(false);
+      setOpening(false);
     } catch (cause) {
       if (revision === loadRevision) setError(cause instanceof Error ? cause.message : 'Could not open audio file');
     } finally {
+      if (revision === loadRevision) setOpening(false);
       if (context)
         await context.close().catch((cause: unknown) => {
           if (revision === loadRevision)
@@ -267,64 +288,18 @@ function App() {
             Compare channels
           </Button>
         </div>
-        <div class="toolbar-navigation" aria-label="Timeline navigation">
-          <div class="tool-group">
-            <Button
-              class="icon-button"
-              aria-label="Zoom out"
-              title="Zoom out"
-              disabled={!range()}
-              onClick={() => c().zoomTime({ factor: 0.5 })}
-            >
-              <span class="icon icon-minus" aria-hidden="true" />
-            </Button>
-            <Button
-              class="icon-button"
-              aria-label="Zoom in"
-              title="Zoom in"
-              disabled={!range()}
-              onClick={() => c().zoomTime({ factor: 2 })}
-            >
-              <span class="icon icon-plus" aria-hidden="true" />
-            </Button>
-          </div>
-          <div class="tool-group">
-            <Button
-              class="icon-button"
-              aria-label="Pan left"
-              title="Pan left"
-              disabled={!range()}
-              onClick={() => c().panTime(-0.5)}
-            >
-              <span class="icon icon-left" aria-hidden="true" />
-            </Button>
-            <Button
-              class="icon-button"
-              aria-label="Pan right"
-              title="Pan right"
-              disabled={!range()}
-              onClick={() => c().panTime(0.5)}
-            >
-              <span class="icon icon-right" aria-hidden="true" />
-            </Button>
-          </div>
-          <Button class="fit-button" aria-label="Fit view" disabled={!range()} onClick={() => c().fitTime()}>
-            <span class="icon icon-fit" aria-hidden="true" />
-            Fit
-          </Button>
-        </div>
+        <PlotNavigation frequency={builtins() && spectrogram()} panMode={panMode()} onPanModeChange={setPanMode} />
         <span class="toolbar-window">
           {range() ? `${range()!.min.toFixed(2)} – ${range()!.max.toFixed(2)} s` : '—'}
         </span>
-        <span class="analysis-indicator" data-status={s().analysis.status}>
-          <i />
-          {ready()
-            ? 'Analysis ready'
-            : s().analysis.status === 'running'
-              ? 'Analyzing audio'
-              : s().analysis.status === 'error'
-                ? 'Analysis failed'
-                : 'Waiting'}
+        <span class="analysis-indicator" data-testid="analysis-indicator" data-status={status().status} role="status">
+          <i aria-hidden="true" />
+          {status().label}
+          <Show when={status().progress !== undefined}>
+            <span class="analysis-progress" aria-hidden="true">
+              {status().progress}%
+            </span>
+          </Show>
         </span>
       </section>
       <Show when={error() || analysisError()}>
@@ -334,7 +309,12 @@ function App() {
       </Show>
       <div class="workspace">
         <div class="main-column">
-          <section class="timeline-panel" aria-label="Audio timeline">
+          <section
+            class="timeline-panel"
+            aria-label="Audio timeline"
+            data-spectral-busy={opening() ? '' : undefined}
+            aria-busy={opening()}
+          >
             <div class="timeline-heading">
               <div>
                 <h2>{comparison() ? 'Channel comparison' : 'Timeline'}</h2>
@@ -380,6 +360,7 @@ function App() {
                       spectrogram={spectrogram()}
                       scales={scales()}
                       waveformStyle={waveformPresets[waveformPreset()]}
+                      panMode={panMode()}
                       onError={onViewerError}
                     />
                   }
@@ -391,6 +372,7 @@ function App() {
                     spectrogram={spectrogram()}
                     scales={scales()}
                     waveformStyle={waveformPresets[waveformPreset()]}
+                    panMode={panMode()}
                     onError={onViewerError}
                   />
                   <PlotPane
@@ -400,6 +382,7 @@ function App() {
                     spectrogram={spectrogram()}
                     scales={scales()}
                     waveformStyle={waveformPresets[waveformPreset()]}
+                    panMode={panMode()}
                     onError={onViewerError}
                   />
                 </Show>
@@ -612,7 +595,7 @@ function App() {
           </section>
         </aside>
       </div>
-      <PlayerControls />
+      <PlayerControls selection={s().selections.at(-1)?.timeSeconds} />
     </>
   );
 }
@@ -620,7 +603,7 @@ export default function AnalysisPage() {
   const controller = createController();
   controller.setColorMap('grayscale');
   const player = createPlayer();
-  const disconnectPlayer = connectPlayer(player, controller, { followPlayback: true });
+  const disconnectPlayer = connectPlayer(player, controller, { followPlayback: true, followSelection: true });
   onCleanup(() => {
     disconnectPlayer();
     player.dispose();

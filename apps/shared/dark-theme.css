@@ -23,11 +23,6 @@ html[data-spectral-theme='darkroom'] {
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
 
-  --radius-xs: 2px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-full: 9999px;
-
   --surface-app: #0d0c0a;
   --surface-ground: #0f0e0c;
   --surface-base: #161514;
@@ -82,13 +77,26 @@ html[data-spectral-theme='darkroom'] {
   --spectral-primary-border: var(--action-primary-border);
   --spectral-plot-background: var(--surface-sunken);
   --spectral-grid: var(--border-faint);
-  --spectral-control-radius: var(--radius-sm);
+  --spectral-radius: 4px;
+  --spectral-control-radius: 4px;
+  --spectral-panel-radius: 6px;
+  --spectral-plot-radius: 2px;
+  --spectral-chart-radius: 4px;
+  --spectral-tab-radius: 2px;
+  --spectral-legend-radius: 1px;
+  --spectral-status-radius: 50%;
+  --spectral-brand-radius: 1px;
+  --spectral-error-radius: 4px;
+  --spectral-checkbox-radius: 2px;
+  --spectral-checkbox-checked-foreground: var(--surface-app);
+  --spectral-selection-handle-radius: 1px;
   --spectral-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23c8c0b0' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E");
   --spectral-slider-track-height: 5px;
-  --spectral-slider-track-radius: var(--radius-full);
+  --spectral-slider-track-radius: 9999px;
   --spectral-slider-thumb-size: 13px;
   --spectral-slider-thumb-radius: 50%;
   --spectral-slider-track: var(--border-subtle);
+  --spectral-loading-color: var(--amber-500);
   --spectral-waveform: var(--sage-500);
   --spectral-axis: var(--text-secondary);
   --spectral-playhead: var(--sage-600);

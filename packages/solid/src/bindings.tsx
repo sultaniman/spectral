@@ -53,8 +53,10 @@ export interface ViewerProps {
   controller?: SpectralController;
   viewId?: ViewerOptions['viewId'];
   selectionMode?: ViewerOptions['selectionMode'];
+  dragMode?: ViewerOptions['dragMode'];
   display?: ViewerOptions['display'];
   axes?: ViewerOptions['axes'];
+  wheelZoom?: ViewerOptions['wheelZoom'];
   onError?: ViewerOptions['onError'];
   onRender?: ViewerOptions['onRender'];
   class?: string;
@@ -81,8 +83,10 @@ function Viewer(props: InternalViewerProps): JSX.Element {
   const options = () => ({
     viewId: props.viewId,
     selectionMode: props.selectionMode,
+    dragMode: props.dragMode,
     display: props.display,
     axes: props.axes,
+    wheelZoom: props.wheelZoom,
     waveformStyle: props.waveformStyle,
     onError: props.onError,
     onRender: props.onRender,

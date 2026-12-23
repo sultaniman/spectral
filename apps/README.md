@@ -6,11 +6,23 @@ The playgrounds start with the shared monochrome dark stylesheet and grayscale s
 
 The Solid playground also demonstrates the shared controlled slider, native controls, and a waveform style selector for square, rounded, filled, and signed envelopes.
 
-Use the **Player & waveform** navigation link in Solid to open `/player`. This page connects the player directly to a waveform-only controller. It supports opening audio, playing or looping a selected time interval, timeline navigation, waveform styling, and hiding the waveform for a transport-only view. The Solid playground uses Solid Router with lazy-loaded page files under `src/routes`; `index.tsx` maps to `/`, and other page filenames map to their corresponding paths. Each page owns and disposes its own playback and analysis session.
+Use the **Player & waveform** navigation link in Solid to open `/player`. This page connects the player directly to a waveform-only controller. Drag to select a time interval, then use the normal Play/Pause control to play it. Loop repeats the selection, and clearing the selection restores full-recording playback. The page also supports opening audio, timeline navigation, waveform styling, toggling axes, and hiding the waveform for a transport-only view. The Solid playground uses Solid Router with lazy-loaded page files under `src/routes`; `index.tsx` maps to `/`, and other page filenames map to their corresponding paths. Each page owns and disposes its own playback and analysis session.
 
-When a recording's complex STFT would exceed the playground's 64 MiB batch budget, the playground uses viewport-driven tile analysis at the same transform settings. It opens the first cache-sized time window and keeps a compact waveform overview of the recording. Pan and zoom to request other ranges. Select **Fit view** to show the entire recording using the bounded, peak-reduced overview. Zoom in to restore full analysis resolution.
+Use **Player & spectrogram** to open `/spectrogram`. The same transport is paired with the spectrogram analysis pipeline, with independent palette, dynamic range, frequency scale, axis and selection-mode controls. Drag a time-frequency rectangle or a time-only region, then use Play/Pause to replay the selected time interval. The frequency bounds are available in the selection readout for inspection.
+
+Channel selection changes the displayed or inspected channel. The player uses the original encoded recording with its normal browser audio output.
+
+**Zoom selection** fits the committed region, preserving the current frequency range for time-only selections. Wheel zoom over a Solid spectrogram follows the pointer on both axes. Shift + wheel zooms only time, and Alt + wheel zooms only frequency. **Fit** restores the full domain. Waveform wheel zoom changes time only. Double-click or double-tap inside a plot to restore its full view while keeping the selection.
+
+Select **Pan** to drag the view without changing the existing selection, or drag with the middle mouse button while using the selection tool. Left and right arrows pan through time. Spectrogram up and down arrows pan through frequency. Pan gestures move in display coordinates at either linear or logarithmic frequency scales.
+
+Committed selections expose resize handles along their time boundaries and, for spectrogram rectangles, along the frequency boundaries and corners. Drag an edge or corner to adjust the selected region. Escape cancels the resize, and the player and Zoom selection use the updated bounds on release. Creating or resizing a selection during playback constrains playback immediately to that time interval. Playback pauses at the end, or repeats the interval when Loop is enabled.
+
+When a recording's complex STFT would exceed the playground's 64 MiB batch budget, the playground uses viewport-driven tile analysis at the same transform settings. It opens the entire recording in Fit view using the bounded, peak-reduced overview. Zoom in to restore full analysis resolution, and pan to request other ranges. Select **Fit view** to return to the full recording.
 
 Waveform extraction and first-fit spectrogram overview generation use bounded worker reduction jobs. Waveform content appears as soon as its envelope is available, and the viewer cancels obsolete extraction requests when the source changes.
+
+File opening and analysis show a pulsing status indicator. Plots display a loading label until their first data is ready and keep their visible content while later analysis or waveform refinement runs. The status includes a percentage when the analysis reports progress.
 
 From the workspace root, install dependencies and build the workspace packages once.
 

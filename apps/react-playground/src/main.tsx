@@ -1,4 +1,4 @@
-import { StrictMode, useCallback, useMemo, useState } from 'react';
+import { StrictMode, useCallback, useMemo, useState, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createController } from '@spectral/controller';
 import { createPlayer, connectPlayer } from '@spectral/player';
@@ -16,6 +16,7 @@ import { createDemoWave } from '@spectral/playground-shared/playback';
 import { startPlaygroundAnalysis } from '@spectral/playground-shared/analysis';
 import {
   SAMPLE_NAME,
+  analysisStatus,
   applyWorkspaceTheme,
   channelLabel,
   defaultScaleVisibility,
@@ -40,7 +41,7 @@ import '@spectral/playground-shared/playground.css';
 const controller = createController();
 controller.setColorMap('grayscale');
 const player = createPlayer();
-const disconnectPlayer = connectPlayer(player, controller, { followPlayback: true });
+const disconnectPlayer = connectPlayer(player, controller, { followPlayback: true, followSelection: true });
 let loadRevision = 0;
 
 function loadSample() {
@@ -57,6 +58,8 @@ function SpectrumInspector({ showFrequencyAxis }: { showFrequencyAxis: boolean }
   const { values, time, frequencyMax } = spectrumProfile(s);
   const range = s.timeRange;
   const channelCount = displayChannelCount(s);
+  const inspectTime = Math.max(range?.min ?? 0, Math.min(range?.max ?? 1, time));
+  const inspectProgress = range && range.max > range.min ? (inspectTime - range.min) / (range.max - range.min) : 0;
 
   return (
     <section className="inspector-section spectrum-section">
@@ -105,7 +108,8 @@ function SpectrumInspector({ showFrequencyAxis }: { showFrequencyAxis: boolean }
           min={range?.min ?? 0}
           max={range?.max ?? 1}
           step="any"
-          value={Math.max(range?.min ?? 0, Math.min(range?.max ?? 1, time))}
+          value={inspectTime}
+          style={{ '--spectral-native-slider-progress': `${inspectProgress * 100}%` } as CSSProperties}
           disabled={!range}
           onChange={(e) => c.setCursor({ viewId: 'custom-spectrum', timeSeconds: Number(e.target.value) })}
         />
@@ -131,11 +135,11 @@ function PlotPane({
 }) {
   const display = useMemo(() => (channel === undefined ? undefined : { channelIndex: channel }), [channel]);
   const waveformAxes = useMemo(
-    () => ({ time: scales.time, vertical: scales.amplitude }),
+    () => ({ time: scales.time, vertical: scales.amplitude, reserveSpace: true }),
     [scales.time, scales.amplitude],
   );
   const spectrogramAxes = useMemo(
-    () => ({ time: scales.time, vertical: scales.frequency }),
+    () => ({ time: scales.time, vertical: scales.frequency, reserveSpace: true }),
     [scales.time, scales.frequency],
   );
   const label = channel === undefined ? undefined : channelLabel(channel, count);
@@ -180,6 +184,7 @@ function App() {
   const s = useSpectralSelector(selectWorkspace, sameWorkspace);
   const [fileName, setFileName] = useState(SAMPLE_NAME);
   const [error, setError] = useState<string>();
+  const [opening, setOpening] = useState(false);
   const [waveform, setWaveform] = useState(true);
   const [spectrogram, setSpectrogram] = useState(true);
   const [builtins, setBuiltins] = useState(true);
@@ -198,14 +203,16 @@ function App() {
   const comparison = compare && channels >= 2;
   const intensityRange = s.display.intensity?.options.range;
   const dynamicRange = intensityRange ? intensityRange.max - intensityRange.min : 80;
+  const dynamicRangeValue = Math.min(80, Math.max(20, dynamicRange));
   const palette = typeof s.display.colorMapDefinition === 'string' ? s.display.colorMapDefinition : 'viridis';
   const scale =
     typeof s.display.viewportOptions.frequencyScale === 'string' ? s.display.viewportOptions.frequencyScale : 'linear';
   const sampleRate = s.source?.sampleRate;
-  const ready = s.analysis.status === 'ready';
+  const status = analysisStatus(s.analysis, opening);
 
   async function openFile(file: File) {
     setError(undefined);
+    setOpening(true);
     const revision = ++loadRevision;
     let context: AudioContext | undefined;
     try {
@@ -216,9 +223,11 @@ function App() {
       player.setSource(file);
       setFileName(file.name);
       if (source.channels.length < 2) setCompare(false);
+      setOpening(false);
     } catch (cause) {
       if (revision === loadRevision) setError(cause instanceof Error ? cause.message : 'Could not open audio file');
     } finally {
+      if (revision === loadRevision) setOpening(false);
       if (context)
         await context.close().catch((cause: unknown) => {
           if (revision === loadRevision)
@@ -272,6 +281,7 @@ function App() {
           <button
             onClick={() => {
               setError(undefined);
+              setOpening(false);
               setFileName(SAMPLE_NAME);
               loadSample();
             }}
@@ -309,41 +319,53 @@ function App() {
           <div className="tool-group">
             <button
               className="icon-button"
+              data-spectral-component="button"
+              data-spectral-part="root"
+              data-spectral-icon-only=""
               aria-label="Zoom out"
               title="Zoom out"
               disabled={!range}
               onClick={() => c.zoomTime({ factor: 0.5 })}
             >
-              <span className="icon icon-minus" aria-hidden="true" />
+              <span className="icon icon-minus" data-spectral-part="icon" aria-hidden="true" />
             </button>
             <button
               className="icon-button"
+              data-spectral-component="button"
+              data-spectral-part="root"
+              data-spectral-icon-only=""
               aria-label="Zoom in"
               title="Zoom in"
               disabled={!range}
               onClick={() => c.zoomTime({ factor: 2 })}
             >
-              <span className="icon icon-plus" aria-hidden="true" />
+              <span className="icon icon-plus" data-spectral-part="icon" aria-hidden="true" />
             </button>
           </div>
           <div className="tool-group">
             <button
               className="icon-button"
+              data-spectral-component="button"
+              data-spectral-part="root"
+              data-spectral-icon-only=""
               aria-label="Pan left"
               title="Pan left"
               disabled={!range}
               onClick={() => c.panTime(-0.5)}
             >
-              <span className="icon icon-left" aria-hidden="true" />
+              <span className="icon icon-left" data-spectral-part="icon" aria-hidden="true" />
             </button>
             <button
               className="icon-button"
+              data-spectral-component="button"
+              data-spectral-part="root"
+              data-spectral-icon-only=""
               aria-label="Pan right"
               title="Pan right"
               disabled={!range}
               onClick={() => c.panTime(0.5)}
             >
-              <span className="icon icon-right" aria-hidden="true" />
+              <span className="icon icon-right" data-spectral-part="icon" aria-hidden="true" />
             </button>
           </div>
           <button className="fit-button" aria-label="Fit view" disabled={!range} onClick={() => c.fitTime()}>
@@ -352,15 +374,14 @@ function App() {
           </button>
         </div>
         <span className="toolbar-window">{range ? `${range.min.toFixed(2)} – ${range.max.toFixed(2)} s` : '—'}</span>
-        <span className="analysis-indicator" data-status={s.analysis.status}>
-          <i />
-          {ready
-            ? 'Analysis ready'
-            : s.analysis.status === 'running'
-              ? 'Analyzing audio'
-              : s.analysis.status === 'error'
-                ? 'Analysis failed'
-                : 'Waiting'}
+        <span className="analysis-indicator" data-testid="analysis-indicator" data-status={status.status} role="status">
+          <i aria-hidden="true" />
+          {status.label}
+          {status.progress !== undefined && (
+            <span className="analysis-progress" aria-hidden="true">
+              {status.progress}%
+            </span>
+          )}
         </span>
       </section>
       {(error !== undefined || s.analysis.status === 'error') && (
@@ -370,7 +391,12 @@ function App() {
       )}
       <div className="workspace">
         <div className="main-column">
-          <section className="timeline-panel" aria-label="Audio timeline">
+          <section
+            className="timeline-panel"
+            aria-label="Audio timeline"
+            data-spectral-busy={opening ? '' : undefined}
+            aria-busy={opening}
+          >
             <div className="timeline-heading">
               <div>
                 <h2>{comparison ? 'Channel comparison' : 'Timeline'}</h2>
@@ -469,6 +495,8 @@ function App() {
               <label className="checkbox-row">
                 <input
                   type="checkbox"
+                  data-spectral-component="checkbox"
+                  data-spectral-part="root"
                   aria-label="Built-in plots"
                   checked={builtins}
                   onChange={(event) => setBuiltins(event.target.checked)}
@@ -476,12 +504,20 @@ function App() {
                 Plots
               </label>
               <label className="checkbox-row">
-                <input type="checkbox" checked={waveform} onChange={(event) => setWaveform(event.target.checked)} />
+                <input
+                  type="checkbox"
+                  data-spectral-component="checkbox"
+                  data-spectral-part="root"
+                  checked={waveform}
+                  onChange={(event) => setWaveform(event.target.checked)}
+                />
                 Waveform
               </label>
               <label className="checkbox-row">
                 <input
                   type="checkbox"
+                  data-spectral-component="checkbox"
+                  data-spectral-part="root"
                   checked={spectrogram}
                   onChange={(event) => setSpectrogram(event.target.checked)}
                 />
@@ -494,6 +530,8 @@ function App() {
                 <label key={key} className="checkbox-row">
                   <input
                     type="checkbox"
+                    data-spectral-component="checkbox"
+                    data-spectral-part="root"
                     checked={scales[key]}
                     onChange={(event) => setScales({ ...scales, [key]: event.target.checked })}
                   />
@@ -549,7 +587,10 @@ function App() {
                 min={20}
                 max={80}
                 step={5}
-                value={Math.min(80, Math.max(20, dynamicRange))}
+                value={dynamicRangeValue}
+                style={
+                  { '--spectral-native-slider-progress': `${((dynamicRangeValue - 20) / 60) * 100}%` } as CSSProperties
+                }
                 disabled={!intensityRange}
                 onChange={(event) => setDisplayRange(c, Number(event.target.value))}
               />
@@ -631,7 +672,7 @@ function App() {
           </section>
         </aside>
       </div>
-      <PlayerControls />
+      <PlayerControls selection={s.selections.at(-1)?.timeSeconds} />
     </main>
   );
 }

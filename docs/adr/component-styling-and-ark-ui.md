@@ -35,6 +35,18 @@ The baseline supports `--spectral-accent`, `--spectral-control-radius`, `--spect
 
 The shared recipe defines text sizes, font weights, line heights, spacing, control heights and slider geometry. Solid's `Button`, `Select`, `Checkbox` and controlled `RangeSlider` use these tokens for native and Ark UI controls. The Solid player and inspector sliders compose the same slider parts and expose matching styling hooks. The shared waveform viewer accepts `waveformStyle` geometry options, and Solid forwards them to the existing renderer without remounting or re-extracting the envelope.
 
+The monochrome themes use square corners by default. `--spectral-radius` supplies the common radius, with individual overrides for controls, checkboxes, slider tracks and thumbs, panels, plots, charts, tabs and tab groups, badges, legends, status indicators, brand marks, errors and selection handles. These use `--spectral-<part>-radius` tokens, including `--spectral-control-radius`, `--spectral-slider-track-radius` and `--spectral-slider-thumb-radius`. Native and Ark UI controls share the radius tokens. Darkroom supplies its own rounded values.
+
+Waveform viewer bars are square by default. Explicit waveform geometry presets can set rounded bars, and `--spectral-waveform-bar-radius` can override their rendered corner radius through CSS. Selection handles also expose `--spectral-selection-handle-radius`.
+
+Viewers expose `data-spectral-busy` and `aria-busy` during spectrogram analysis or waveform extraction. Their `loading` part reports work in an empty plot, while loaded data remains visible during refinement. The baseline uses a pulsing edge indicator, configurable with `--spectral-loading-color`, `--spectral-loading-indicator-height`, `--spectral-loading-pulse-duration`, `--spectral-loading-pulse-min-opacity` and `--spectral-loading-label-color`. The playgrounds show the same pulse during file decoding and report analysis progress when available. Reduced-motion preferences disable the animation and retain the steady indicator.
+
+Icon-only buttons opt into the shared square-button recipe with `data-spectral-icon-only`, and their icon can use `data-spectral-part="icon"`. Both use the standard control size and the `--spectral-icon-size` token. The same recipe applies to the playback and navigation buttons in both playgrounds.
+
+`VolumeSlider` can display its current percentage using `showValue` and exposes the readout as `data-spectral-part="value"`. The player retains its volume while muted. The slider exposes the muted state, announces it alongside the percentage, and unmutes on a positive user adjustment. `MuteButton` exposes the zero, low or high volume level through `data-spectral-volume-level` for speaker icon styling. The baseline offers muted slider color tokens, and the playgrounds set their volume group width with `--spectral-volume-control-width`.
+
+Viewers release the gutter of a hidden axis by default. Set `axes.reserveSpace` for linked plots that must preserve matching plot rectangles when their axes are toggled independently. The default symmetric plot padding is controlled by `--spectral-plot-padding-inline` and `--spectral-plot-padding-block`. The axis gutters use `--spectral-vertical-axis-gutter` and `--spectral-time-axis-gutter`.
+
 ## References
 
 - [Ark UI](https://ark-ui.com/)

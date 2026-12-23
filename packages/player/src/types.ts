@@ -38,6 +38,10 @@ export interface SpectralPlayer {
   play(): Promise<void>;
   /** Start at the range's beginning. Requires a known media duration. */
   playRange(range: PlaybackRange): Promise<void>;
+  /** Apply new bounds without restarting playback already inside them. */
+  setPlaybackRange(range: PlaybackRange): void;
+  /** Release the current interval without changing playback position or playing state. */
+  clearPlaybackRange(): void;
   pause(): void;
   stop(): void;
   seek(timeSeconds: number): void;

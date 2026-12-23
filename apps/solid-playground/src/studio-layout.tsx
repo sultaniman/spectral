@@ -15,6 +15,7 @@ export function useStudioHeader(state: HeaderState) {
 
 export function StudioLayout(props: ParentProps) {
   const location = useLocation();
+  const standalone = () => ['/player', '/spectrogram'].includes(location.pathname.replace(/\/$/, ''));
   const [header, setHeader] = createSignal<HeaderState>();
   const register = (state: HeaderState) => {
     setHeader(state);
@@ -23,7 +24,7 @@ export function StudioLayout(props: ParentProps) {
 
   return (
     <HeaderContext.Provider value={register}>
-      <main class={`studio${location.pathname.replace(/\/$/, '') === '/player' ? ' player-demo' : ''}`}>
+      <main class={`studio${standalone() ? ' player-demo' : ''}`}>
         <StudioHeader
           disabled={!header()}
           fileName={header()?.fileName ?? '—'}

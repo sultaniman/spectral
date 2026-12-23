@@ -1,5 +1,5 @@
 import { Slider } from '@ark-ui/solid/slider';
-import { splitProps, type JSX } from 'solid-js';
+import { Show, splitProps, type JSX } from 'solid-js';
 
 export type RangeSliderProps = Omit<JSX.HTMLAttributes<HTMLDivElement>, 'children' | 'onChange'> & {
   value: number;
@@ -13,7 +13,7 @@ export type RangeSliderProps = Omit<JSX.HTMLAttributes<HTMLDivElement>, 'childre
 };
 
 export function SliderParts(
-  props: RangeSliderProps & { component: 'range-slider' | 'seek-slider' | 'volume-slider' },
+  props: RangeSliderProps & { component: 'range-slider' | 'seek-slider' | 'volume-slider'; valueLabel?: string },
 ): JSX.Element {
   const [local, rest] = splitProps(props, [
     'component',
@@ -24,6 +24,7 @@ export function SliderParts(
     'largeStep',
     'disabled',
     'valueText',
+    'valueLabel',
     'onValueChange',
     'aria-label',
     'aria-labelledby',
@@ -59,6 +60,11 @@ export function SliderParts(
           <Slider.HiddenInput data-spectral-component={local.component} data-spectral-part="input" />
         </Slider.Thumb>
       </Slider.Control>
+      <Show when={local.valueLabel !== undefined}>
+        <span data-spectral-component={local.component} data-spectral-part="value" aria-hidden="true">
+          {local.valueLabel}
+        </span>
+      </Show>
     </Slider.Root>
   );
 }

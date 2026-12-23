@@ -164,9 +164,9 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
     media.loop = loop;
   }
 
-  function checkRangeEnd(): void {
+  function checkRangeEnd(force = false): void {
     const range = playbackRange;
-    if (!range || (media.paused && !media.ended) || media.seeking || media.currentTime < range.max) return;
+    if (!range || (media.paused && !media.ended) || (!force && media.seeking) || media.currentTime < range.max) return;
 
     if (loop) {
       media.currentTime = range.min;
@@ -249,6 +249,9 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
     playbackError = undefined;
     try {
       if (media.ended) media.currentTime = playbackRange?.min ?? 0;
+      else if (playbackRange && (media.currentTime < playbackRange.min || media.currentTime >= playbackRange.max)) {
+        media.currentTime = playbackRange.min;
+      }
       // Invoke play synchronously in the input handler so user activation is preserved.
       const started = media.play();
       refresh();
@@ -262,7 +265,7 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
     }
   }
 
-  async function playRange(range: PlaybackRange): Promise<void> {
+  function installRange(range: PlaybackRange): PlaybackRange {
     active();
     if (source === undefined) throw new Error('A playback source is required');
     const duration = finiteDuration(media);
@@ -273,8 +276,26 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
     const max = Math.min(range.max, duration);
     if (range.min >= max) throw new RangeError('Playback range is outside the source');
 
-    playbackRange = Object.freeze({ min: range.min, max });
+    if (playbackRange?.min !== range.min || playbackRange.max !== max) {
+      playbackRange = Object.freeze({ min: range.min, max });
+    }
     media.loop = false;
+    return playbackRange;
+  }
+
+  function setPlaybackRange(range: PlaybackRange): void {
+    const activeRange = installRange(range);
+    if (!media.paused && media.currentTime < activeRange.min) {
+      seek(activeRange.min);
+      return;
+    }
+
+    if (!media.paused) checkRangeEnd(true);
+    refresh();
+  }
+
+  async function playRange(range: PlaybackRange): Promise<void> {
+    installRange(range);
     const request = operation;
     seek(range.min);
     if (!disposed && operation === request) await play();
@@ -317,6 +338,13 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
     setSource,
     play,
     playRange,
+    setPlaybackRange,
+    clearPlaybackRange() {
+      active();
+      if (!playbackRange) return;
+      clearRange();
+      refresh();
+    },
     pause,
     stop() {
       active();

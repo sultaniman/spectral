@@ -1,13 +1,15 @@
 import { Slider } from '@ark-ui/react/slider';
-import type { SpectralPlayer } from '@spectral/player';
+import type { PlaybackRange, SpectralPlayer } from '@spectral/player';
 import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import { usePlayer, usePlayerSelector } from './player.js';
 
 type PlayerProp = { player?: SpectralPlayer };
 type ButtonProps = PlayerProp & ComponentPropsWithoutRef<'button'>;
 export type PlayerButtonProps = ButtonProps;
+export type PlayPauseButtonProps = ButtonProps & { range?: PlaybackRange };
 export type PlayerSliderProps = PlayerProp &
   Omit<ComponentPropsWithoutRef<'div'>, 'defaultValue' | 'children'> & { disabled?: boolean };
+export type VolumeSliderProps = PlayerSliderProps & { showValue?: boolean };
 export type PlayerTimeProps = PlayerProp &
   ComponentPropsWithoutRef<'output'> & {
     format?: (seconds: number | undefined) => string;
@@ -33,21 +35,23 @@ function formatSeekTime(seconds: number): string {
   return `${minutes}:${String(Math.floor(remaining / 100)).padStart(2, '0')}.${String(remaining % 100).padStart(2, '0')}`;
 }
 
-export const PlayPauseButton = forwardRef<HTMLButtonElement, ButtonProps>(function PlayPauseButton(
-  { player: supplied, children, disabled, onClick, type = 'button', ...props },
+export const PlayPauseButton = forwardRef<HTMLButtonElement, PlayPauseButtonProps>(function PlayPauseButton(
+  { player: supplied, children, disabled, onClick, type = 'button', range, ...props },
   ref,
 ) {
   const player = usePlayer(supplied);
   const playing = usePlayerSelector((s) => s.playing, Object.is, player);
   const unavailable = usePlayerSelector((s) => s.disposed || s.source === undefined, Object.is, player);
-  const label = playing ? 'Pause' : 'Play';
+  const duration = usePlayerSelector((s) => s.durationSeconds, Object.is, player);
+  const rangeUnavailable = range !== undefined && (duration === undefined || range.min >= duration);
+  const label = playing ? 'Pause' : range ? 'Play selected region' : 'Play';
 
   return (
     <button
       {...props}
       ref={ref}
       type={type}
-      disabled={disabled || unavailable}
+      disabled={disabled || unavailable || (!playing && rangeUnavailable)}
       aria-label={props['aria-label'] ?? (props['aria-labelledby'] ? undefined : label)}
       data-spectral-component="play-pause-button"
       data-spectral-part="root"
@@ -55,11 +59,24 @@ export const PlayPauseButton = forwardRef<HTMLButtonElement, ButtonProps>(functi
       onClick={(event) => {
         onClick?.(event);
         if (event.defaultPrevented) return;
-        if (playing) player.pause();
-        else void player.play().catch(() => {});
+        if (playing) {
+          player.pause();
+          return;
+        }
+
+        const state = player.getSnapshot();
+        const active = state.playbackRange;
+        const resume =
+          range &&
+          active?.min === range.min &&
+          active.max === Math.min(range.max, state.durationSeconds ?? range.max) &&
+          state.timeSeconds >= active.min &&
+          state.timeSeconds < active.max;
+        const start = range && !resume ? player.playRange(range) : player.play();
+        void start.catch(() => {});
       }}
     >
-      {children ?? label}
+      {children ?? (playing ? 'Pause' : range ? 'Play selection' : 'Play')}
     </button>
   );
 });
@@ -96,6 +113,11 @@ export const MuteButton = forwardRef<HTMLButtonElement, ButtonProps>(function Mu
 ) {
   const player = usePlayer(supplied);
   const muted = usePlayerSelector((s) => s.muted, Object.is, player);
+  const volumeLevel = usePlayerSelector(
+    (s) => (s.volume === 0 ? 'zero' : s.volume < 0.5 ? 'low' : 'high'),
+    Object.is,
+    player,
+  );
   const disposed = usePlayerSelector((s) => s.disposed, Object.is, player);
   const label = muted ? 'Unmute' : 'Mute';
 
@@ -109,6 +131,7 @@ export const MuteButton = forwardRef<HTMLButtonElement, ButtonProps>(function Mu
       data-spectral-component="mute-button"
       data-spectral-part="root"
       data-spectral-state={muted ? 'muted' : 'unmuted'}
+      data-spectral-volume-level={volumeLevel}
       onClick={(event) => {
         onClick?.(event);
         if (!event.defaultPrevented) player.setMuted(!muted);
@@ -127,6 +150,7 @@ interface SliderPartsProps extends PlayerSliderProps {
   largeStep: number;
   label: string;
   valueText: string;
+  valueLabel?: string;
   onValue: (value: number) => void;
   rootRef: React.Ref<HTMLDivElement>;
 }
@@ -139,6 +163,7 @@ function SliderParts({
   largeStep,
   label,
   valueText,
+  valueLabel,
   onValue,
   rootRef,
   disabled,
@@ -179,6 +204,11 @@ function SliderParts({
           <Slider.HiddenInput data-spectral-component={component} data-spectral-part="input" />
         </Slider.Thumb>
       </Slider.Control>
+      {valueLabel !== undefined && (
+        <span data-spectral-component={component} data-spectral-part="value" aria-hidden="true">
+          {valueLabel}
+        </span>
+      )}
     </Slider.Root>
   );
 }
@@ -210,13 +240,15 @@ export const SeekSlider = forwardRef<HTMLDivElement, PlayerSliderProps>(function
   );
 });
 
-export const VolumeSlider = forwardRef<HTMLDivElement, PlayerSliderProps>(function VolumeSlider(
-  { player: supplied, disabled, ...props },
+export const VolumeSlider = forwardRef<HTMLDivElement, VolumeSliderProps>(function VolumeSlider(
+  { player: supplied, disabled, showValue, ...props },
   ref,
 ) {
   const player = usePlayer(supplied);
   const volume = usePlayerSelector((s) => s.volume, Object.is, player);
+  const muted = usePlayerSelector((s) => s.muted, Object.is, player);
   const disposed = usePlayerSelector((s) => s.disposed, Object.is, player);
+  const volumeText = `${Math.round(volume * 100)}%`;
 
   return (
     <SliderParts
@@ -229,8 +261,13 @@ export const VolumeSlider = forwardRef<HTMLDivElement, PlayerSliderProps>(functi
       largeStep={0.1}
       disabled={disabled || disposed}
       label="Volume"
-      valueText={`${Math.round(volume * 100)}%`}
-      onValue={player.setVolume}
+      data-spectral-state={muted ? 'muted' : 'unmuted'}
+      valueText={`${volumeText}${muted ? ', muted' : ''}`}
+      valueLabel={showValue ? volumeText : undefined}
+      onValue={(next) => {
+        player.setVolume(next);
+        if (next > 0 && player.getSnapshot().muted) player.setMuted(false);
+      }}
     />
   );
 });
