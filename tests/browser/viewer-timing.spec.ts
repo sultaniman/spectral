@@ -1,8 +1,11 @@
+/** Verify viewer render instrumentation, waveform refinement, and raster invalidation behavior. */
+
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 
 const origin = 'http://spectral.test';
 
+/** Serve the production viewer and its dependencies through a local test origin. */
 async function serveViewerModules(page: Page) {
   await page.route(`${origin}/`, (route) =>
     route.fulfill({
@@ -20,13 +23,19 @@ async function serveViewerModules(page: Page) {
     'viewer',
     'workers',
   ]) {
-    const path = fileURLToPath(new URL(`../../packages/${name}/dist/index.js`, import.meta.url));
-    await page.route(`${origin}/${name}.js`, (route) => route.fulfill({ contentType: 'text/javascript', path }));
+    const path = fileURLToPath(
+      new URL(`../../packages/${name}/dist/index.js`, import.meta.url),
+    );
+    await page.route(`${origin}/${name}.js`, (route) =>
+      route.fulfill({ contentType: 'text/javascript', path }),
+    );
   }
   await page.goto(`${origin}/`);
 }
 
-test('viewer reports content and overlay draws without observer errors disrupting rendering', async ({ page }) => {
+test('viewer reports content and overlay draws without observer errors disrupting rendering', async ({
+  page,
+}) => {
   await serveViewerModules(page);
   const samples = await page.evaluate(async () => {
     const controllerUrl = '/controller.js';
@@ -34,27 +43,42 @@ test('viewer reports content and overlay draws without observer errors disruptin
     const { createController } = (await import(
       controllerUrl
     )) as typeof import('../../packages/controller/src/index.js');
-    const { mountWaveform } = (await import(viewerUrl)) as typeof import('../../packages/viewer/src/index.js');
+    const { mountWaveform } = (await import(
+      viewerUrl
+    )) as typeof import('../../packages/viewer/src/index.js');
     const { waveformEnvelope } = (await import(
       '/core.js' as string
     )) as typeof import('../../packages/core/src/index.js');
     const controller = createController();
     controller.setSource(
-      { precision: 'float32', frameCount: 8, sampleRate: 8, sampleUnit: 'V', channels: [new Float32Array(8)] },
+      {
+        precision: 'float32',
+        frameCount: 8,
+        sampleRate: 8,
+        sampleUnit: 'V',
+        channels: [new Float32Array(8)],
+      },
       'fixture',
     );
     const samples: import('../../packages/viewer/src/index.js').ViewRenderSample[] = [];
     const cleanup = mountWaveform(document.querySelector('#host')!, controller, {
       loadEnvelope: async (source, options) =>
-        waveformEnvelope(source as import('../../packages/core/src/index.js').PcmSignal, options),
+        waveformEnvelope(
+          source as import('../../packages/core/src/index.js').PcmSignal,
+          options,
+        ),
       onRender(sample) {
         samples.push(sample);
         throw new Error('observer');
       },
     });
-    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    );
     controller.setCursor({ viewId: 'other', timeSeconds: 0.5 });
-    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    );
     cleanup();
     return samples;
   });
@@ -90,17 +114,21 @@ test('viewer reports content and overlay draws without observer errors disruptin
         }),
     });
     const tick = () =>
-      new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      );
     await tick();
     controller.setSource(second);
     await tick();
     const aborted = requests[0].signal.aborted;
     requests[0].resolve(waveformEnvelope(first, { bucketCount: 2 }));
     await tick();
-    const staleVisible = document.querySelectorAll('.spectral-waveform-svg rect').length > 0;
+    const staleVisible =
+      document.querySelectorAll('.spectral-waveform-svg rect').length > 0;
     requests[1].resolve(waveformEnvelope(second, { bucketCount: 2 }));
     await tick();
-    const currentVisible = document.querySelectorAll('.spectral-waveform-svg rect').length > 0;
+    const currentVisible =
+      document.querySelectorAll('.spectral-waveform-svg rect').length > 0;
     const denseCount = requests[0].options.bucketCount;
     cleanup();
     const source = {
@@ -133,7 +161,8 @@ test('viewer reports content and overlay draws without observer errors disruptin
       },
     });
     await tick();
-    const explicitVisible = document.querySelectorAll('.spectral-waveform-svg rect').length > 0;
+    const explicitVisible =
+      document.querySelectorAll('.spectral-waveform-svg rect').length > 0;
     unmountExplicit();
     let sequentialReads = 0;
     let sequentialErrors = 0;
@@ -145,9 +174,13 @@ test('viewer reports content and overlay draws without observer errors disruptin
         return source.read(startFrame, frameCount);
       },
     });
-    const unmountSequential = mountWaveform(document.querySelector('#host')!, controller, {
-      onError: () => sequentialErrors++,
-    });
+    const unmountSequential = mountWaveform(
+      document.querySelector('#host')!,
+      controller,
+      {
+        onError: () => sequentialErrors++,
+      },
+    );
     await tick();
     unmountSequential();
     return {
@@ -176,16 +209,30 @@ test('viewer reports content and overlay draws without observer errors disruptin
   expect(
     samples.some(
       (sample) =>
-        sample.kind === 'waveform' && sample.contentDrawn && sample.hasData && sample.width > 0 && sample.height > 0,
+        sample.kind === 'waveform' &&
+        sample.contentDrawn &&
+        sample.hasData &&
+        sample.width > 0 &&
+        sample.height > 0,
     ),
   ).toBe(true);
-  expect(samples.some((sample) => !sample.contentDrawn && sample.hasData && sample.contentDurationMs === 0)).toBe(true);
-  expect(samples.every((sample) => sample.durationMs >= sample.contentDurationMs && sample.devicePixelRatio > 0)).toBe(
-    true,
-  );
+  expect(
+    samples.some(
+      (sample) =>
+        !sample.contentDrawn && sample.hasData && sample.contentDurationMs === 0,
+    ),
+  ).toBe(true);
+  expect(
+    samples.every(
+      (sample) =>
+        sample.durationMs >= sample.contentDurationMs && sample.devicePixelRatio > 0,
+    ),
+  ).toBe(true);
 });
 
-test('waveform retains and reprojects data while a zoomed envelope is pending', async ({ page }) => {
+test('waveform retains and reprojects data while a zoomed envelope is pending', async ({
+  page,
+}) => {
   await serveViewerModules(page);
   const result = await page.evaluate(async () => {
     const { createController } = (await import(
@@ -213,15 +260,25 @@ test('waveform retains and reprojects data while a zoomed envelope is pending', 
     }[] = [];
     const stop = mountWaveform(document.querySelector('#host')!, controller, {
       loadEnvelope: (_source, options, execution) =>
-        new Promise((resolve) => requests.push({ options, signal: execution!.signal!, resolve })),
+        new Promise((resolve) =>
+          requests.push({ options, signal: execution!.signal!, resolve }),
+        ),
     });
     const tick = () =>
-      new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      );
     const count = () => document.querySelectorAll('.spectral-waveform-svg rect').length;
-    const root = document.querySelector('[data-spectral-component="waveform-viewer"][data-spectral-part="root"]')!;
+    const root = document.querySelector(
+      '[data-spectral-component="waveform-viewer"][data-spectral-part="root"]',
+    )!;
     const loading = root.querySelector('[data-spectral-part="loading"]') as HTMLElement;
-    const busy = () => ({ busy: root.getAttribute('aria-busy'), labelVisible: !loading.hidden });
-    const finish = (index: number) => requests[index].resolve(waveformEnvelope(source, requests[index].options));
+    const busy = () => ({
+      busy: root.getAttribute('aria-busy'),
+      labelVisible: !loading.hidden,
+    });
+    const finish = (index: number) =>
+      requests[index].resolve(waveformEnvelope(source, requests[index].options));
     await tick();
     const initialBusy = busy();
     finish(0);
@@ -298,7 +355,13 @@ test('spectrogram viewer skips progress-only rasterization and reuses columns on
       channels: [new Float32Array(0)],
     };
     const metadata = powerSpectrogram(
-      stft(pcm, { fftSize: 4, windowLength: 4, hopSize: 4, window: 'rectangular', precision: 'float32' }),
+      stft(pcm, {
+        fftSize: 4,
+        windowLength: 4,
+        hopSize: 4,
+        window: 'rectangular',
+        precision: 'float32',
+      }),
     );
     const controller = createController();
     controller.setSource({
@@ -329,7 +392,9 @@ test('spectrogram viewer skips progress-only rasterization and reuses columns on
               resolve({
                 framesPerBucket: request.framesPerBucket,
                 channels: [
-                  new Float32Array(Math.ceil(2 / request.framesPerBucket) * metadata.shape.binCount).fill(0.5),
+                  new Float32Array(
+                    Math.ceil(2 / request.framesPerBucket) * metadata.shape.binCount,
+                  ).fill(0.5),
                 ],
               });
           }),
@@ -340,7 +405,9 @@ test('spectrogram viewer skips progress-only rasterization and reuses columns on
       onRender: (sample) => samples.push(sample),
     });
     const tick = () =>
-      new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      );
     await tick();
     reportProgress!(0.25);
     await tick();
@@ -351,7 +418,10 @@ test('spectrogram viewer skips progress-only rasterization and reuses columns on
     await tick();
     const first = samples.at(-1)?.rasterCache;
     const viewport = controller.getSnapshot().viewport!;
-    controller.setViewport({ timeSeconds: { min: 0, max: 0.875 }, frequencyHz: viewport.frequencyHz });
+    controller.setViewport({
+      timeSeconds: { min: 0, max: 0.875 },
+      frequencyHz: viewport.frequencyHz,
+    });
     await tick();
     const after = samples.at(-1)?.rasterCache;
     const beforeCursor = samples.filter((sample) => sample.contentDrawn).length;

@@ -1,3 +1,4 @@
+/** Borrowed player context and native transport subscriptions. */
 import {
   createContext,
   createMemo,
@@ -13,11 +14,21 @@ import type { PlayerSnapshot, SpectralPlayer } from '@spectral/player';
 const PlayerContext = createContext<Accessor<SpectralPlayer>>();
 
 /** A borrowed transport can be composed alongside SpectralProvider. */
-export function PlayerProvider(props: { player: SpectralPlayer; children: JSX.Element }): JSX.Element {
-  return <PlayerContext.Provider value={() => props.player}>{props.children}</PlayerContext.Provider>;
+export function PlayerProvider(props: {
+  player: SpectralPlayer;
+  children: JSX.Element;
+}): JSX.Element {
+  return (
+    <PlayerContext.Provider value={() => props.player}>
+      {props.children}
+    </PlayerContext.Provider>
+  );
 }
 
-export function usePlayer(player?: Accessor<SpectralPlayer | undefined>): Accessor<SpectralPlayer> {
+/** Resolve an explicitly supplied player or the nearest provider. */
+export function usePlayer(
+  player?: Accessor<SpectralPlayer | undefined>,
+): Accessor<SpectralPlayer> {
   const context = useContext(PlayerContext);
   return () => {
     const current = player?.() ?? context?.();
@@ -26,9 +37,13 @@ export function usePlayer(player?: Accessor<SpectralPlayer | undefined>): Access
   };
 }
 
-export function createPlayerSnapshot(player?: Accessor<SpectralPlayer>): Accessor<PlayerSnapshot> {
+/** Create a reactive accessor for the complete player snapshot. */
+export function createPlayerSnapshot(
+  player?: Accessor<SpectralPlayer>,
+): Accessor<PlayerSnapshot> {
   const current = usePlayer(player);
   const [snapshot, setSnapshot] = createSignal(current().getSnapshot());
+  // Resubscribe when the borrowed player changes and release the old subscription.
   createRenderEffect(() => {
     const instance = current();
     const unsubscribe = instance.subscribe(() => setSnapshot(instance.getSnapshot()));

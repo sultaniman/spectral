@@ -1,8 +1,11 @@
+/** Provide a Solid owner-bound fixture for testing mounted viewer option updates. */
+
 import { createSignal } from 'solid-js';
 import { render } from 'solid-js/web';
 import { WaveformViewer } from '../../../packages/solid/src/bindings.js';
 import { state } from '@spectral/viewer';
 
+/** Exercise viewer mounting, reactive option forwarding, controller replacement, and owner cleanup. */
 export async function run() {
   const host = document.createElement('div');
   document.body.append(host);

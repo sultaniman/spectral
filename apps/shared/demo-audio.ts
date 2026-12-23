@@ -1,9 +1,17 @@
+/** Generate the deterministic sample recording and its default spectrogram plan. */
 import type { PcmSignal } from '@spectral/core';
 import type { SpectrogramAnalysisPlan } from '@spectral/workers';
 
+/** Shared transform settings for playground sample analysis. */
 export const defaultSpectrogramPlan = {
   output: 'power',
-  stft: { fftSize: 1024, windowLength: 1024, hopSize: 256, window: 'hann-periodic', precision: 'float32' },
+  stft: {
+    fftSize: 1024,
+    windowLength: 1024,
+    hopSize: 256,
+    window: 'hann-periodic',
+    precision: 'float32',
+  },
   decibels: { reference: 65536, floorDb: -80 },
 } as const satisfies SpectrogramAnalysisPlan;
 
@@ -31,17 +39,26 @@ export function createDemoPcm(): PcmSignal {
       0.18 * Math.sin(phase * 3) +
       0.11 * Math.sin(phase * 5) +
       0.055 * Math.sin(phase * 7);
-    const glide = Math.sin(2 * Math.PI * ((5000 - note * 700) * noteTime - 700 * noteTime * noteTime));
+    const glide = Math.sin(
+      2 * Math.PI * ((5000 - note * 700) * noteTime - 700 * noteTime * noteTime),
+    );
     const pulse = Math.exp(-noteTime * 42);
     noiseState = (Math.imul(noiseState, 1664525) + 1013904223) >>> 0;
     const noise = (noiseState / 0xffffffff) * 2 - 1;
-    const modulation = 0.72 + 0.28 * Math.sin(2 * Math.PI * (1.2 + note * 0.4) * noteTime);
+    const modulation =
+      0.72 + 0.28 * Math.sin(2 * Math.PI * (1.2 + note * 0.4) * noteTime);
     const envelope = attack * release * modulation;
 
-    left[frame] = 0.42 * harmonics * envelope + 0.09 * glide * attack * release + 0.12 * noise * pulse;
+    left[frame] =
+      0.42 * harmonics * envelope +
+      0.09 * glide * attack * release +
+      0.12 * noise * pulse;
     right[frame] =
       0.33 * harmonics * envelope +
-      0.075 * Math.sin(2 * Math.PI * (1700 * noteTime + 880 * noteTime * noteTime)) * attack * release +
+      0.075 *
+        Math.sin(2 * Math.PI * (1700 * noteTime + 880 * noteTime * noteTime)) *
+        attack *
+        release +
       0.055 * Math.sin(phase * 4) * envelope +
       0.08 * noise * pulse;
   }

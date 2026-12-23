@@ -1,0 +1,62 @@
+/** Map the playground theme to library tokens and light or dark values. */
+:root {
+  --font-sans: var(--spectral-font-family, system-ui, sans-serif);
+  --font-mono: var(--spectral-font-mono, ui-monospace, monospace);
+  --font-weight-normal: var(--spectral-font-weight-normal, 400);
+  --font-weight-medium: var(--spectral-font-weight-medium, 500);
+  --font-weight-semibold: var(--spectral-font-weight-semibold, 600);
+  --text-xxs: var(--spectral-text-xxs, 10px);
+  --text-xs: var(--spectral-text-xs, 11px);
+  --text-sm: var(--spectral-text-sm, 12px);
+  --text-md: var(--spectral-text-md, 13px);
+  --text-lg: var(--spectral-text-lg, 14px);
+  --text-xl: var(--spectral-text-xl, 18px);
+  --leading-tight: var(--spectral-line-height-tight, 1.2);
+  --leading-normal: var(--spectral-line-height-normal, 1.4);
+  --space-1: var(--spectral-space-1, 4px);
+  --space-2: var(--spectral-space-2, 8px);
+  --space-3: var(--spectral-space-3, 12px);
+  --space-4: var(--spectral-space-4, 16px);
+  --space-5: var(--spectral-space-5, 20px);
+
+  --surface-app: var(--spectral-background, #fff);
+  --surface-ground: var(--spectral-background, #fff);
+  --surface-base: var(--spectral-surface, #f5f5f5);
+  --surface-card: var(--spectral-surface, #f5f5f5);
+  --surface-raised: var(--spectral-surface, #f5f5f5);
+  --surface-sunken: var(--spectral-plot-background, #fff);
+  --surface-selected: var(--spectral-accent, #111);
+  --text-primary: var(--spectral-foreground, #111);
+  --text-secondary: var(--spectral-foreground, #111);
+  --text-muted: var(--spectral-muted, #595959);
+  --border-faint: var(--spectral-border, #bdbdbd);
+  --border-subtle: var(--spectral-border, #bdbdbd);
+  --border-default: var(--spectral-border-strong, #767676);
+  --border-strong: var(--spectral-border-strong, #767676);
+  --action-primary-text: var(--spectral-accent-foreground, #fff);
+  --interaction-hover: var(--spectral-surface-hover, #e8e8e8);
+  --color-focus-ring: var(--spectral-accent, #111);
+  --shadow-sm: none;
+  --waveform: var(--spectral-waveform, var(--text-primary));
+  --playhead: var(--spectral-playhead, var(--text-primary));
+  --cursor: var(--spectral-cursor, var(--text-muted));
+  --selection: var(--spectral-selection, var(--text-primary));
+  --status-ready: var(--text-primary);
+  --status-running: var(--text-muted);
+  --status-error: var(--text-primary);
+  --error-background: var(--surface-card);
+  --error-border: var(--border-strong);
+  --channel-marker-background: var(--surface-selected);
+  --channel-marker-border: var(--border-strong);
+  --channel-marker-text: var(--action-primary-text);
+  --selected-text: var(--action-primary-text);
+
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  line-height: var(--leading-normal);
+  color: var(--text-primary);
+  background: var(--surface-app);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}

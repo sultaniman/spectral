@@ -1,7 +1,14 @@
+/** Connect Solid plot navigation controls to the shared controller. */
 import { Show } from 'solid-js';
 import { Button, createSpectralSelector, useSpectralController } from '@spectral/solid';
-import { sameWorkspace, selectWorkspace } from '@spectral/playground-shared/workspace';
+import {
+  canPanWorkspace,
+  sameWorkspace,
+  selectWorkspace,
+} from '@spectral/playground-shared/workspace';
+import toolbarStyles from '@spectral/playground-shared/toolbar.module.css';
 
+/** Render viewport navigation controls for the current workspace. */
 export function PlotNavigation(props: {
   class?: string;
   frequency?: boolean;
@@ -11,31 +18,17 @@ export function PlotNavigation(props: {
   const controller = useSpectralController();
   const snapshot = createSpectralSelector(selectWorkspace, sameWorkspace);
   const timeRange = () => snapshot().timeRange;
-  const frequencyRange = () => snapshot().viewport?.frequencyHz;
-  const timeBounds = () =>
-    snapshot().viewportModel?.bounds.timeSeconds ?? { min: 0, max: snapshot().sourceDurationSeconds ?? 0 };
-  const frequencyBounds = () => snapshot().viewportModel?.bounds.frequencyHz;
-  const canPan = (direction: 'left' | 'right' | 'up' | 'down') => {
-    const time = timeRange();
-    const frequency = frequencyRange();
-    const bounds = frequencyBounds();
-    switch (direction) {
-      case 'left':
-        return !!time && time.min > timeBounds().min;
-      case 'right':
-        return !!time && time.max < timeBounds().max;
-      case 'up':
-        return !!frequency && !!bounds && frequency.max < bounds.max;
-      case 'down':
-        return !!frequency && !!bounds && frequency.min > bounds.min;
-    }
-  };
+  const canPan = (direction: 'left' | 'right' | 'up' | 'down') =>
+    canPanWorkspace(snapshot(), direction);
 
   return (
-    <div class={`toolbar-navigation${props.class ? ` ${props.class}` : ''}`} aria-label="Timeline navigation">
-      <div class="tool-group">
+    <div
+      class={`toolbar-navigation ${toolbarStyles.toolbarNavigation}${props.class ? ` ${props.class}` : ''}`}
+      aria-label="Timeline navigation"
+    >
+      <div class={`tool-group ${toolbarStyles.toolGroup}`}>
         <Button
-          class="icon-button"
+          class={`icon-button ${toolbarStyles.iconButton}`}
           data-spectral-icon-only=""
           aria-label="Zoom out"
           title="Zoom out"
@@ -45,7 +38,7 @@ export function PlotNavigation(props: {
           <span class="icon icon-minus" data-spectral-part="icon" aria-hidden="true" />
         </Button>
         <Button
-          class="icon-button"
+          class={`icon-button ${toolbarStyles.iconButton}`}
           data-spectral-icon-only=""
           aria-label="Zoom in"
           title="Zoom in"
@@ -56,7 +49,7 @@ export function PlotNavigation(props: {
         </Button>
       </div>
       <Button
-        class="fit-button"
+        class={`fit-button ${toolbarStyles.fitButton}`}
         aria-label="Pan tool"
         aria-pressed={props.panMode}
         title="Pan by dragging the plot"
@@ -65,9 +58,9 @@ export function PlotNavigation(props: {
       >
         Pan
       </Button>
-      <div class="tool-group">
+      <div class={`tool-group ${toolbarStyles.toolGroup}`}>
         <Button
-          class="icon-button"
+          class={`icon-button ${toolbarStyles.iconButton}`}
           data-spectral-icon-only=""
           aria-label="Pan left"
           title="Pan left"
@@ -77,7 +70,7 @@ export function PlotNavigation(props: {
           <span class="icon icon-left" data-spectral-part="icon" aria-hidden="true" />
         </Button>
         <Button
-          class="icon-button"
+          class={`icon-button ${toolbarStyles.iconButton}`}
           data-spectral-icon-only=""
           aria-label="Pan right"
           title="Pan right"
@@ -88,38 +81,48 @@ export function PlotNavigation(props: {
         </Button>
         <Show when={props.frequency}>
           <Button
-            class="icon-button"
+            class={`icon-button ${toolbarStyles.iconButton}`}
             data-spectral-icon-only=""
             aria-label="Pan up"
             title="Pan to higher frequencies"
             disabled={!canPan('up')}
             onClick={() => controller().pan({ frequency: 0.5 })}
           >
-            <span class="icon icon-left icon-up" data-spectral-part="icon" aria-hidden="true" />
+            <span
+              class="icon icon-left icon-up"
+              data-spectral-part="icon"
+              aria-hidden="true"
+            />
           </Button>
           <Button
-            class="icon-button"
+            class={`icon-button ${toolbarStyles.iconButton}`}
             data-spectral-icon-only=""
             aria-label="Pan down"
             title="Pan to lower frequencies"
             disabled={!canPan('down')}
             onClick={() => controller().pan({ frequency: -0.5 })}
           >
-            <span class="icon icon-left icon-down" data-spectral-part="icon" aria-hidden="true" />
+            <span
+              class="icon icon-left icon-down"
+              data-spectral-part="icon"
+              aria-hidden="true"
+            />
           </Button>
         </Show>
       </div>
       <Button
-        class="fit-button"
+        class={`fit-button ${toolbarStyles.fitButton}`}
         aria-label="Zoom to selection"
         title="Zoom to selection"
-        disabled={!snapshot().selections.length || !timeRange() || !!snapshot().selectionPreview}
+        disabled={
+          !snapshot().selections.length || !timeRange() || !!snapshot().selectionPreview
+        }
         onClick={() => controller().fitSelection()}
       >
         Zoom selection
       </Button>
       <Button
-        class="fit-button"
+        class={`fit-button ${toolbarStyles.fitButton}`}
         aria-label="Fit view"
         disabled={!timeRange()}
         onClick={() => controller().resetViewport()}

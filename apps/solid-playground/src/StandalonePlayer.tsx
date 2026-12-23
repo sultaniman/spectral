@@ -1,8 +1,7 @@
+/** Compose standalone waveform and spectrogram player demonstrations. */
 import { createSignal, For, onCleanup, Show } from 'solid-js';
 import { createController } from '@spectral/controller';
 import { createPlayer, connectPlayer } from '@spectral/player';
-import { decodeAudio } from '@spectral/audio-file';
-import type { PcmSignal } from '@spectral/core';
 import {
   Button,
   Checkbox,
@@ -16,11 +15,9 @@ import {
   usePlayer,
   useSpectralController,
 } from '@spectral/solid';
-import { createDemoPcm, defaultSpectrogramPlan } from '@spectral/playground-shared/demo-audio';
-import { createDemoWave } from '@spectral/playground-shared/playback';
-import { startPlaygroundAnalysis } from '@spectral/playground-shared/analysis';
+import { defaultSpectrogramPlan } from '@spectral/playground-shared/demo-audio';
+import { createSourceSession } from '@spectral/playground-shared/source-session';
 import {
-  SAMPLE_NAME,
   analysisStatus,
   channelLabel,
   formatFrequency,
@@ -34,33 +31,42 @@ import {
 import { PlayerControls } from './PlayerControls.js';
 import { PlotNavigation } from './PlotNavigation.js';
 import { useStudioHeader } from './studio-layout.js';
-import { waveformPresetOptions, waveformPresets, type WaveformPreset } from './waveform-presets.js';
+import {
+  waveformPresetOptions,
+  waveformPresets,
+  type WaveformPreset,
+} from './waveform-presets.js';
+import styles from './standalone.module.css';
+import workspaceStyles from '@spectral/playground-shared/workspace.module.css';
 
 type PlotKind = 'waveform' | 'spectrogram';
 
+/** Create the route-local source session and plot controls using the provided player and controller. */
 function PlayerDemo(props: { kind: PlotKind }) {
   const c = useSpectralController();
   const p = usePlayer();
   const s = createSpectralSelector(selectWorkspace, sameWorkspace);
   const isSpectrogram = props.kind === 'spectrogram';
   const plotLabel = isSpectrogram ? 'Spectrogram' : 'Waveform';
-  const [fileName, setFileName] = createSignal(SAMPLE_NAME);
-  const [error, setError] = createSignal('');
-  const [opening, setOpening] = createSignal(false);
+  const [viewerError, setError] = createSignal('');
   const [showPlot, setShowPlot] = createSignal(true);
   const [showTimeAxis, setShowTimeAxis] = createSignal(isSpectrogram);
   const [showVerticalAxis, setShowVerticalAxis] = createSignal(isSpectrogram);
   const [showLegend, setShowLegend] = createSignal(true);
   const [panMode, setPanMode] = createSignal(false);
-  const [selectionMode, setSelectionMode] = createSignal<'time' | 'time-frequency'>('time-frequency');
+  const [selectionMode, setSelectionMode] = createSignal<'time' | 'time-frequency'>(
+    'time-frequency',
+  );
   const [preset, setPreset] = createSignal<WaveformPreset>('square');
   const channels = () => sourceChannelCount(s());
   const range = () => s().timeRange;
   const selection = () => s().selectionPreview ?? s().selections.at(-1);
   const committedSelection = () => s().selections.at(-1)?.timeSeconds;
   const intensityRange = () => s().display.intensity?.options.range;
-  const dynamicRange = () => (intensityRange() ? intensityRange()!.max - intensityRange()!.min : 80);
-  const frequencyScale = () => (s().display.viewportOptions.frequencyScale === 'log' ? 'log' : 'linear');
+  const dynamicRange = () =>
+    intensityRange() ? intensityRange()!.max - intensityRange()!.min : 80;
+  const frequencyScale = () =>
+    s().display.viewportOptions.frequencyScale === 'log' ? 'log' : 'linear';
   const palette = () => {
     const definition = s().display.colorMapDefinition;
     return typeof definition === 'string' ? definition : 'grayscale';
@@ -73,62 +79,57 @@ function PlayerDemo(props: { kind: PlotKind }) {
         : String(analysis.error)
       : '';
   };
+  const sourceSession = createSourceSession({
+    controller: c(),
+    player: p(),
+    mode: props.kind,
+    ...(isSpectrogram
+      ? {
+          viewportOptions: (source) => {
+            const scale = frequencyScale();
+            const duration = source.frameCount / source.sampleRate;
+            return {
+              frequencyScale: scale,
+              ...(duration > 0 ? { timeBounds: { min: 0, max: duration } } : {}),
+              ...(scale === 'log'
+                ? {
+                    frequencyBounds: {
+                      min: source.sampleRate / defaultSpectrogramPlan.stft.fftSize,
+                      max: source.sampleRate / 2,
+                    },
+                  }
+                : {}),
+            };
+          },
+        }
+      : {}),
+  });
+  const [sourceState, setSourceState] = createSignal(sourceSession.getSnapshot());
+  const unsubscribeSource = sourceSession.subscribe(() =>
+    setSourceState(sourceSession.getSnapshot()),
+  );
+  const fileName = () => sourceState().fileName;
+  const opening = () => sourceState().isOpening;
+  const error = () => viewerError() || sourceState().error;
   const status = () => analysisStatus(s().analysis, opening());
-  let loadRevision = 0;
 
-  function setSource(source: PcmSignal, encoded: Blob, name: string) {
-    if (isSpectrogram) {
-      const scale = frequencyScale();
-      const duration = source.frameCount / source.sampleRate;
-      startPlaygroundAnalysis(c(), source, {
-        frequencyScale: scale,
-        ...(duration > 0 ? { timeBounds: { min: 0, max: duration } } : {}),
-        ...(scale === 'log'
-          ? {
-              frequencyBounds: {
-                min: source.sampleRate / defaultSpectrogramPlan.stft.fftSize,
-                max: source.sampleRate / 2,
-              },
-            }
-          : {}),
-      });
-    } else c().setSource(source);
-    p().setSource(encoded);
-    setFileName(name);
-  }
-
+  /** Clear viewer errors before restoring the shared sample. */
   function loadSample() {
-    loadRevision++;
     setError('');
-    setOpening(false);
-    const pcm = createDemoPcm();
-    setSource(pcm, createDemoWave(pcm), SAMPLE_NAME);
+    sourceSession.loadSample();
   }
 
-  async function openFile(file: File) {
-    const revision = ++loadRevision;
-    setOpening(true);
+  /** Clear viewer errors and delegate local decoding to the source session. */
+  function openFile(file: File) {
     setError('');
-    let context: AudioContext | undefined;
-    try {
-      context = new AudioContext();
-      const source = await decodeAudio(await file.arrayBuffer(), context);
-      if (revision === loadRevision) setSource(source, file, file.name);
-    } catch (cause) {
-      if (revision === loadRevision) setError(cause instanceof Error ? cause.message : 'Could not open audio file');
-    } finally {
-      if (context) {
-        await context.close().catch((cause: unknown) => {
-          if (revision === loadRevision)
-            setError(cause instanceof Error ? cause.message : 'Could not close audio context');
-        });
-      }
-      if (revision === loadRevision) setOpening(false);
-    }
+    return sourceSession.openFile(file);
   }
 
   loadSample();
-  onCleanup(() => loadRevision++);
+  onCleanup(() => {
+    unsubscribeSource();
+    sourceSession.dispose();
+  });
 
   useStudioHeader({
     get fileName() {
@@ -148,15 +149,17 @@ function PlayerDemo(props: { kind: PlotKind }) {
   });
 
   return (
-    <div class="player-demo-content">
-      <div class="player-demo-heading">
+    <div class={`player-demo-content ${styles.content}`}>
+      <div class={`player-demo-heading ${styles.heading}`}>
         <h2>Player &amp; {props.kind}</h2>
         <Show when={opening() || isSpectrogram}>
           <span
             class="analysis-indicator"
             data-status={status().status}
             role="status"
-            data-testid={isSpectrogram ? 'spectrogram-analysis-status' : 'analysis-indicator'}
+            data-testid={
+              isSpectrogram ? 'spectrogram-analysis-status' : 'analysis-indicator'
+            }
           >
             <i aria-hidden="true" />
             {status().label}
@@ -174,18 +177,21 @@ function PlayerDemo(props: { kind: PlotKind }) {
         </p>
       </Show>
       <section
-        class="plot-player"
+        class={`plot-player ${styles.plotPlayer}`}
         aria-label={`${plotLabel} player`}
         data-spectral-busy={opening() ? '' : undefined}
         aria-busy={opening()}
       >
-        <div class="plot-player-toolbar">
+        <div class={`plot-player-toolbar ${styles.toolbar}`}>
           <label class="checkbox-row">
-            <Checkbox checked={showPlot()} onChange={(event) => setShowPlot(event.currentTarget.checked)} />
+            <Checkbox
+              checked={showPlot()}
+              onChange={(event) => setShowPlot(event.currentTarget.checked)}
+            />
             {plotLabel}
           </label>
           <Show when={showPlot()}>
-            <div class="plot-player-options">
+            <div class={`plot-player-options ${styles.options}`}>
               <label>
                 Channel
                 <Select
@@ -193,10 +199,21 @@ function PlayerDemo(props: { kind: PlotKind }) {
                   controlSize="sm"
                   value={String(s().channelIndex ?? 0)}
                   disabled={channels() <= 1}
-                  onChange={(event) => c().setChannelIndex(Number(event.currentTarget.value))}
+                  onChange={(event) =>
+                    c().setChannelIndex(Number(event.currentTarget.value))
+                  }
                 >
-                  <For each={Array.from({ length: Math.max(1, channels()) }, (_, index) => index)}>
-                    {(index) => <option value={index}>{channelLabel(index, Math.max(1, channels()))}</option>}
+                  <For
+                    each={Array.from(
+                      { length: Math.max(1, channels()) },
+                      (_, index) => index,
+                    )}
+                  >
+                    {(index) => (
+                      <option value={index}>
+                        {channelLabel(index, Math.max(1, channels()))}
+                      </option>
+                    )}
                   </For>
                 </Select>
               </label>
@@ -208,7 +225,9 @@ function PlayerDemo(props: { kind: PlotKind }) {
                     <Select
                       value={preset()}
                       controlSize="sm"
-                      onChange={(event) => setPreset(event.currentTarget.value as WaveformPreset)}
+                      onChange={(event) =>
+                        setPreset(event.currentTarget.value as WaveformPreset)
+                      }
                     >
                       <For each={waveformPresetOptions}>
                         {({ value, label }) => <option value={value}>{label}</option>}
@@ -223,7 +242,12 @@ function PlayerDemo(props: { kind: PlotKind }) {
                     controlSize="sm"
                     value={frequencyScale()}
                     disabled={!s().viewportModel}
-                    onChange={(event) => setFrequencyScale(c(), event.currentTarget.value as 'linear' | 'log')}
+                    onChange={(event) =>
+                      setFrequencyScale(
+                        c(),
+                        event.currentTarget.value as 'linear' | 'log',
+                      )
+                    }
                   >
                     <option value="linear">Linear</option>
                     <option value="log">Logarithmic</option>
@@ -235,7 +259,9 @@ function PlayerDemo(props: { kind: PlotKind }) {
                     controlSize="sm"
                     value={palette()}
                     onChange={(event) =>
-                      c().setColorMap(event.currentTarget.value as 'viridis' | 'magma' | 'grayscale')
+                      c().setColorMap(
+                        event.currentTarget.value as 'viridis' | 'magma' | 'grayscale',
+                      )
                     }
                   >
                     <option value="grayscale">Grayscale</option>
@@ -249,7 +275,11 @@ function PlayerDemo(props: { kind: PlotKind }) {
                     aria-label="Selection mode"
                     controlSize="sm"
                     value={selectionMode()}
-                    onChange={(event) => setSelectionMode(event.currentTarget.value as 'time' | 'time-frequency')}
+                    onChange={(event) =>
+                      setSelectionMode(
+                        event.currentTarget.value as 'time' | 'time-frequency',
+                      )
+                    }
                   >
                     <option value="time-frequency">Time &amp; frequency</option>
                     <option value="time">Time</option>
@@ -257,7 +287,10 @@ function PlayerDemo(props: { kind: PlotKind }) {
                 </label>
               </Show>
               <label class="checkbox-row">
-                <Checkbox checked={showTimeAxis()} onChange={(event) => setShowTimeAxis(event.currentTarget.checked)} />
+                <Checkbox
+                  checked={showTimeAxis()}
+                  onChange={(event) => setShowTimeAxis(event.currentTarget.checked)}
+                />
                 Time axis
               </label>
               <label class="checkbox-row">
@@ -269,13 +302,16 @@ function PlayerDemo(props: { kind: PlotKind }) {
               </label>
               <Show when={isSpectrogram}>
                 <label class="checkbox-row">
-                  <Checkbox checked={showLegend()} onChange={(event) => setShowLegend(event.currentTarget.checked)} />
+                  <Checkbox
+                    checked={showLegend()}
+                    onChange={(event) => setShowLegend(event.currentTarget.checked)}
+                  />
                   Color legend
                 </label>
               </Show>
             </div>
             <PlotNavigation
-              class="plot-player-navigation"
+              class={`plot-player-navigation ${styles.navigation}`}
               frequency={isSpectrogram}
               panMode={panMode()}
               onPanModeChange={setPanMode}
@@ -284,7 +320,7 @@ function PlayerDemo(props: { kind: PlotKind }) {
         </div>
         <Show when={showPlot()}>
           <Show when={isSpectrogram}>
-            <div class="spectrogram-display-controls">
+            <div class={`spectrogram-display-controls ${styles.displayControls}`}>
               <span class="technical-value">Dynamic range</span>
               <RangeSlider
                 aria-label="Dynamic range"
@@ -306,37 +342,46 @@ function PlayerDemo(props: { kind: PlotKind }) {
               </Show>
             </div>
           </Show>
-          <div class="plot-player-surface">
+          <div class={`plot-player-surface ${styles.surface}`}>
             <Show
               when={isSpectrogram}
               fallback={
                 <WaveformViewer
-                  class="plot-host waveform-host player-demo-waveform"
+                  class={`plot-host waveform-host player-demo-waveform ${workspaceStyles.plotHost} ${workspaceStyles.waveformHost} ${styles.waveform}`}
                   axes={{ time: showTimeAxis(), vertical: showVerticalAxis() }}
                   dragMode={panMode() ? 'pan' : 'select'}
                   wheelZoom
                   waveformStyle={waveformPresets[preset()]}
-                  onError={(cause) => setError(cause instanceof Error ? cause.message : 'Waveform viewer error')}
+                  onError={(cause) =>
+                    setError(
+                      cause instanceof Error ? cause.message : 'Waveform viewer error',
+                    )
+                  }
                 />
               }
             >
               <SpectrogramViewer
-                class="plot-host spectrogram-host player-demo-spectrogram"
+                class={`plot-host spectrogram-host player-demo-spectrogram ${workspaceStyles.plotHost} ${workspaceStyles.spectrogramHost} ${styles.spectrogram}`}
                 axes={{ time: showTimeAxis(), vertical: showVerticalAxis() }}
                 dragMode={panMode() ? 'pan' : 'select'}
                 wheelZoom
                 selectionMode={selectionMode()}
-                onError={(cause) => setError(cause instanceof Error ? cause.message : 'Spectrogram viewer error')}
+                onError={(cause) =>
+                  setError(
+                    cause instanceof Error ? cause.message : 'Spectrogram viewer error',
+                  )
+                }
               />
             </Show>
           </div>
-          <div class="plot-player-readout">
+          <div class={`plot-player-readout ${styles.readout}`}>
             <span class="technical-value" data-testid={`${props.kind}-window`}>
               {range() ? `${range()!.min.toFixed(2)}–${range()!.max.toFixed(2)} s` : '—'}
             </span>
             <Show when={isSpectrogram && s().viewport?.frequencyHz}>
               <span class="technical-value" data-testid="spectrogram-frequency-window">
-                {formatFrequency(s().viewport!.frequencyHz.min)}–{formatFrequency(s().viewport!.frequencyHz.max)}
+                {formatFrequency(s().viewport!.frequencyHz.min)}–
+                {formatFrequency(s().viewport!.frequencyHz.max)}
               </span>
             </Show>
             <span class="technical-value" data-testid={`${props.kind}-cursor`}>
@@ -367,11 +412,15 @@ function PlayerDemo(props: { kind: PlotKind }) {
   );
 }
 
+/** Mount a standalone player with either a waveform or spectrogram. */
 export function StandalonePlayer(props: { kind: PlotKind }) {
   const controller = createController();
   if (props.kind === 'spectrogram') controller.setColorMap('grayscale');
   const player = createPlayer();
-  const disconnect = connectPlayer(player, controller, { followPlayback: true, followSelection: true });
+  const disconnect = connectPlayer(player, controller, {
+    followPlayback: true,
+    followSelection: true,
+  });
   onCleanup(() => {
     disconnect();
     player.dispose();

@@ -1,3 +1,4 @@
+/** Configure the React playground development and preview servers. */
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 

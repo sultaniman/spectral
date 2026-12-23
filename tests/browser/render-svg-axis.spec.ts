@@ -1,9 +1,13 @@
+/** Verify SVG axis ticks, label placement, redraw behavior, and unrelated node preservation. */
+
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 
 const origin = 'http://spectral.test';
 
-test('draws aligned axes and preserves other SVG content on redraw and invalid input', async ({ page }) => {
+test('draws aligned axes and preserves other SVG content on redraw and invalid input', async ({
+  page,
+}) => {
   await page.route(`${origin}/`, (route) =>
     route.fulfill({
       contentType: 'text/html',
@@ -11,8 +15,12 @@ test('draws aligned axes and preserves other SVG content on redraw and invalid i
     }),
   );
   for (const name of ['core', 'visualization', 'render-svg']) {
-    const path = fileURLToPath(new URL(`../../packages/${name}/dist/index.js`, import.meta.url));
-    await page.route(`${origin}/${name}.js`, (route) => route.fulfill({ contentType: 'text/javascript', path }));
+    const path = fileURLToPath(
+      new URL(`../../packages/${name}/dist/index.js`, import.meta.url),
+    );
+    await page.route(`${origin}/${name}.js`, (route) =>
+      route.fulfill({ contentType: 'text/javascript', path }),
+    );
   }
   await page.goto(`${origin}/`);
   const result = await page.evaluate(async () => {
@@ -29,7 +37,9 @@ test('draws aligned axes and preserves other SVG content on redraw and invalid i
       createAmplitudeTicks,
       createSpectrogramModel,
       createViewportModel,
-    } = (await import(visualizationUrl)) as typeof import('../../packages/visualization/src/index.js');
+    } = (await import(
+      visualizationUrl
+    )) as typeof import('../../packages/visualization/src/index.js');
     const { drawAxis, drawWaveform } = (await import(
       svgUrl
     )) as typeof import('../../packages/render-svg/src/index.js');
@@ -42,14 +52,25 @@ test('draws aligned axes and preserves other SVG content on redraw and invalid i
       sampleUnit: null,
     };
     const result = powerSpectrogram(
-      stft(pcm, { fftSize: 4, windowLength: 4, hopSize: 2, window: 'rectangular', precision: 'float32' }),
+      stft(pcm, {
+        fftSize: 4,
+        windowLength: 4,
+        hopSize: 2,
+        window: 'rectangular',
+        precision: 'float32',
+      }),
     );
-    const model = createViewportModel(createSpectrogramModel(result), { frequencyScale: 'linear' });
+    const model = createViewportModel(createSpectrogramModel(result), {
+      frequencyScale: 'linear',
+    });
     if (!model) throw new Error('Expected a nonempty viewport');
 
     const timePosition = { start: 0, end: 100 };
     const verticalPosition = { start: 100, end: 0 };
-    const scales = model.scales(model.bounds, { time: timePosition, frequency: verticalPosition });
+    const scales = model.scales(model.bounds, {
+      time: timePosition,
+      frequency: verticalPosition,
+    });
     const waveformTime = createLinearScale(model.bounds.timeSeconds, timePosition);
     const ns = 'http://www.w3.org/2000/svg';
     const waveform = document.createElementNS(ns, 'svg');
@@ -74,12 +95,26 @@ test('draws aligned axes and preserves other SVG content on redraw and invalid i
     const tickOptions = { minSpacing: 20 };
     const spectrogramTimeTicks = createTimeTicks(scales.time, tickOptions);
     const waveformTimeTicks = createTimeTicks(waveformTime, tickOptions);
-    drawAxis(a, { range: scales.time.range, ticks: spectrogramTimeTicks, side: 'bottom', offset: 40 });
-    drawAxis(b, { range: waveformTime.range, ticks: waveformTimeTicks, side: 'top', offset: 0 });
-    const positions = (group: SVGGElement) => Array.from(group.querySelectorAll('text'), (el) => el.getAttribute('x'));
+    drawAxis(a, {
+      range: scales.time.range,
+      ticks: spectrogramTimeTicks,
+      side: 'bottom',
+      offset: 40,
+    });
+    drawAxis(b, {
+      range: waveformTime.range,
+      ticks: waveformTimeTicks,
+      side: 'top',
+      offset: 0,
+    });
+    const positions = (group: SVGGElement) =>
+      Array.from(group.querySelectorAll('text'), (el) => el.getAttribute('x'));
     const aligned = [positions(a), positions(b)];
     const baseline = a.firstElementChild!.outerHTML;
-    const color = [getComputedStyle(a.firstElementChild!).stroke, getComputedStyle(a.querySelector('text')!).fill];
+    const color = [
+      getComputedStyle(a.firstElementChild!).stroke,
+      getComputedStyle(a.querySelector('text')!).fill,
+    ];
     const before = a.innerHTML;
     let threw = false;
     try {
@@ -94,12 +129,26 @@ test('draws aligned axes and preserves other SVG content on redraw and invalid i
     }
     const unchanged = a.innerHTML === before;
     const frequency = createFrequencyTicks(scales.frequency, model.frequencyScale);
-    drawAxis(a, { range: scales.frequency.range, ticks: frequency, side: 'left', offset: 10 });
-    const frequencyPositions = Array.from(a.querySelectorAll('text'), (el) => Number(el.getAttribute('y')));
+    drawAxis(a, {
+      range: scales.frequency.range,
+      ticks: frequency,
+      side: 'left',
+      offset: 10,
+    });
+    const frequencyPositions = Array.from(a.querySelectorAll('text'), (el) =>
+      Number(el.getAttribute('y')),
+    );
     const amplitudeScale = createLinearScale({ min: -1, max: 1 }, { start: 100, end: 0 });
     const amplitude = createAmplitudeTicks(amplitudeScale);
-    drawAxis(b, { range: amplitudeScale.range, ticks: amplitude, side: 'right', offset: 120 });
-    const amplitudePositions = Array.from(b.querySelectorAll('text'), (el) => Number(el.getAttribute('y')));
+    drawAxis(b, {
+      range: amplitudeScale.range,
+      ticks: amplitude,
+      side: 'right',
+      offset: 120,
+    });
+    const amplitudePositions = Array.from(b.querySelectorAll('text'), (el) =>
+      Number(el.getAttribute('y')),
+    );
     return {
       aligned,
       baseline,
@@ -113,7 +162,9 @@ test('draws aligned axes and preserves other SVG content on redraw and invalid i
       siblings: svg.children.length,
       preserved: svg.firstElementChild === sibling,
       preservedWaveform:
-        waveformBar !== null && waveform.firstElementChild === waveformBar && waveform.children.length === 4,
+        waveformBar !== null &&
+        waveform.firstElementChild === waveformBar &&
+        waveform.children.length === 4,
     };
   });
   expect(result.aligned[0]).toEqual(result.aligned[1]);

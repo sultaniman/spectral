@@ -5,15 +5,23 @@
   "type": "module",
   "exports": {
     "./analysis": "./analysis.ts",
+    "./source-session": "./source-session.ts",
     "./demo-audio": "./demo-audio.ts",
     "./playground.css": "./playground.css",
+    "./shell.module.css": "./shell.module.css",
+    "./workspace.module.css": "./workspace.module.css",
+    "./inspector.module.css": "./inspector.module.css",
+    "./toolbar.module.css": "./toolbar.module.css",
+    "./player.module.css": "./player.module.css",
     "./playback": "./playback.ts",
-    "./workspace": "./workspace.ts"
+    "./workspace": "./workspace.ts",
+    "./waveform-presets": "./waveform-presets.ts"
   },
   "dependencies": {
     "@spectral/audio-file": "workspace:*",
     "@spectral/controller": "workspace:*",
     "@spectral/core": "workspace:*",
+    "@spectral/player": "workspace:*",
     "@spectral/workers": "workspace:*"
   }
 }

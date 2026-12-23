@@ -1,0 +1,287 @@
+/** Style the analysis inspector independently of framework components. */
+.sideColumn {
+  min-inline-size: 0;
+  border-inline-start: 1px solid var(--border-faint);
+  background: var(--surface-card);
+}
+
+.inspectorHeading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-block-end: 1px solid var(--border-faint);
+
+  & :global(.icon) {
+    color: var(--text-muted);
+  }
+
+  & h2 {
+    font-size: var(--text-lg);
+  }
+}
+
+.inspectorSection {
+  padding: var(--space-3);
+  border-block-end: 1px solid var(--border-faint);
+
+  &:last-child {
+    border-block-end: 0;
+  }
+}
+
+.panelHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-end: var(--space-2);
+}
+
+.controlRow {
+  justify-content: space-between;
+  margin-block-start: var(--space-1);
+
+  & select {
+    flex: none;
+    justify-content: flex-start;
+    inline-size: 128px;
+    min-block-size: var(--spectral-control-height-sm, 26px);
+    padding-block: 2px;
+    padding-inline-start: var(--space-2);
+    border-color: var(--border-subtle);
+    background-color: var(--surface-sunken);
+    font-size: var(--text-sm);
+
+    &:hover:not(:disabled) {
+      background-color: var(--surface-raised);
+    }
+  }
+}
+
+.viewCheckboxes {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 7px 10px;
+  margin-block-start: 0;
+  padding-block-end: var(--space-2);
+  border-block-end: 1px solid var(--border-faint);
+}
+
+.scaleVisibility {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px 10px;
+  min-inline-size: 0;
+  margin: var(--space-3) 0 0;
+  padding: 0 0 var(--space-3);
+  border: 0;
+  border-block-end: 1px solid var(--border-faint);
+
+  & legend {
+    padding: 0 0 var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+  }
+
+  & :global(.checkbox-row) {
+    font-size: var(--text-sm);
+  }
+}
+
+.rangeField {
+  display: grid;
+  gap: var(--space-1);
+  margin-block-start: var(--space-3);
+
+  & .rangeLabel:first-child {
+    font-size: var(--text-sm);
+  }
+}
+
+.rangeLabel {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--text-xxs);
+  font-variant-numeric: tabular-nums;
+
+  & strong {
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+  }
+}
+
+.spectrumSection .rangeLabel {
+  margin-block-start: 6px;
+}
+
+.spectrumChart {
+  padding: var(--space-2);
+  border: 1px solid var(--border-faint);
+  border-radius: var(
+    --spectral-chart-radius,
+    var(--spectral-plot-radius, var(--spectral-radius, 0px))
+  );
+  background: var(--surface-sunken);
+}
+
+.customChart {
+  display: block;
+  inline-size: 100%;
+  block-size: 100px;
+  fill: var(--waveform);
+
+  & line {
+    stroke: var(--border-faint);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+}
+
+.spectrumAxis {
+  display: flex;
+  justify-content: space-between;
+  margin-block-start: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--text-xxs);
+}
+
+.inspectTime {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+
+  & span {
+    flex: none;
+  }
+
+  & input,
+  & :global([data-spectral-component='range-slider'][data-spectral-part='root']) {
+    flex: 1;
+    min-inline-size: 0;
+  }
+}
+
+.status {
+  color: var(--status-ready);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  text-transform: capitalize;
+}
+
+.readout {
+  display: grid;
+  margin: 0;
+
+  & > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-2);
+    padding: var(--space-2) 0;
+    border-block-end: 1px solid var(--border-faint);
+    font-size: var(--text-xs);
+
+    &:last-child {
+      border-block-end: 0;
+    }
+  }
+
+  & dt {
+    color: var(--text-muted);
+  }
+
+  & dd {
+    min-inline-size: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+}
+
+.clearSelection {
+  inline-size: 100%;
+  min-block-size: var(--spectral-control-height, 28px);
+  margin-block-start: var(--space-2);
+  padding: 4px 7px;
+  font-size: var(--text-sm);
+}
+
+.transformMeta {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-1);
+  margin-block-start: var(--space-2);
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--border-faint);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xxs);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (width >= 821px) and (height >= 600px) {
+  .sideColumn {
+    overflow: auto;
+  }
+}
+
+@container spectral-workspace (inline-size <= 1000px) {
+  .inspectorSection {
+    padding: 10px;
+  }
+
+  .viewCheckboxes {
+    gap: var(--space-2);
+
+    & :global(.checkbox-row) {
+      font-size: var(--text-xxs);
+    }
+  }
+}
+
+@container spectral-workspace (inline-size <= 820px) {
+  .sideColumn {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-block-start: 1px solid var(--border-faint);
+    border-inline-start: 0;
+  }
+
+  .inspectorHeading {
+    grid-column: 1 / -1;
+  }
+
+  .inspectorSection {
+    border-inline-end: 1px solid var(--border-faint);
+
+    &:last-child {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+@container spectral-workspace (inline-size <= 520px) {
+  .sideColumn {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .inspectorSection {
+    border-inline-end: 0;
+
+    &:last-child {
+      grid-column: auto;
+    }
+  }
+}

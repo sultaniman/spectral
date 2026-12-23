@@ -1,36 +1,49 @@
-import type { AnalysisState, ControllerSnapshot, SpectralController } from '@spectral/controller';
+/** Provide framework-neutral selectors, formatting, and display actions for the playgrounds. */
+import type {
+  AnalysisState,
+  ControllerSnapshot,
+  SpectralController,
+} from '@spectral/controller';
 
+/** Display name of the generated demonstration recording. */
 export const SAMPLE_NAME = 'Harmonic study.wav';
 
+/** Map controller analysis state and file opening to display labels and bounded progress. */
 export function analysisStatus(analysis: AnalysisState, opening: boolean) {
-  if (opening) return { status: 'opening', label: 'Opening audio…', progress: undefined };
+  if (opening) return { status: 'opening', label: 'Opening audio', progress: undefined };
 
   const labels = {
     idle: 'Waiting',
-    running: 'Analyzing audio…',
+    running: 'Analyzing audio',
     ready: 'Analysis ready',
+    limited: 'Analysis limited',
     error: 'Analysis failed',
     cancelled: 'Analysis cancelled',
   };
   const progress =
-    analysis.status === 'running' && analysis.progress !== undefined && Number.isFinite(analysis.progress)
+    analysis.status === 'running' &&
+    analysis.progress !== undefined &&
+    Number.isFinite(analysis.progress)
       ? Math.round(Math.max(0, Math.min(1, analysis.progress)) * 100)
       : undefined;
   return { status: analysis.status, label: labels[analysis.status], progress };
 }
 
+/** Themes available in the playground header. */
 export const workspaceThemeOptions = [
   { value: 'dark', label: 'Dark' },
   { value: 'light', label: 'Light' },
-  { value: 'darkroom', label: 'Darkroom' },
 ] as const;
 
+/** Theme identifier stored on the document root. */
 export type WorkspaceTheme = (typeof workspaceThemeOptions)[number]['value'];
 
+/** Apply playground theme tokens through the document root. */
 export function applyWorkspaceTheme(theme: WorkspaceTheme): void {
   document.documentElement.dataset.spectralTheme = theme;
 }
 
+/** Axis and legend toggles exposed by the workspace. */
 export const scaleVisibilityOptions = [
   { key: 'time', label: 'Time axis' },
   { key: 'amplitude', label: 'Amplitude axis' },
@@ -38,8 +51,13 @@ export const scaleVisibilityOptions = [
   { key: 'legend', label: 'Color legend' },
 ] as const;
 
-export type ScaleVisibility = Record<(typeof scaleVisibilityOptions)[number]['key'], boolean>;
+/** Visibility flags for each workspace scale. */
+export type ScaleVisibility = Record<
+  (typeof scaleVisibilityOptions)[number]['key'],
+  boolean
+>;
 
+/** Initial visibility of all workspace scales. */
 export const defaultScaleVisibility: ScaleVisibility = {
   time: true,
   amplitude: true,
@@ -55,26 +73,65 @@ export function selectWorkspace(snapshot: ControllerSnapshot): WorkspaceSnapshot
   return workspace;
 }
 
-export function sameWorkspace(left: WorkspaceSnapshot, right: WorkspaceSnapshot): boolean {
-  return (Object.keys(left) as (keyof WorkspaceSnapshot)[]).every((key) => Object.is(left[key], right[key]));
+/** Compare selected workspace fields by identity to avoid playback-only rerenders. */
+export function sameWorkspace(
+  left: WorkspaceSnapshot,
+  right: WorkspaceSnapshot,
+): boolean {
+  return (Object.keys(left) as (keyof WorkspaceSnapshot)[]).every((key) =>
+    Object.is(left[key], right[key]),
+  );
 }
 
+/** Check whether the current viewport has room to pan in a direction. */
+export function canPanWorkspace(
+  snapshot: ReturnType<typeof selectWorkspace>,
+  direction: 'left' | 'right' | 'up' | 'down',
+): boolean {
+  const time = snapshot.timeRange;
+  const frequency = snapshot.viewport?.frequencyHz;
+  const timeBounds = snapshot.viewportModel?.bounds.timeSeconds ?? {
+    min: 0,
+    max: snapshot.sourceDurationSeconds ?? 0,
+  };
+  const frequencyBounds = snapshot.viewportModel?.bounds.frequencyHz;
+
+  switch (direction) {
+    case 'left':
+      return !!time && time.min > timeBounds.min;
+    case 'right':
+      return !!time && time.max < timeBounds.max;
+    case 'up':
+      return !!frequency && !!frequencyBounds && frequency.max < frequencyBounds.max;
+    case 'down':
+      return !!frequency && !!frequencyBounds && frequency.min > frequencyBounds.min;
+  }
+}
+
+/** Count channels in either a decoded PCM source or a range source. */
 export function sourceChannelCount(snapshot: WorkspaceSnapshot): number {
   const source = snapshot.source;
   if (!source) return 0;
   return 'channels' in source ? source.channels.length : source.channelCount;
 }
 
+/** Prefer analyzed channel metadata when available, falling back to the source. */
 export function displayChannelCount(snapshot: WorkspaceSnapshot): number {
-  return snapshot.tiled?.model.channelCount ?? snapshot.spectrogram?.channelCount ?? sourceChannelCount(snapshot);
+  return (
+    snapshot.tiled?.model.channelCount ??
+    snapshot.spectrogram?.channelCount ??
+    sourceChannelCount(snapshot)
+  );
 }
 
+/** Format common mono and stereo channel names for controls. */
 export function channelLabel(channel: number, count: number): string {
   if (count === 1) return 'Mono';
   if (count === 2) return channel === 0 ? 'Left' : 'Right';
   return `Channel ${channel + 1}`;
 }
 
+/** Format a time in milliseconds, or a placeholder when unavailable. */
 export function formatClock(seconds: number | undefined): string {
   if (seconds === undefined || !Number.isFinite(seconds)) return '—';
   const milliseconds = Math.max(0, Math.round(seconds * 1000));
@@ -83,10 +140,14 @@ export function formatClock(seconds: number | undefined): string {
   return `${String(minutes).padStart(2, '0')}:${String(wholeSeconds).padStart(2, '0')}.${String(milliseconds % 1000).padStart(3, '0')}`;
 }
 
+/** Format a frequency in hertz or kilohertz for display. */
 export function formatFrequency(hertz: number): string {
-  return hertz >= 1000 ? `${Number((hertz / 1000).toFixed(2))} kHz` : `${Number(hertz.toFixed(0))} Hz`;
+  return hertz >= 1000
+    ? `${Number((hertz / 1000).toFixed(2))} kHz`
+    : `${Number(hertz.toFixed(0))} Hz`;
 }
 
+/** Sample the active color map into a CSS gradient preview. */
 export function paletteGradient(snapshot: WorkspaceSnapshot): string {
   const stops = Array.from({ length: 9 }, (_, index) => {
     const [red, green, blue, alpha] = snapshot.display.colorMap.sample(index / 8);
@@ -95,7 +156,11 @@ export function paletteGradient(snapshot: WorkspaceSnapshot): string {
   return `linear-gradient(to right, ${stops.join(', ')})`;
 }
 
-export function setFrequencyScale(controller: SpectralController, frequencyScale: 'linear' | 'log'): void {
+/** Change scale and reset frequency bounds, excluding zero for logarithmic axes. */
+export function setFrequencyScale(
+  controller: SpectralController,
+  frequencyScale: 'linear' | 'log',
+): void {
   const snapshot = controller.getSnapshot();
   const axis = (snapshot.tiled?.model ?? snapshot.spectrogram)?.frequency;
   const extent = axis?.extent;
@@ -103,50 +168,74 @@ export function setFrequencyScale(controller: SpectralController, frequencyScale
 
   const { timeBounds } = snapshot.display.viewportOptions;
   const firstPositiveBin = axis.coordinateAt(Math.min(axis.count - 1, 1));
-  const minimum = Math.max(extent.min, firstPositiveBin > 0 ? firstPositiveBin : extent.max / 1000);
+  const minimum = Math.max(
+    extent.min,
+    firstPositiveBin > 0 ? firstPositiveBin : extent.max / 1000,
+  );
   if (frequencyScale === 'log' && (minimum <= 0 || minimum >= extent.max)) return;
 
   controller.setViewportOptions({
     timeBounds,
     frequencyScale,
-    ...(frequencyScale === 'log' ? { frequencyBounds: { min: minimum, max: extent.max } } : {}),
+    ...(frequencyScale === 'log'
+      ? { frequencyBounds: { min: minimum, max: extent.max } }
+      : {}),
   });
   const { viewport, viewportModel } = controller.getSnapshot();
   if (viewport && viewportModel) {
-    controller.setViewport({ ...viewport, frequencyHz: viewportModel.bounds.frequencyHz });
+    controller.setViewport({
+      ...viewport,
+      frequencyHz: viewportModel.bounds.frequencyHz,
+    });
   }
 }
 
+/** Set dynamic range width while preserving the upper intensity limit. */
 export function setDisplayRange(controller: SpectralController, width: number): void {
   const options = controller.getSnapshot().display.intensity?.options;
   if (!options) return;
-  controller.setIntensity({ ...options, range: { min: options.range.max - width, max: options.range.max } });
+  controller.setIntensity({
+    ...options,
+    range: { min: options.range.max - width, max: options.range.max },
+  });
 }
 
+/** Reduce the cursor frame into peak intensity bands for the inspector. */
 export function spectrumProfile(snapshot: WorkspaceSnapshot) {
   const model = snapshot.tiled?.model ?? snapshot.spectrogram;
   const intensity = snapshot.display.intensity;
   const range = snapshot.timeRange;
   const time = snapshot.cursor?.timeSeconds ?? (range ? (range.min + range.max) / 2 : 0);
   const frequencyMax = model?.frequency.extent?.max ?? 0;
-  if (!model || !model.time.count || !intensity) return { values: [], time, frequencyMax };
+  if (!model || !model.time.count || !intensity)
+    return { values: [], time, frequencyMax };
 
   const frame = model.time.indexAt(time);
   if (frame === undefined) return { values: [], time, frequencyMax };
 
+  // A sparse model can have no display row for this time. Zero is a valid sample.
+  const channel = snapshot.channelIndex ?? 0;
+  const row = model.displayFrameAt?.(channel, frame);
+  if (model.displayFrameAt && !row) return { values: [], time, frequencyMax };
+
   const count = Math.min(48, model.frequency.count);
-  const values = Array.from({ length: count }, (_, index) => {
+  const values: number[] = [];
+  for (let index = 0; index < count; index++) {
     const start = Math.floor((index * model.frequency.count) / count);
     const end = Math.floor(((index + 1) * model.frequency.count) / count);
     let peak = 0;
     for (let bin = start; bin < end; bin++) {
-      const value = model.displayValueAt
-        ? model.displayValueAt(snapshot.channelIndex ?? 0, frame, bin)
-        : model.valueAt(snapshot.channelIndex ?? 0, frame, bin);
-      if (value !== undefined) peak = Math.max(peak, intensity.toIntensity(value));
+      const value = row
+        ? row.values[row.offset + bin]
+        : model.displayValueAt
+          ? model.displayValueAt(channel, frame, bin)
+          : model.valueAt(channel, frame, bin);
+      if (value === undefined) return { values: [], time, frequencyMax };
+
+      peak = Math.max(peak, intensity.toIntensity(value));
     }
-    return peak;
-  });
+    values.push(peak);
+  }
 
   return { values, time, frequencyMax };
 }

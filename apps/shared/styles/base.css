@@ -1,0 +1,36 @@
+/** Set shared document defaults for the playground applications. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-width: 320px;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  line-height: var(--leading-tight);
+}
+h1 {
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.035em;
+}
+h2 {
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.012em;
+}
+h3 {
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-semibold);
+}

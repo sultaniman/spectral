@@ -1,18 +1,25 @@
+/** Verify framework viewer option forwarding and cleanup without unnecessary remounts. */
+
+import {
+  buildFixture,
+  solidFixturePlugin,
+  type FixturePlugin,
+} from './fixtures/build-tools.js';
 import { expect, test } from '@playwright/test';
-import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const workspace = fileURLToPath(new URL('../..', import.meta.url));
-const reactApp = fileURLToPath(new URL('../../apps/react-playground/package.json', import.meta.url));
-const solidApp = fileURLToPath(new URL('../../apps/solid-playground/package.json', import.meta.url));
-const solidRequire = createRequire(solidApp);
-const { build } = await import(solidRequire.resolve('vite'));
-const solid = (await import(solidRequire.resolve('vite-plugin-solid'))).default;
+const reactApp = fileURLToPath(
+  new URL('../../apps/react-playground/package.json', import.meta.url),
+);
+const solidApp = fileURLToPath(
+  new URL('../../apps/solid-playground/package.json', import.meta.url),
+);
 const bundles = new Map<string, string>();
 
 test.beforeAll(async () => {
   for (const framework of ['react', 'solid']) {
-    const result = await build({
+    const result = await buildFixture({
       configFile: false,
       root: workspace,
       logLevel: 'silent',
@@ -23,8 +30,10 @@ test.beforeAll(async () => {
           enforce: 'pre',
           async resolveId(id, _importer, options) {
             if (id === '@spectral/viewer') return '\0plot-viewer-stub';
-            if (/^(react|react-dom)(\/|$)/.test(id)) return this.resolve(id, reactApp, { ...options, skipSelf: true });
-            if (/^solid-js(\/|$)/.test(id)) return this.resolve(id, solidApp, { ...options, skipSelf: true });
+            if (/^(react|react-dom)(\/|$)/.test(id))
+              return this.resolve(id, reactApp, { ...options, skipSelf: true });
+            if (/^solid-js(\/|$)/.test(id))
+              return this.resolve(id, solidApp, { ...options, skipSelf: true });
           },
           load(id) {
             if (id === '\0plot-viewer-stub')
@@ -40,11 +49,12 @@ test.beforeAll(async () => {
             export const mountWaveform = mount; export const mountSpectrogram = mount;
           `;
           },
-        },
+        } satisfies FixturePlugin,
         ...(framework === 'solid'
           ? [
-              solid({
-                include: /(packages\/solid\/src|tests\/browser\/plot-foundations-fixtures)\/.*\.tsx$/,
+              solidFixturePlugin({
+                include:
+                  /(packages\/solid\/src|tests\/browser\/plot-foundations-fixtures)\/.*\.tsx$/,
                 hot: false,
               }),
             ]
@@ -54,7 +64,9 @@ test.beforeAll(async () => {
         write: false,
         minify: false,
         rollupOptions: {
-          input: fileURLToPath(new URL(`./plot-foundations-fixtures/${framework}.tsx`, import.meta.url)),
+          input: fileURLToPath(
+            new URL(`./plot-foundations-fixtures/${framework}.tsx`, import.meta.url),
+          ),
           preserveEntrySignatures: 'strict',
           output: { format: 'es' },
         },
@@ -62,13 +74,21 @@ test.beforeAll(async () => {
     });
     const output = Array.isArray(result) ? result[0].output : result.output;
     const entry = output.find((item) => item.type === 'chunk' && item.isEntry);
-    if (!entry || entry.type !== 'chunk') throw new Error(`Missing ${framework} fixture`);
+    if (
+      !entry ||
+      entry.type !== 'chunk' ||
+      !('code' in entry) ||
+      typeof entry.code !== 'string'
+    )
+      throw new Error(`Missing ${framework} fixture`);
     bundles.set(framework, entry.code);
   }
 });
 
 for (const framework of ['react', 'solid']) {
-  test(`${framework} updates local display and callbacks without remounting`, async ({ page }) => {
+  test(`${framework} updates local display and callbacks without remounting`, async ({
+    page,
+  }) => {
     const origin = `http://plot-${framework}.test`;
     await page.route(`${origin}/**`, (route) =>
       route.fulfill(
@@ -78,9 +98,20 @@ for (const framework of ['react', 'solid']) {
       ),
     );
     await page.goto(origin);
-    const result = await page.evaluate(async () => (await import('/fixture.js')).run());
+    const result = await page.evaluate(async () => {
+      const fixturePath = '/fixture.js';
+      const fixture = (await import(fixturePath)) as {
+        run(): { mounts: number; after: number };
+      };
+      return fixture.run();
+    });
     expect(result.mounts).toBeGreaterThan(0);
     expect(result.after).toBe(result.mounts);
-    expect(result).toMatchObject({ sameNode: true, channel: 1, callback: true, cleaned: true });
+    expect(result).toMatchObject({
+      sameNode: true,
+      channel: 1,
+      callback: true,
+      cleaned: true,
+    });
   });
 }

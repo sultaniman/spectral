@@ -1,3 +1,5 @@
+/** Verify reference Canvas2D output against scalar cells and color mappings at backing-pixel centers. */
+
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 
@@ -12,14 +14,20 @@ test.beforeEach(async ({ page }) => {
   );
 
   for (const name of ['core', 'visualization', 'render-canvas']) {
-    const path = fileURLToPath(new URL(`../../packages/${name}/dist/index.js`, import.meta.url));
-    await page.route(`${origin}/${name}.js`, (route) => route.fulfill({ contentType: 'text/javascript', path }));
+    const path = fileURLToPath(
+      new URL(`../../packages/${name}/dist/index.js`, import.meta.url),
+    );
+    await page.route(`${origin}/${name}.js`, (route) =>
+      route.fulfill({ contentType: 'text/javascript', path }),
+    );
   }
 
   await page.goto(`${origin}/`);
 });
 
-test('renders scalar cells into an sRGB canvas at backing-pixel centers', async ({ page }) => {
+test('renders scalar cells into an sRGB canvas at backing-pixel centers', async ({
+  page,
+}) => {
   const result = await page.evaluate(async () => {
     const coreUrl = '/core.js';
     const visualizationUrl = '/visualization.js';
@@ -27,8 +35,15 @@ test('renders scalar cells into an sRGB canvas at backing-pixel centers', async 
     const { stft, powerSpectrogram, melSpectrogram } = (await import(
       coreUrl
     )) as typeof import('../../packages/core/src/index.js');
-    const { createSpectrogramModel, createViewportModel, createIntensityMapper, createColorMap, lookupColorIndex } =
-      (await import(visualizationUrl)) as typeof import('../../packages/visualization/src/index.js');
+    const {
+      createSpectrogramModel,
+      createViewportModel,
+      createIntensityMapper,
+      createColorMap,
+      lookupColorIndex,
+    } = (await import(
+      visualizationUrl
+    )) as typeof import('../../packages/visualization/src/index.js');
     const { calculateCanvasDimensions, resizeCanvas, drawSpectrogram } = (await import(
       canvasUrl
     )) as typeof import('../../packages/render-canvas/src/index.js');
@@ -43,7 +58,13 @@ test('renders scalar cells into an sRGB canvas at backing-pixel centers', async 
           sampleRate: 8,
           sampleUnit: null,
         },
-        { fftSize: 4, windowLength: 4, hopSize: 4, window: 'rectangular', precision: 'float64' },
+        {
+          fftSize: 4,
+          windowLength: 4,
+          hopSize: 4,
+          window: 'rectangular',
+          precision: 'float64',
+        },
       ),
     );
     const mel = melSpectrogram(power, {
@@ -71,10 +92,14 @@ test('renders scalar cells into an sRGB canvas at backing-pixel centers', async 
     const options = { cssWidth: 3, cssHeight: 4, devicePixelRatio: 1.5 };
     const calculated = calculateCanvasDimensions(options);
     const resized = resizeCanvas(canvas, options);
-    const intensity = createIntensityMapper({ mode: 'stored', range: { min: 0, max: 1 } });
+    const intensity = createIntensityMapper({
+      mode: 'stored',
+      range: { min: 0, max: 1 },
+    });
     const colorMap = createColorMap('grayscale');
     const table = colorMap.createLookupTable(256);
 
+    /** Compare actual Canvas pixels with the independent cell-center color reference. */
     function compare(
       model: ReturnType<typeof createSpectrogramModel>,
       viewportModel: NonNullable<ReturnType<typeof createViewportModel>>,
@@ -82,8 +107,17 @@ test('renders scalar cells into an sRGB canvas at backing-pixel centers', async 
       channelIndex: number,
       colors = colorMap,
     ) {
-      drawSpectrogram(ctx!, { model, viewportModel, viewport, channelIndex, intensity, colorMap: colors });
-      const actual = Array.from(ctx!.getImageData(0, 0, canvas.width, canvas.height).data);
+      drawSpectrogram(ctx!, {
+        model,
+        viewportModel,
+        viewport,
+        channelIndex,
+        intensity,
+        colorMap: colors,
+      });
+      const actual = Array.from(
+        ctx!.getImageData(0, 0, canvas.width, canvas.height).data,
+      );
       const expected: number[] = [];
       const lookup = colors === colorMap ? table : colors.createLookupTable(256);
       const scales = viewportModel.scales(viewport, {
@@ -117,23 +151,44 @@ test('renders scalar cells into an sRGB canvas at backing-pixel centers', async 
       { timeSeconds: { min: 0.2, max: 1.7 }, frequencyHz: { min: 0.2, max: 3.8 } },
       0,
     );
-    const log = createViewportModel(model, { frequencyScale: 'log', frequencyBounds: { min: 0.1, max: 4 } })!;
+    const log = createViewportModel(model, {
+      frequencyScale: 'log',
+      frequencyBounds: { min: 0.1, max: 4 },
+    })!;
     const logarithmic = compare(model, log, log.bounds, 0);
     const melModel = createSpectrogramModel(mel);
-    const melViewport = createViewportModel(melModel, { frequencyScale: { kind: 'mel', convention: 'htk' } })!;
+    const melViewport = createViewportModel(melModel, {
+      frequencyScale: { kind: 'mel', convention: 'htk' },
+    })!;
     const melPixels = compare(melModel, melViewport, melViewport.bounds, 0);
     const transparentMap = createColorMap([
       { position: 0, color: [0, 0, 0, 0] },
       { position: 1, color: [255, 255, 255, 255] },
     ]);
     const transparent = compare(model, linear, linear.bounds, 0, transparentMap);
-    const beforeResize = Array.from(ctx.getImageData(0, 0, canvas.width, canvas.height).data);
+    const beforeResize = Array.from(
+      ctx.getImageData(0, 0, canvas.width, canvas.height).data,
+    );
     resizeCanvas(canvas, options);
-    const afterResize = Array.from(ctx.getImageData(0, 0, canvas.width, canvas.height).data);
+    const afterResize = Array.from(
+      ctx.getImageData(0, 0, canvas.width, canvas.height).data,
+    );
     const emptyPower = powerSpectrogram(
       stft(
-        { precision: 'float64', channels: [new Float64Array(0)], frameCount: 0, sampleRate: 8, sampleUnit: null },
-        { fftSize: 4, windowLength: 4, hopSize: 4, window: 'rectangular', precision: 'float64' },
+        {
+          precision: 'float64',
+          channels: [new Float64Array(0)],
+          frameCount: 0,
+          sampleRate: 8,
+          sampleUnit: null,
+        },
+        {
+          fftSize: 4,
+          windowLength: 4,
+          hopSize: 4,
+          window: 'rectangular',
+          precision: 'float64',
+        },
       ),
     );
     const emptyModel = createSpectrogramModel(emptyPower);
@@ -163,7 +218,10 @@ test('renders scalar cells into an sRGB canvas at backing-pixel centers', async 
       cleared,
       melCenters: Array.from(mel.axes.frequency.values),
       logBottomFrequency: log
-        .scales(log.bounds, { time: { start: 0, end: canvas.width }, frequency: { start: canvas.height, end: 0 } })
+        .scales(log.bounds, {
+          time: { start: 0, end: canvas.width },
+          frequency: { start: canvas.height, end: 0 },
+        })
         .frequency.fromPosition(canvas.height - 0.5),
       dcMax: model.frequency.cellBounds(0).max,
     };
@@ -192,11 +250,14 @@ test('renders scalar cells into an sRGB canvas at backing-pixel centers', async 
 
   expect(result.full.actual.slice(0, 4)).toEqual([255, 255, 255, 255]);
   const bottomRowOffset = (result.height - 1) * result.width * 4;
-  expect(result.full.actual.slice(bottomRowOffset, bottomRowOffset + 4)).toEqual([0, 0, 0, 255]);
+  expect(result.full.actual.slice(bottomRowOffset, bottomRowOffset + 4)).toEqual([
+    0, 0, 0, 255,
+  ]);
   expect(result.otherChannel.actual.slice(0, 4)).toEqual([0, 0, 0, 255]);
   expect(result.logBottomFrequency).toBeLessThan(result.dcMax);
-  expect(result.melCenters[2] - result.melCenters[1]).toBeGreaterThan(result.melCenters[1] - result.melCenters[0]);
-  expect(result.transparent.actual).toContain(0);
+  expect(result.melCenters[2] - result.melCenters[1]).toBeGreaterThan(
+    result.melCenters[1] - result.melCenters[0],
+  );
   expect(result.transparent.actual.filter((_, index) => index % 4 === 3)).toContain(0);
   expect(result.transparent.actual.filter((_, index) => index % 4 === 3)).toContain(255);
   expect(result.afterResize).toEqual(result.beforeResize);

@@ -1,3 +1,4 @@
+/** Public framework bindings, resource queries, controls, and composable plot parts. */
 export {
   SpectralProvider,
   useSpectralController,
@@ -11,7 +12,12 @@ export { Button, Checkbox, Select } from './controls.js';
 export type { ButtonProps, CheckboxProps, ControlSize, SelectProps } from './controls.js';
 export { RangeSlider } from './range-slider.js';
 export type { RangeSliderProps } from './range-slider.js';
-export { PlayerProvider, usePlayer, createPlayerSnapshot, createPlayerSelector } from './player.js';
+export {
+  PlayerProvider,
+  usePlayer,
+  createPlayerSnapshot,
+  createPlayerSelector,
+} from './player.js';
 export type {
   PlotAxisVisibility,
   PlotDisplayOverrides,
@@ -41,3 +47,34 @@ export type {
   LoopToggleProps,
   PlayerStatusProps,
 } from './player-controls.js';
+export {
+  createSpectralAnalysis,
+  createWaveform,
+  createPlayerState,
+} from './resources.js';
+export {
+  WaveformRoot,
+  SpectrogramRoot,
+  usePlotContext,
+  createPlotSnapshot,
+  createPlotSelector,
+  WaveformSurface,
+  SpectrogramSurface,
+  TimeAxis,
+  FrequencyAxis,
+  AmplitudeAxis,
+  Playhead,
+  CursorLayer,
+  SelectionLayer,
+  AnnotationLayer,
+  LoadingIndicator,
+} from './plot-roots.js';
+export type {
+  WaveformRootProps,
+  SpectrogramRootProps,
+  PlotPartProps,
+} from './plot-roots.js';
+export type {
+  AnalysisResourceOptions,
+  AnalysisResourceSnapshot,
+} from '@spectral/controller';

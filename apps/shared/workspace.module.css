@@ -1,0 +1,253 @@
+/** Style the plot workspace, panels, and responsive arrangement. */
+.workspace {
+  container: spectral-workspace / inline-size;
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 292px;
+  min-inline-size: 0;
+  background: var(--surface-app);
+}
+
+.mainColumn {
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 13px 12px;
+}
+
+.timelinePanel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-faint);
+  border-radius: var(--spectral-panel-radius, var(--spectral-radius, 0px));
+  background: var(--surface-ground);
+}
+
+.timelineHeading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 40px;
+  padding: var(--space-2) var(--space-3);
+  border-block-end: 1px solid var(--border-faint);
+  background: var(--surface-base);
+
+  & > div:first-child {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+}
+
+.plotLayout {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  min-inline-size: 0;
+}
+
+.comparisonLayout {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  & .plotStack + .plotStack {
+    border-inline-start: 1px solid var(--border-faint);
+  }
+}
+
+.plotStack,
+.plotSection {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.plotSection {
+  margin: 0;
+}
+
+.channelStrip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-block-end: 1px solid var(--border-faint);
+  font-size: var(--text-sm);
+}
+
+.channelMarker {
+  display: grid;
+  place-items: center;
+  inline-size: 21px;
+  block-size: 21px;
+  border: 1px solid var(--channel-marker-border);
+  border-radius: var(--spectral-badge-radius, var(--spectral-radius, 0px));
+  background: var(--channel-marker-background);
+  color: var(--channel-marker-text);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.plotTitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  color: var(--text-primary);
+
+  & > span {
+    color: var(--text-muted);
+    font-size: var(--text-xxs);
+    white-space: nowrap;
+  }
+}
+
+.plotHost {
+  inline-size: calc(100% - 14px);
+  min-inline-size: 0;
+  margin: 0 7px 7px;
+  overflow: hidden;
+  border: 1px solid var(--border-faint);
+  border-radius: var(--spectral-plot-radius, var(--spectral-radius, 0px));
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+}
+
+.waveformHost {
+  block-size: 116px;
+}
+
+.spectrogramSection {
+  flex: 1;
+}
+
+.spectrogramHost {
+  flex: 1;
+  block-size: clamp(250px, calc(100dvh - 335px), 580px);
+  min-block-size: 250px;
+}
+
+.timelineFoot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-block-start: 1px solid var(--border-faint);
+  color: var(--text-muted);
+  font-size: var(--text-xxs);
+}
+
+.layerKey {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-inline-start: auto;
+
+  & > span {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    white-space: nowrap;
+  }
+
+  & i {
+    display: inline-flex;
+    inline-size: 13px;
+  }
+}
+
+.keyPlayhead {
+  border-block-start: 2px solid var(--playhead);
+}
+
+.keyCursor {
+  border-block-start: 1px dashed var(--cursor);
+}
+
+.keySelection {
+  block-size: 9px;
+  border: 1px solid var(--selection);
+  background: color-mix(in srgb, var(--selection) 20%, transparent);
+}
+
+.timelineEmpty {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-3);
+  min-block-size: 320px;
+  color: var(--text-muted);
+
+  & :global(.icon) {
+    inline-size: 27px;
+    block-size: 27px;
+  }
+}
+
+@media (width >= 821px) and (height >= 600px) {
+  .workspace,
+  .mainColumn,
+  .timelinePanel,
+  .plotLayout,
+  .plotStack,
+  .spectrogramSection {
+    min-block-size: 0;
+  }
+
+  .spectrogramSection .spectrogramHost {
+    block-size: auto;
+    min-block-size: 0;
+  }
+}
+
+@media (width <= 1000px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) 255px;
+  }
+}
+
+@media (width <= 820px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container spectral-workspace (inline-size <= 820px) {
+  .spectrogramSection .spectrogramHost {
+    block-size: 340px;
+    min-block-size: 250px;
+  }
+}
+
+@container spectral-workspace (inline-size <= 520px) {
+  .mainColumn {
+    padding: 7px;
+  }
+
+  .comparisonLayout {
+    grid-template-columns: minmax(0, 1fr);
+
+    & .plotStack + .plotStack {
+      border-block-start: 1px solid var(--border-faint);
+      border-inline-start: 0;
+    }
+  }
+
+  .timelineHeading {
+    gap: var(--space-1);
+
+    & :global(.color-legend i) {
+      inline-size: 72px;
+    }
+  }
+}

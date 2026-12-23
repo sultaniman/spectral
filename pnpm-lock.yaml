@@ -84,6 +84,9 @@ importers:
       '@spectral/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@spectral/player':
+        specifier: workspace:*
+        version: link:../../packages/player
       '@spectral/workers':
         specifier: workspace:*
         version: link:../../packages/workers

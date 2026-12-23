@@ -1,9 +1,13 @@
+/** Verify synchronized cursor projection and numeric readouts across differently sized plots. */
+
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 
 const origin = 'http://spectral.test';
 
-test('shares cursor positions across differently sized plots without changing their content', async ({ page }) => {
+test('shares cursor positions across differently sized plots without changing their content', async ({
+  page,
+}) => {
   await page.route(`${origin}/`, (route) =>
     route.fulfill({
       contentType: 'text/html',
@@ -11,8 +15,12 @@ test('shares cursor positions across differently sized plots without changing th
     }),
   );
   for (const name of ['core', 'visualization', 'render-svg']) {
-    const path = fileURLToPath(new URL(`../../packages/${name}/dist/index.js`, import.meta.url));
-    await page.route(`${origin}/${name}.js`, (route) => route.fulfill({ contentType: 'text/javascript', path }));
+    const path = fileURLToPath(
+      new URL(`../../packages/${name}/dist/index.js`, import.meta.url),
+    );
+    await page.route(`${origin}/${name}.js`, (route) =>
+      route.fulfill({ contentType: 'text/javascript', path }),
+    );
   }
   await page.goto(`${origin}/`);
   const result = await page.evaluate(async () => {
@@ -34,7 +42,9 @@ test('shares cursor positions across differently sized plots without changing th
       time: createLinearScale({ min: 0, max: 10 }, { start: 0, end: 200 }),
       frequency: createLinearScale({ min: 0, max: 1000 }, { start: 100, end: 0 }),
     };
-    const waveform = { time: createLinearScale({ min: 0, max: 10 }, { start: 0, end: 400 }) };
+    const waveform = {
+      time: createLinearScale({ min: 0, max: 10 }, { start: 0, end: 400 }),
+    };
     const changes: (number | undefined)[] = [];
     const stop = bindCursorInteraction(
       [
@@ -51,13 +61,23 @@ test('shares cursor positions across differently sized plots without changing th
       },
     );
     const rect = canvas.getBoundingClientRect();
-    canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: rect.left + 100, clientY: rect.top + 25 }));
+    canvas.dispatchEvent(
+      new PointerEvent('pointermove', {
+        clientX: rect.left + 100,
+        clientY: rect.top + 25,
+      }),
+    );
     const projectedX = group.firstElementChild?.getAttribute('x1');
     const source = cursorFromPosition('spectrum', spectrum, { x: 100, y: 25 });
     svg.dispatchEvent(new PointerEvent('pointerleave'));
     const remains = group.childElementCount;
     const svgRect = svg.getBoundingClientRect();
-    svg.dispatchEvent(new PointerEvent('pointermove', { clientX: svgRect.left + 100, clientY: svgRect.top + 50 }));
+    svg.dispatchEvent(
+      new PointerEvent('pointermove', {
+        clientX: svgRect.left + 100,
+        clientY: svgRect.top + 50,
+      }),
+    );
     canvas.dispatchEvent(new PointerEvent('pointerleave'));
     const afterOtherLeave = group.childElementCount;
     stop();
@@ -85,7 +105,9 @@ test('shares cursor positions across differently sized plots without changing th
   });
 });
 
-test('reads actual spectral cells and PCM samples as the pointer moves between plots', async ({ page }) => {
+test('reads actual spectral cells and PCM samples as the pointer moves between plots', async ({
+  page,
+}) => {
   await page.route(`${origin}/`, (route) =>
     route.fulfill({
       contentType: 'text/html',
@@ -105,8 +127,12 @@ test('reads actual spectral cells and PCM samples as the pointer moves between p
   );
 
   for (const name of ['core', 'visualization', 'render-svg', 'render-canvas']) {
-    const path = fileURLToPath(new URL(`../../packages/${name}/dist/index.js`, import.meta.url));
-    await page.route(`${origin}/${name}.js`, (route) => route.fulfill({ contentType: 'text/javascript', path }));
+    const path = fileURLToPath(
+      new URL(`../../packages/${name}/dist/index.js`, import.meta.url),
+    );
+    await page.route(`${origin}/${name}.js`, (route) =>
+      route.fulfill({ contentType: 'text/javascript', path }),
+    );
   }
 
   await page.goto(`${origin}/`);
@@ -129,7 +155,9 @@ test('reads actual spectral cells and PCM samples as the pointer moves between p
       projectCursor,
       readSpectrogramCursor,
       readWaveformSample,
-    } = (await import(urls.visualization)) as typeof import('../../packages/visualization/src/index.js');
+    } = (await import(
+      urls.visualization
+    )) as typeof import('../../packages/visualization/src/index.js');
     const { drawWaveform, drawCursor, bindCursorInteraction } = (await import(
       urls.svg
     )) as typeof import('../../packages/render-svg/src/index.js');
@@ -145,13 +173,24 @@ test('reads actual spectral cells and PCM samples as the pointer moves between p
     };
     const model = createSpectrogramModel(
       powerSpectrogram(
-        stft(pcm, { fftSize: 4, windowLength: 4, hopSize: 4, window: 'rectangular', precision: 'float32' }),
+        stft(pcm, {
+          fftSize: 4,
+          windowLength: 4,
+          hopSize: 4,
+          window: 'rectangular',
+          precision: 'float32',
+        }),
       ),
     );
     const navigation = createViewportModel(model, { frequencyScale: 'linear' })!;
     const viewport = navigation.bounds;
-    const spectrum = navigation.scales(viewport, { time: { start: 0, end: 200 }, frequency: { start: 100, end: 0 } });
-    const waveform = { time: createLinearScale(viewport.timeSeconds, { start: 0, end: 400 }) };
+    const spectrum = navigation.scales(viewport, {
+      time: { start: 0, end: 200 },
+      frequency: { start: 100, end: 0 },
+    });
+    const waveform = {
+      time: createLinearScale(viewport.timeSeconds, { start: 0, end: 400 }),
+    };
     const canvas = document.querySelector<HTMLCanvasElement>('#spectrum')!;
     const wave = document.querySelector<SVGSVGElement>('#waveform')!;
     const context = canvas.getContext('2d')!;
@@ -198,7 +237,8 @@ test('reads actual spectral cells and PCM samples as the pointer moves between p
           cursor,
           spectral: readSpectrogramCursor(model, 0, cursor, 'spectrum', spectrum),
           sample: cursor && readWaveformSample(pcm, 0, cursor.timeSeconds),
-          plotsPreserved: canvas.toDataURL() === initialPixels && wave.innerHTML === initialWaveform,
+          plotsPreserved:
+            canvas.toDataURL() === initialPixels && wave.innerHTML === initialWaveform,
         });
       },
     );
@@ -209,13 +249,21 @@ test('reads actual spectral cells and PCM samples as the pointer moves between p
   const spectrumBox = (await page.locator('#spectrum').boundingBox())!;
   await page.mouse.move(spectrumBox.x + 100, spectrumBox.y + 50);
   await expect(page.locator('#spectrum-cursor line')).toHaveCount(2);
-  await expect(page.locator('#spectrum-cursor line').first()).toHaveAttribute('x1', '100');
+  await expect(page.locator('#spectrum-cursor line').first()).toHaveAttribute(
+    'x1',
+    '100',
+  );
   await expect(page.locator('#waveform-cursor line')).toHaveCount(1);
   await expect(page.locator('#waveform-cursor line')).toHaveAttribute('x1', '200');
   const spectralReadout = JSON.parse((await page.locator('#readout').textContent())!);
   expect(spectralReadout).toMatchObject({
     cursor: { timeSeconds: 0.5, frequencyHz: 2 },
-    spectral: { frameIndex: 1, binIndex: 1, quantity: 'power', value: expected.spectralValue },
+    spectral: {
+      frameIndex: 1,
+      binIndex: 1,
+      quantity: 'power',
+      value: expected.spectralValue,
+    },
     sample: { frameIndex: 4, value: -0.75, sampleUnit: 'V' },
     plotsPreserved: true,
   });

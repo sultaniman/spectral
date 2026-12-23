@@ -1,9 +1,13 @@
+/** Verify independent plot display settings, shared geometry, and renderer updates in the browser. */
+
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 
 const origin = 'http://spectral-viewer.test';
 
-test('independent plots render local display settings and update without remounting', async ({ page }) => {
+test('independent plots render local display settings and update without remounting', async ({
+  page,
+}) => {
   await page.route(`${origin}/`, (route) =>
     route.fulfill({
       contentType: 'text/html',
@@ -20,11 +24,17 @@ test('independent plots render local display settings and update without remount
     'viewer',
     'workers',
   ]) {
-    const path = fileURLToPath(new URL(`../../packages/${name}/dist/index.js`, import.meta.url));
-    await page.route(`${origin}/${name}.js`, (route) => route.fulfill({ contentType: 'text/javascript', path }));
+    const path = fileURLToPath(
+      new URL(`../../packages/${name}/dist/index.js`, import.meta.url),
+    );
+    await page.route(`${origin}/${name}.js`, (route) =>
+      route.fulfill({ contentType: 'text/javascript', path }),
+    );
   }
   await page.goto(`${origin}/`);
-  await page.addStyleTag({ path: fileURLToPath(new URL('../../packages/viewer/styles.css', import.meta.url)) });
+  await page.addStyleTag({
+    path: fileURLToPath(new URL('../../packages/viewer/styles.css', import.meta.url)),
+  });
   const result = await page.evaluate(async () => {
     const { createController } = (await import(
       '/controller.js' as string
@@ -49,7 +59,9 @@ test('independent plots render local display settings and update without remount
     controller.setSource(source, 'source');
     const envelope = waveformEnvelope(source, { bucketCount: 2 });
     const tick = () =>
-      new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      );
     let waveformDraws = 0;
     const waveformOnly = mountWaveform(document.querySelector('#a')!, controller, {
       envelope,
@@ -70,18 +82,30 @@ test('independent plots render local display settings and update without remount
     waveformOnly();
     controller.setResult(
       powerSpectrogram(
-        stft(source, { fftSize: 4, windowLength: 4, hopSize: 2, window: 'rectangular', precision: 'float32' }),
+        stft(source, {
+          fftSize: 4,
+          windowLength: 4,
+          hopSize: 2,
+          window: 'rectangular',
+          precision: 'float32',
+        }),
       ),
       'source',
     );
     const waveA = mountWaveform(document.querySelector('#a')!, controller, { envelope });
-    const waveB = mountWaveform(document.querySelector('#b')!, controller, { envelope, display: { channelIndex: 1 } });
+    const waveB = mountWaveform(document.querySelector('#b')!, controller, {
+      envelope,
+      display: { channelIndex: 1 },
+    });
     document.querySelector<HTMLElement>('#a')!.dataset.spectralTheme = 'light';
     const darkHost = document.querySelector<HTMLElement>('#b')!;
     darkHost.dataset.spectralTheme = 'dark';
     const gray = createColorMap('grayscale');
     const magma = createColorMap('magma');
-    const intensity = createIntensityMapper({ mode: 'stored', range: { min: 0, max: 1 } });
+    const intensity = createIntensityMapper({
+      mode: 'stored',
+      range: { min: 0, max: 1 },
+    });
     const specA = mountSpectrogram(document.querySelector('#c')!, controller, {
       display: { colorMap: gray, intensity },
     });
@@ -90,21 +114,30 @@ test('independent plots render local display settings and update without remount
     });
     await tick();
     const barHeight = (selector: string) =>
-      Number(document.querySelector(`${selector} .spectral-waveform-svg rect`)?.getAttribute('height'));
+      Number(
+        document
+          .querySelector(`${selector} .spectral-waveform-svg rect`)
+          ?.getAttribute('height'),
+      );
     const pixels = (selector: string) => {
-      const canvas = document.querySelector(`${selector} canvas`)!;
-      return [...canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data];
+      const canvas = document.querySelector<HTMLCanvasElement>(`${selector} canvas`)!;
+      return [
+        ...canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data,
+      ];
     };
     const firstHeight = barHeight('#a');
     const secondHeight = barHeight('#b');
     const waveformColor = (selector: string) =>
-      getComputedStyle(document.querySelector(`${selector} .spectral-waveform-svg rect`)!).fill;
+      getComputedStyle(document.querySelector(`${selector} .spectral-waveform-svg rect`)!)
+        .fill;
     const lightWaveformColor = waveformColor('#a');
     const darkWaveformColor = waveformColor('#b');
     darkHost.style.setProperty('--spectral-waveform', '#777');
     const customWaveformColor = waveformColor('#b');
     const unchangedLightColor = waveformColor('#a');
-    const barBefore = Number(document.querySelector('#b [data-spectral-part="bar"]')?.getAttribute('width'));
+    const barBefore = Number(
+      document.querySelector('#b [data-spectral-part="bar"]')?.getAttribute('width'),
+    );
     const firstPixels = pixels('#c');
     const secondPixels = pixels('#d');
     const colorsDiffer = firstPixels.some((value, i) => value !== secondPixels[i]);
@@ -117,13 +150,28 @@ test('independent plots render local display settings and update without remount
     specB.setOptions({ display: { colorMap: gray, intensity } });
     await tick();
     const changedHeight = barHeight('#b');
-    const barAfter = Number(document.querySelector('#b [data-spectral-part="bar"]')?.getAttribute('width'));
-    const barRadius = document.querySelector('#b [data-spectral-part="bar"]')?.getAttribute('rx');
+    const barAfter = Number(
+      document.querySelector('#b [data-spectral-part="bar"]')?.getAttribute('width'),
+    );
+    const barRadius = document
+      .querySelector('#b [data-spectral-part="bar"]')
+      ?.getAttribute('rx');
     const updatedPixels = pixels('#d');
     const colorsMatch = firstPixels.every((value, i) => value === updatedPixels[i]);
-    const anatomy = ['root', 'plot', 'surface', 'overlay', 'axes', 'selection', 'playhead', 'cursor'].every(
+    const anatomy = [
+      'root',
+      'plot',
+      'surface',
+      'overlay',
+      'axes',
+      'selection',
+      'playhead',
+      'cursor',
+    ].every(
       (part) =>
-        !!document.querySelector(`#b [data-spectral-component="waveform-viewer"][data-spectral-part="${part}"]`),
+        !!document.querySelector(
+          `#b [data-spectral-component="waveform-viewer"][data-spectral-part="${part}"]`,
+        ),
     );
     const state = {
       zoomed,

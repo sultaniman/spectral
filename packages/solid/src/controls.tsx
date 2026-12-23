@@ -1,12 +1,16 @@
+/** Native form controls with Spectral styling hooks. */
 import { splitProps, type JSX } from 'solid-js';
 
+/** Supported sizes for the shared controls. */
 export type ControlSize = 'sm' | 'md' | 'lg';
 
+/** Native button attributes and Spectral appearance options. */
 export type ButtonProps = JSX.ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: 'secondary' | 'primary' | 'ghost';
   controlSize?: ControlSize;
 };
 
+/** Render a styled native button. */
 export function Button(props: ButtonProps): JSX.Element {
   const [local, rest] = splitProps(props, ['variant', 'controlSize', 'type']);
   return (
@@ -21,8 +25,12 @@ export function Button(props: ButtonProps): JSX.Element {
   );
 }
 
-export type SelectProps = JSX.SelectHTMLAttributes<HTMLSelectElement> & { controlSize?: ControlSize };
+/** Native select attributes and Spectral size option. */
+export type SelectProps = JSX.SelectHTMLAttributes<HTMLSelectElement> & {
+  controlSize?: ControlSize;
+};
 
+/** Render a styled native select. */
 export function Select(props: SelectProps): JSX.Element {
   const [local, rest] = splitProps(props, ['controlSize']);
   return (
@@ -35,8 +43,17 @@ export function Select(props: SelectProps): JSX.Element {
   );
 }
 
+/** Native checkbox attributes. */
 export type CheckboxProps = Omit<JSX.InputHTMLAttributes<HTMLInputElement>, 'type'>;
 
+/** Render a styled native checkbox. */
 export function Checkbox(props: CheckboxProps): JSX.Element {
-  return <input {...props} type="checkbox" data-spectral-component="checkbox" data-spectral-part="root" />;
+  return (
+    <input
+      {...props}
+      type="checkbox"
+      data-spectral-component="checkbox"
+      data-spectral-part="root"
+    />
+  );
 }

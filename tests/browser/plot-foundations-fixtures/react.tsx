@@ -1,9 +1,12 @@
+/** Provide a React Strict Mode fixture for testing mounted viewer option updates. */
+
 import { createElement, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { WaveformViewer } from '../../../packages/react/src/bindings.js';
 import { state } from '@spectral/viewer';
 
+/** Exercise viewer mounting, option forwarding, controller replacement, and Strict Mode cleanup. */
 export async function run() {
   const host = document.createElement('div');
   document.body.append(host);
@@ -15,7 +18,12 @@ export async function run() {
         createElement(
           StrictMode,
           null,
-          createElement(WaveformViewer, { controller, viewId: 'stable', display: { channelIndex }, onRender }),
+          createElement(WaveformViewer, {
+            controller,
+            viewId: 'stable',
+            display: { channelIndex },
+            onRender,
+          }),
         ),
       ),
     );

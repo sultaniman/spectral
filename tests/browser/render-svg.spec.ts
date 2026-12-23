@@ -1,9 +1,13 @@
+/** Verify SVG waveform bars, redraw, and invalid-input handling. */
+
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 
 const origin = 'http://spectral.test';
 
-test('renders waveform bars, redraws, and preserves the SVG on invalid input', async ({ page }) => {
+test('renders waveform bars, redraws, and preserves the SVG on invalid input', async ({
+  page,
+}) => {
   await page.route(`${origin}/`, (route) =>
     route.fulfill({
       contentType: 'text/html',
@@ -12,8 +16,12 @@ test('renders waveform bars, redraws, and preserves the SVG on invalid input', a
   );
 
   for (const name of ['core', 'visualization', 'render-svg']) {
-    const path = fileURLToPath(new URL(`../../packages/${name}/dist/index.js`, import.meta.url));
-    await page.route(`${origin}/${name}.js`, (route) => route.fulfill({ contentType: 'text/javascript', path }));
+    const path = fileURLToPath(
+      new URL(`../../packages/${name}/dist/index.js`, import.meta.url),
+    );
+    await page.route(`${origin}/${name}.js`, (route) =>
+      route.fulfill({ contentType: 'text/javascript', path }),
+    );
   }
 
   await page.goto(`${origin}/`);
@@ -21,13 +29,23 @@ test('renders waveform bars, redraws, and preserves the SVG on invalid input', a
     const coreUrl = '/core.js';
     const visualizationUrl = '/visualization.js';
     const svgUrl = '/render-svg.js';
-    const { waveformEnvelope } = (await import(coreUrl)) as typeof import('../../packages/core/src/index.js');
+    const { waveformEnvelope } = (await import(
+      coreUrl
+    )) as typeof import('../../packages/core/src/index.js');
     const { createWaveformBars } = (await import(
       visualizationUrl
     )) as typeof import('../../packages/visualization/src/index.js');
-    const { drawWaveform } = (await import(svgUrl)) as typeof import('../../packages/render-svg/src/index.js');
+    const { drawWaveform } = (await import(
+      svgUrl
+    )) as typeof import('../../packages/render-svg/src/index.js');
     const samples = new Float32Array([-1, 0.5, 0.25, -0.5]);
-    const pcm = { precision: 'float32' as const, channels: [samples], frameCount: 4, sampleRate: 4, sampleUnit: null };
+    const pcm = {
+      precision: 'float32' as const,
+      channels: [samples],
+      frameCount: 4,
+      sampleRate: 4,
+      sampleUnit: null,
+    };
     const envelope = waveformEnvelope(pcm, { bucketCount: 2 });
     const options = {
       envelope,
@@ -43,7 +61,9 @@ test('renders waveform bars, redraws, and preserves the SVG on invalid input', a
     document.body.append(svg);
     drawWaveform(svg, options);
     const actual = Array.from(svg.children, (element) =>
-      ['x', 'y', 'width', 'height', 'rx'].map((name) => Number(element.getAttribute(name))),
+      ['x', 'y', 'width', 'height', 'rx'].map((name) =>
+        Number(element.getAttribute(name)),
+      ),
     );
     const expected = createWaveformBars(envelope, options).map((bar) => [
       bar.x,
@@ -68,7 +88,17 @@ test('renders waveform bars, redraws, and preserves the SVG on invalid input', a
     const redrawn = svg.children.length;
     const empty = waveformEnvelope(pcm, { bucketCount: 2, startFrame: 0, endFrame: 0 });
     drawWaveform(svg, { ...options, envelope: empty });
-    return { actual, expected, fill, viewBox, threw, unchanged, zero, redrawn, empty: svg.children.length };
+    return {
+      actual,
+      expected,
+      fill,
+      viewBox,
+      threw,
+      unchanged,
+      zero,
+      redrawn,
+      empty: svg.children.length,
+    };
   });
 
   expect(result.actual).toEqual(result.expected);

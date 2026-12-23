@@ -1,3 +1,4 @@
+/** React external-store selection with stable identities for equal values. */
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 
 /** Select from a cached external snapshot without publishing equal values to React. */
@@ -8,6 +9,7 @@ export function useExternalSelector<Snapshot, Selection>(
   equals: (previous: Selection, next: Selection) => boolean,
 ): Selection {
   const committed = useRef<{ value: Selection } | undefined>(undefined);
+  // Preserve a committed selection across selector changes when equality still holds.
   const getSelection = useMemo(() => {
     let hasSnapshot = false;
     let previousSnapshot: Snapshot;

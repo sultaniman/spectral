@@ -1,6 +1,8 @@
+/** Build lazy routes and mount the Solid studio shell. */
 import { A, Navigate, Router, type RouteDefinition } from '@solidjs/router';
 import { lazy, type Component } from 'solid-js';
 import { render } from 'solid-js/web';
+import standaloneStyles from './standalone.module.css';
 import { StudioLayout } from './studio-layout.js';
 import '@spectral/solid/styles.css';
 import '@spectral/playground-shared/playground.css';
@@ -16,7 +18,7 @@ routes.push(
   {
     path: '*',
     component: () => (
-      <div class="player-demo-content">
+      <div class={`${standaloneStyles.content} player-demo-content`}>
         <h1>Page not found</h1>
         <A href="/">Return to analysis</A>
       </div>
@@ -24,6 +26,9 @@ routes.push(
   },
 );
 
-const dispose = render(() => <Router root={StudioLayout}>{routes}</Router>, document.getElementById('root')!);
+const dispose = render(
+  () => <Router root={StudioLayout}>{routes}</Router>,
+  document.getElementById('root')!,
+);
 
 if (import.meta.hot) import.meta.hot.dispose(dispose);

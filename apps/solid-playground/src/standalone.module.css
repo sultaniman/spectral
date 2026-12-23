@@ -1,0 +1,136 @@
+/** Style the standalone player workspace and responsive layout. */
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  inline-size: min(100%, 1024px);
+  margin-inline: auto;
+  padding: var(--space-5) var(--space-4);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+
+  & h2 {
+    font-size: var(--text-xl);
+  }
+}
+
+.plotPlayer {
+  container: standalone-plot / inline-size;
+  min-inline-size: 0;
+  border: 1px solid var(--border-faint);
+  border-radius: var(--spectral-panel-radius, var(--spectral-radius, 0px));
+  background: var(--surface-base);
+}
+
+.toolbar,
+.options,
+.options > label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.toolbar {
+  min-block-size: 42px;
+  padding: var(--space-2) var(--space-3);
+  flex-wrap: wrap;
+}
+
+.options {
+  flex-wrap: wrap;
+  min-inline-size: 0;
+  gap: var(--space-2) var(--space-3);
+
+  & > label {
+    gap: var(--space-1);
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+    white-space: nowrap;
+  }
+
+  & select {
+    min-inline-size: 90px;
+  }
+}
+
+.navigation {
+  margin-inline-start: auto;
+}
+
+.surface {
+  padding-inline: var(--space-3);
+
+  & .waveform,
+  & .spectrogram {
+    inline-size: 100%;
+    margin: 0;
+  }
+
+  & .waveform {
+    block-size: clamp(150px, 24vh, 220px);
+  }
+
+  & .spectrogram {
+    block-size: clamp(260px, 46vh, 460px);
+    min-block-size: 0;
+  }
+}
+
+.displayControls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-block-size: 32px;
+  padding: 0 var(--space-3) var(--space-2);
+
+  & :where([data-spectral-component='range-slider'][data-spectral-part='root']) {
+    inline-size: 132px;
+  }
+
+  & :global(.color-legend) {
+    margin-inline-start: auto;
+  }
+}
+
+.readout {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  min-block-size: 36px;
+  padding: var(--space-1) var(--space-3);
+
+  & button {
+    margin-inline-start: auto;
+  }
+}
+
+@container standalone-plot (inline-size < 520px) {
+  .toolbar {
+    padding: var(--space-2);
+  }
+
+  .options {
+    flex-basis: 100%;
+  }
+
+  .navigation {
+    margin-inline-start: 0;
+  }
+
+  .readout {
+    padding-inline: var(--space-2);
+  }
+}
+
+@media (width <= 520px) {
+  .content {
+    padding: var(--space-3) var(--space-2);
+  }
+}

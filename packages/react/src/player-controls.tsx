@@ -1,92 +1,119 @@
+/** Composable transport controls backed by player snapshots and actions. */
 import { Slider } from '@ark-ui/react/slider';
+import {
+  clampPlayerSliderValue,
+  defaultPlaybackRates,
+  formatPlayerSeekTime,
+  formatPlayerTime,
+  getMuteLabel,
+  getPlayPauseAction,
+  getPlayPauseLabel,
+  getPlaybackRateOptions,
+  getPlayerControlLabel,
+  getPlayerMuteState,
+  getPlayerVolumeLevel,
+  getSeekSliderBounds,
+  getVolumeControlText,
+  isPlaybackRangeUnavailable,
+  playerControlLabels,
+  shouldUnmuteForVolume,
+  volumeSliderBounds,
+} from '@spectral/player';
 import type { PlaybackRange, SpectralPlayer } from '@spectral/player';
 import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import { usePlayer, usePlayerSelector } from './player.js';
 
 type PlayerProp = { player?: SpectralPlayer };
 type ButtonProps = PlayerProp & ComponentPropsWithoutRef<'button'>;
+/** Native button attributes and an optional borrowed player. */
 export type PlayerButtonProps = ButtonProps;
+/** Play button attributes with an optional playback range. */
 export type PlayPauseButtonProps = ButtonProps & { range?: PlaybackRange };
+/** Player slider attributes and an optional borrowed player. */
 export type PlayerSliderProps = PlayerProp &
-  Omit<ComponentPropsWithoutRef<'div'>, 'defaultValue' | 'children'> & { disabled?: boolean };
+  Omit<ComponentPropsWithoutRef<'div'>, 'defaultValue' | 'children'> & {
+    disabled?: boolean;
+  };
+/** Volume slider attributes with an optional visible value. */
 export type VolumeSliderProps = PlayerSliderProps & { showValue?: boolean };
+/** Time output attributes and an optional seconds formatter. */
 export type PlayerTimeProps = PlayerProp &
   ComponentPropsWithoutRef<'output'> & {
     format?: (seconds: number | undefined) => string;
   };
+/** Playback-rate select attributes and optional rate choices. */
 export type PlaybackRateSelectProps = PlayerProp &
   Omit<ComponentPropsWithoutRef<'select'>, 'value' | 'defaultValue'> & {
     rates?: readonly number[];
   };
+/** Loop checkbox attributes and an optional borrowed player. */
 export type LoopToggleProps = PlayerProp &
   Omit<ComponentPropsWithoutRef<'input'>, 'type' | 'checked' | 'defaultChecked'>;
+/** Player status output attributes and an optional borrowed player. */
 export type PlayerStatusProps = PlayerProp & ComponentPropsWithoutRef<'span'>;
 
-function formatTime(seconds: number | undefined): string {
-  if (seconds === undefined || !Number.isFinite(seconds)) return '--:--';
-  const whole = Math.max(0, Math.floor(seconds));
-  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
-}
+/** Toggle playback, optionally restricted to a range. */
+export const PlayPauseButton = forwardRef<HTMLButtonElement, PlayPauseButtonProps>(
+  function PlayPauseButton(
+    { player: supplied, children, disabled, onClick, type = 'button', range, ...props },
+    ref,
+  ) {
+    const player = usePlayer(supplied);
+    const playing = usePlayerSelector((s) => s.playing, Object.is, player);
+    const unavailable = usePlayerSelector(
+      (s) => s.disposed || s.source === undefined,
+      Object.is,
+      player,
+    );
+    const duration = usePlayerSelector((s) => s.durationSeconds, Object.is, player);
+    const rangeUnavailable = isPlaybackRangeUnavailable(range, duration);
+    const label = getPlayPauseLabel(playing, range);
 
-function formatSeekTime(seconds: number): string {
-  const centiseconds = Math.max(0, Math.round(seconds * 100));
-  const minutes = Math.floor(centiseconds / 6000);
-  const remaining = centiseconds % 6000;
-  return `${minutes}:${String(Math.floor(remaining / 100)).padStart(2, '0')}.${String(remaining % 100).padStart(2, '0')}`;
-}
+    return (
+      <button
+        {...props}
+        ref={ref}
+        type={type}
+        disabled={disabled || unavailable || (!playing && rangeUnavailable)}
+        aria-label={getPlayerControlLabel(
+          props['aria-label'],
+          props['aria-labelledby'],
+          label,
+        )}
+        data-spectral-component="play-pause-button"
+        data-spectral-part="root"
+        data-spectral-state={playing ? 'playing' : 'paused'}
+        onClick={(event) => {
+          onClick?.(event);
+          if (event.defaultPrevented) return;
+          const action = getPlayPauseAction(player.getSnapshot(), range);
+          if (action === 'pause') {
+            player.pause();
+            return;
+          }
 
-export const PlayPauseButton = forwardRef<HTMLButtonElement, PlayPauseButtonProps>(function PlayPauseButton(
-  { player: supplied, children, disabled, onClick, type = 'button', range, ...props },
-  ref,
-) {
-  const player = usePlayer(supplied);
-  const playing = usePlayerSelector((s) => s.playing, Object.is, player);
-  const unavailable = usePlayerSelector((s) => s.disposed || s.source === undefined, Object.is, player);
-  const duration = usePlayerSelector((s) => s.durationSeconds, Object.is, player);
-  const rangeUnavailable = range !== undefined && (duration === undefined || range.min >= duration);
-  const label = playing ? 'Pause' : range ? 'Play selected region' : 'Play';
+          const start =
+            action === 'play-range' && range ? player.playRange(range) : player.play();
+          void start.catch(() => {});
+        }}
+      >
+        {children ?? (playing ? 'Pause' : range ? 'Play selection' : 'Play')}
+      </button>
+    );
+  },
+);
 
-  return (
-    <button
-      {...props}
-      ref={ref}
-      type={type}
-      disabled={disabled || unavailable || (!playing && rangeUnavailable)}
-      aria-label={props['aria-label'] ?? (props['aria-labelledby'] ? undefined : label)}
-      data-spectral-component="play-pause-button"
-      data-spectral-part="root"
-      data-spectral-state={playing ? 'playing' : 'paused'}
-      onClick={(event) => {
-        onClick?.(event);
-        if (event.defaultPrevented) return;
-        if (playing) {
-          player.pause();
-          return;
-        }
-
-        const state = player.getSnapshot();
-        const active = state.playbackRange;
-        const resume =
-          range &&
-          active?.min === range.min &&
-          active.max === Math.min(range.max, state.durationSeconds ?? range.max) &&
-          state.timeSeconds >= active.min &&
-          state.timeSeconds < active.max;
-        const start = range && !resume ? player.playRange(range) : player.play();
-        void start.catch(() => {});
-      }}
-    >
-      {children ?? (playing ? 'Pause' : range ? 'Play selection' : 'Play')}
-    </button>
-  );
-});
-
+/** Stop playback and reset its position. */
 export const StopButton = forwardRef<HTMLButtonElement, ButtonProps>(function StopButton(
   { player: supplied, children, disabled, onClick, type = 'button', ...props },
   ref,
 ) {
   const player = usePlayer(supplied);
-  const unavailable = usePlayerSelector((s) => s.disposed || s.source === undefined, Object.is, player);
+  const unavailable = usePlayerSelector(
+    (s) => s.disposed || s.source === undefined,
+    Object.is,
+    player,
+  );
 
   return (
     <button
@@ -94,7 +121,11 @@ export const StopButton = forwardRef<HTMLButtonElement, ButtonProps>(function St
       ref={ref}
       type={type}
       disabled={disabled || unavailable}
-      aria-label={props['aria-label'] ?? (props['aria-labelledby'] ? undefined : 'Stop')}
+      aria-label={getPlayerControlLabel(
+        props['aria-label'],
+        props['aria-labelledby'],
+        playerControlLabels.stop,
+      )}
       data-spectral-component="stop-button"
       data-spectral-part="root"
       onClick={(event) => {
@@ -102,11 +133,12 @@ export const StopButton = forwardRef<HTMLButtonElement, ButtonProps>(function St
         if (!event.defaultPrevented) player.stop();
       }}
     >
-      {children ?? 'Stop'}
+      {children ?? playerControlLabels.stop}
     </button>
   );
 });
 
+/** Toggle the player mute state. */
 export const MuteButton = forwardRef<HTMLButtonElement, ButtonProps>(function MuteButton(
   { player: supplied, children, disabled, onClick, type = 'button', ...props },
   ref,
@@ -114,12 +146,12 @@ export const MuteButton = forwardRef<HTMLButtonElement, ButtonProps>(function Mu
   const player = usePlayer(supplied);
   const muted = usePlayerSelector((s) => s.muted, Object.is, player);
   const volumeLevel = usePlayerSelector(
-    (s) => (s.volume === 0 ? 'zero' : s.volume < 0.5 ? 'low' : 'high'),
+    (s) => getPlayerVolumeLevel(s.volume),
     Object.is,
     player,
   );
   const disposed = usePlayerSelector((s) => s.disposed, Object.is, player);
-  const label = muted ? 'Unmute' : 'Mute';
+  const label = getMuteLabel(muted);
 
   return (
     <button
@@ -127,10 +159,14 @@ export const MuteButton = forwardRef<HTMLButtonElement, ButtonProps>(function Mu
       ref={ref}
       type={type}
       disabled={disabled || disposed}
-      aria-label={props['aria-label'] ?? (props['aria-labelledby'] ? undefined : label)}
+      aria-label={getPlayerControlLabel(
+        props['aria-label'],
+        props['aria-labelledby'],
+        label,
+      )}
       data-spectral-component="mute-button"
       data-spectral-part="root"
-      data-spectral-state={muted ? 'muted' : 'unmuted'}
+      data-spectral-state={getPlayerMuteState(muted)}
       data-spectral-volume-level={volumeLevel}
       onClick={(event) => {
         onClick?.(event);
@@ -155,6 +191,7 @@ interface SliderPartsProps extends PlayerSliderProps {
   rootRef: React.Ref<HTMLDivElement>;
 }
 
+/** Render the shared accessible slider anatomy for range and player controls. */
 function SliderParts({
   component,
   value,
@@ -171,7 +208,7 @@ function SliderParts({
   'aria-labelledby': ariaLabelledBy,
   ...props
 }: SliderPartsProps) {
-  const ariaLabel = suppliedLabel ?? (ariaLabelledBy ? undefined : label);
+  const ariaLabel = getPlayerControlLabel(suppliedLabel, ariaLabelledBy, label);
 
   return (
     <Slider.Root
@@ -201,11 +238,18 @@ function SliderParts({
           data-spectral-component={component}
           data-spectral-part="thumb"
         >
-          <Slider.HiddenInput data-spectral-component={component} data-spectral-part="input" />
+          <Slider.HiddenInput
+            data-spectral-component={component}
+            data-spectral-part="input"
+          />
         </Slider.Thumb>
       </Slider.Control>
       {valueLabel !== undefined && (
-        <span data-spectral-component={component} data-spectral-part="value" aria-hidden="true">
+        <span
+          data-spectral-component={component}
+          data-spectral-part="value"
+          aria-hidden="true"
+        >
           {valueLabel}
         </span>
       )}
@@ -213,164 +257,200 @@ function SliderParts({
   );
 }
 
-export const SeekSlider = forwardRef<HTMLDivElement, PlayerSliderProps>(function SeekSlider(
-  { player: supplied, disabled, ...props },
-  ref,
-) {
-  const player = usePlayer(supplied);
-  const time = usePlayerSelector((s) => s.timeSeconds, Object.is, player);
-  const duration = usePlayerSelector((s) => s.durationSeconds, Object.is, player);
-  const unavailable = usePlayerSelector((s) => s.disposed || s.source === undefined, Object.is, player);
-  const max = duration !== undefined && Number.isFinite(duration) && duration > 0 ? duration : 1;
+/** Seek within the available duration. */
+export const SeekSlider = forwardRef<HTMLDivElement, PlayerSliderProps>(
+  function SeekSlider({ player: supplied, disabled, ...props }, ref) {
+    const player = usePlayer(supplied);
+    const time = usePlayerSelector((s) => s.timeSeconds, Object.is, player);
+    const duration = usePlayerSelector((s) => s.durationSeconds, Object.is, player);
+    const unavailable = usePlayerSelector(
+      (s) => s.disposed || s.source === undefined,
+      Object.is,
+      player,
+    );
+    const bounds = getSeekSliderBounds(duration);
 
-  return (
-    <SliderParts
-      {...props}
-      rootRef={ref}
-      component="seek-slider"
-      value={Math.min(max, Math.max(0, time))}
-      max={max}
-      step={0.01}
-      largeStep={Math.max(0.01, max * 0.1)}
-      disabled={disabled || unavailable || duration === undefined || !Number.isFinite(duration) || duration <= 0}
-      label="Playback position"
-      valueText={formatSeekTime(time)}
-      onValue={player.seek}
-    />
-  );
-});
+    return (
+      <SliderParts
+        {...props}
+        rootRef={ref}
+        component="seek-slider"
+        value={clampPlayerSliderValue(time, bounds.max)}
+        max={bounds.max}
+        step={bounds.step}
+        largeStep={bounds.largeStep}
+        disabled={disabled || unavailable || !bounds.available}
+        label={playerControlLabels.seek}
+        valueText={formatPlayerSeekTime(time)}
+        onValue={player.seek}
+      />
+    );
+  },
+);
 
-export const VolumeSlider = forwardRef<HTMLDivElement, VolumeSliderProps>(function VolumeSlider(
-  { player: supplied, disabled, showValue, ...props },
-  ref,
-) {
-  const player = usePlayer(supplied);
-  const volume = usePlayerSelector((s) => s.volume, Object.is, player);
-  const muted = usePlayerSelector((s) => s.muted, Object.is, player);
-  const disposed = usePlayerSelector((s) => s.disposed, Object.is, player);
-  const volumeText = `${Math.round(volume * 100)}%`;
+/** Adjust the player volume and unmute when appropriate. */
+export const VolumeSlider = forwardRef<HTMLDivElement, VolumeSliderProps>(
+  function VolumeSlider({ player: supplied, disabled, showValue, ...props }, ref) {
+    const player = usePlayer(supplied);
+    const volume = usePlayerSelector((s) => s.volume, Object.is, player);
+    const muted = usePlayerSelector((s) => s.muted, Object.is, player);
+    const disposed = usePlayerSelector((s) => s.disposed, Object.is, player);
+    const volumeText = getVolumeControlText(volume, muted);
 
-  return (
-    <SliderParts
-      {...props}
-      rootRef={ref}
-      component="volume-slider"
-      value={volume}
-      max={1}
-      step={0.01}
-      largeStep={0.1}
-      disabled={disabled || disposed}
-      label="Volume"
-      data-spectral-state={muted ? 'muted' : 'unmuted'}
-      valueText={`${volumeText}${muted ? ', muted' : ''}`}
-      valueLabel={showValue ? volumeText : undefined}
-      onValue={(next) => {
-        player.setVolume(next);
-        if (next > 0 && player.getSnapshot().muted) player.setMuted(false);
-      }}
-    />
-  );
-});
+    return (
+      <SliderParts
+        {...props}
+        rootRef={ref}
+        component="volume-slider"
+        value={volume}
+        max={volumeSliderBounds.max}
+        step={volumeSliderBounds.step}
+        largeStep={volumeSliderBounds.largeStep}
+        disabled={disabled || disposed}
+        label={playerControlLabels.volume}
+        data-spectral-state={getPlayerMuteState(muted)}
+        valueText={volumeText.accessible}
+        valueLabel={showValue ? volumeText.value : undefined}
+        onValue={(next) => {
+          player.setVolume(next);
+          if (shouldUnmuteForVolume(next, player.getSnapshot().muted))
+            player.setMuted(false);
+        }}
+      />
+    );
+  },
+);
 
-export const CurrentTime = forwardRef<HTMLOutputElement, PlayerTimeProps>(function CurrentTime(
-  { player, format = formatTime, children, ...props },
-  ref,
-) {
-  const time = usePlayerSelector((s) => s.timeSeconds, Object.is, player);
-  return (
-    <output aria-live="off" {...props} ref={ref} data-spectral-component="current-time" data-spectral-part="root">
-      {children ?? format(time)}
-    </output>
-  );
-});
+/** Display the current playback time. */
+export const CurrentTime = forwardRef<HTMLOutputElement, PlayerTimeProps>(
+  function CurrentTime({ player, format = formatPlayerTime, children, ...props }, ref) {
+    const time = usePlayerSelector((s) => s.timeSeconds, Object.is, player);
+    return (
+      <output
+        aria-live="off"
+        {...props}
+        ref={ref}
+        data-spectral-component="current-time"
+        data-spectral-part="root"
+      >
+        {children ?? format(time)}
+      </output>
+    );
+  },
+);
 
+/** Display the source duration. */
 export const Duration = forwardRef<HTMLOutputElement, PlayerTimeProps>(function Duration(
-  { player, format = formatTime, children, ...props },
+  { player, format = formatPlayerTime, children, ...props },
   ref,
 ) {
   const duration = usePlayerSelector((s) => s.durationSeconds, Object.is, player);
   return (
-    <output aria-live="off" {...props} ref={ref} data-spectral-component="duration" data-spectral-part="root">
+    <output
+      aria-live="off"
+      {...props}
+      ref={ref}
+      data-spectral-component="duration"
+      data-spectral-part="root"
+    >
       {children ?? format(duration)}
     </output>
   );
 });
 
-const defaultRates = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
-export const PlaybackRateSelect = forwardRef<HTMLSelectElement, PlaybackRateSelectProps>(function PlaybackRateSelect(
-  { player: supplied, rates = defaultRates, children, disabled, onChange, ...props },
-  ref,
-) {
-  const player = usePlayer(supplied);
-  const rate = usePlayerSelector((s) => s.playbackRate, Object.is, player);
-  const disposed = usePlayerSelector((s) => s.disposed, Object.is, player);
-  const options = rates.includes(rate) ? rates : [...rates, rate];
+/** Select the playback rate. */
+export const PlaybackRateSelect = forwardRef<HTMLSelectElement, PlaybackRateSelectProps>(
+  function PlaybackRateSelect(
+    {
+      player: supplied,
+      rates = defaultPlaybackRates,
+      children,
+      disabled,
+      onChange,
+      ...props
+    },
+    ref,
+  ) {
+    const player = usePlayer(supplied);
+    const rate = usePlayerSelector((s) => s.playbackRate, Object.is, player);
+    const disposed = usePlayerSelector((s) => s.disposed, Object.is, player);
+    const options = getPlaybackRateOptions(rates, rate);
 
-  return (
-    <select
-      {...props}
-      ref={ref}
-      disabled={disabled || disposed}
-      value={rate}
-      aria-label={props['aria-label'] ?? (props['aria-labelledby'] ? undefined : 'Speed')}
-      data-spectral-component="playback-rate-select"
-      data-spectral-part="root"
-      onChange={(event) => {
-        onChange?.(event);
-        if (!event.defaultPrevented) player.setPlaybackRate(Number(event.currentTarget.value));
-      }}
-    >
-      {children ??
-        options.map((option) => (
-          <option key={option} value={option}>
-            {option}×
-          </option>
-        ))}
-    </select>
-  );
-});
+    return (
+      <select
+        {...props}
+        ref={ref}
+        disabled={disabled || disposed}
+        value={rate}
+        aria-label={getPlayerControlLabel(
+          props['aria-label'],
+          props['aria-labelledby'],
+          playerControlLabels.rate,
+        )}
+        data-spectral-component="playback-rate-select"
+        data-spectral-part="root"
+        onChange={(event) => {
+          onChange?.(event);
+          if (!event.defaultPrevented)
+            player.setPlaybackRate(Number(event.currentTarget.value));
+        }}
+      >
+        {children ??
+          options.map((option) => (
+            <option key={option} value={option}>
+              {option}×
+            </option>
+          ))}
+      </select>
+    );
+  },
+);
 
-export const LoopToggle = forwardRef<HTMLInputElement, LoopToggleProps>(function LoopToggle(
-  { player: supplied, disabled, onChange, ...props },
-  ref,
-) {
-  const player = usePlayer(supplied);
-  const loop = usePlayerSelector((s) => s.loop, Object.is, player);
-  const disposed = usePlayerSelector((s) => s.disposed, Object.is, player);
+/** Toggle looping for playback. */
+export const LoopToggle = forwardRef<HTMLInputElement, LoopToggleProps>(
+  function LoopToggle({ player: supplied, disabled, onChange, ...props }, ref) {
+    const player = usePlayer(supplied);
+    const loop = usePlayerSelector((s) => s.loop, Object.is, player);
+    const disposed = usePlayerSelector((s) => s.disposed, Object.is, player);
 
-  return (
-    <input
-      {...props}
-      ref={ref}
-      type="checkbox"
-      checked={loop}
-      disabled={disabled || disposed}
-      aria-label={props['aria-label'] ?? (props['aria-labelledby'] ? undefined : 'Loop')}
-      data-spectral-component="loop-toggle"
-      data-spectral-part="root"
-      onChange={(event) => {
-        onChange?.(event);
-        if (!event.defaultPrevented) player.setLoop(event.currentTarget.checked);
-      }}
-    />
-  );
-});
+    return (
+      <input
+        {...props}
+        ref={ref}
+        type="checkbox"
+        checked={loop}
+        disabled={disabled || disposed}
+        aria-label={getPlayerControlLabel(
+          props['aria-label'],
+          props['aria-labelledby'],
+          playerControlLabels.loop,
+        )}
+        data-spectral-component="loop-toggle"
+        data-spectral-part="root"
+        onChange={(event) => {
+          onChange?.(event);
+          if (!event.defaultPrevented) player.setLoop(event.currentTarget.checked);
+        }}
+      />
+    );
+  },
+);
 
-export const PlayerStatus = forwardRef<HTMLSpanElement, PlayerStatusProps>(function PlayerStatus(
-  { player, children, role = 'status', ...props },
-  ref,
-) {
-  const status = usePlayerSelector((s) => s.status, Object.is, player);
-  return (
-    <span
-      {...props}
-      ref={ref}
-      role={role}
-      data-spectral-component="player-status"
-      data-spectral-part="root"
-      data-spectral-state={status}
-    >
-      {children ?? (status as ReactNode)}
-    </span>
-  );
-});
+/** Display the current player status. */
+export const PlayerStatus = forwardRef<HTMLSpanElement, PlayerStatusProps>(
+  function PlayerStatus({ player, children, role = 'status', ...props }, ref) {
+    const status = usePlayerSelector((s) => s.status, Object.is, player);
+    return (
+      <span
+        {...props}
+        ref={ref}
+        role={role}
+        data-spectral-component="player-status"
+        data-spectral-part="root"
+        data-spectral-state={status}
+      >
+        {children ?? (status as ReactNode)}
+      </span>
+    );
+  },
+);

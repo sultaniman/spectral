@@ -1,9 +1,13 @@
+/** Verify projected, committed, and preview selections across differently sized plots. */
+
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 
 const origin = 'http://spectral.test';
 
-test('shares committed and preview selections across differently sized plots', async ({ page }) => {
+test('shares committed and preview selections across differently sized plots', async ({
+  page,
+}) => {
   await page.route(`${origin}/`, (route) =>
     route.fulfill({
       contentType: 'text/html',
@@ -16,8 +20,12 @@ test('shares committed and preview selections across differently sized plots', a
     }),
   );
   for (const name of ['core', 'visualization', 'render-svg', 'render-canvas']) {
-    const path = fileURLToPath(new URL(`../../packages/${name}/dist/index.js`, import.meta.url));
-    await page.route(`${origin}/${name}.js`, (route) => route.fulfill({ contentType: 'text/javascript', path }));
+    const path = fileURLToPath(
+      new URL(`../../packages/${name}/dist/index.js`, import.meta.url),
+    );
+    await page.route(`${origin}/${name}.js`, (route) =>
+      route.fulfill({ contentType: 'text/javascript', path }),
+    );
   }
 
   await page.goto(`${origin}/`);
@@ -37,12 +45,22 @@ test('shares committed and preview selections across differently sized plots', a
       createViewportModel,
       createIntensityMapper,
       createColorMap,
-    } = (await import(visualizationUrl)) as typeof import('../../packages/visualization/src/index.js');
-    const { bindSelectionInteraction, drawSelection, bindCursorInteraction, drawCursor, drawWaveform } = (await import(
-      svgUrl
-    )) as typeof import('../../packages/render-svg/src/index.js');
-    const { drawSpectrogram } = (await import(canvasUrl)) as typeof import('../../packages/render-canvas/src/index.js');
-    const samples = Float32Array.from({ length: 18000 }, (_, i) => Math.sin((i * Math.PI) / 10));
+    } = (await import(
+      visualizationUrl
+    )) as typeof import('../../packages/visualization/src/index.js');
+    const {
+      bindSelectionInteraction,
+      drawSelection,
+      bindCursorInteraction,
+      drawCursor,
+      drawWaveform,
+    } = (await import(svgUrl)) as typeof import('../../packages/render-svg/src/index.js');
+    const { drawSpectrogram } = (await import(
+      canvasUrl
+    )) as typeof import('../../packages/render-canvas/src/index.js');
+    const samples = Float32Array.from({ length: 18000 }, (_, i) =>
+      Math.sin((i * Math.PI) / 10),
+    );
     const pcm = {
       precision: 'float32' as const,
       frameCount: samples.length,
@@ -52,7 +70,13 @@ test('shares committed and preview selections across differently sized plots', a
     };
     const model = createSpectrogramModel(
       powerSpectrogram(
-        stft(pcm, { fftSize: 4096, windowLength: 4096, hopSize: 4000, precision: 'float32', window: 'rectangular' }),
+        stft(pcm, {
+          fftSize: 4096,
+          windowLength: 4096,
+          hopSize: 4000,
+          precision: 'float32',
+          window: 'rectangular',
+        }),
       ),
     );
     const navigation = createViewportModel(model, { frequencyScale: 'linear' })!;
@@ -60,8 +84,12 @@ test('shares committed and preview selections across differently sized plots', a
       time: { start: 0, end: 200 },
       frequency: { start: 100, end: 0 },
     });
-    const waveform = { time: createLinearScale(navigation.bounds.timeSeconds, { start: 0, end: 400 }) };
-    const sourceBounds = () => ({ timeSeconds: { min: 0, max: pcm.frameCount / pcm.sampleRate } });
+    const waveform = {
+      time: createLinearScale(navigation.bounds.timeSeconds, { start: 0, end: 400 }),
+    };
+    const sourceBounds = () => ({
+      timeSeconds: { min: 0, max: pcm.frameCount / pcm.sampleRate },
+    });
     const canvas = document.querySelector<HTMLCanvasElement>('#spectrum')!;
     const wave = document.querySelector<SVGSVGElement>('#wave')!;
     drawSpectrogram(canvas.getContext('2d')!, {
@@ -92,13 +120,20 @@ test('shares committed and preview selections across differently sized plots', a
         ['s', spectrum],
         ['w', waveform],
       ] as const) {
-        drawSelection(group(`#${id}-committed`), projectSelection(committed, scales, vertical));
-        drawSelection(group(`#${id}-preview`), projectSelection(preview, scales, vertical));
+        drawSelection(
+          group(`#${id}-committed`),
+          projectSelection(committed, scales, vertical),
+        );
+        drawSelection(
+          group(`#${id}-preview`),
+          projectSelection(preview, scales, vertical),
+        );
       }
       document.querySelector('#state')!.textContent = JSON.stringify({
         committed,
         preview,
-        plotsPreserved: canvas.toDataURL() === initialPixels && wave.innerHTML === initialBars,
+        plotsPreserved:
+          canvas.toDataURL() === initialPixels && wave.innerHTML === initialBars,
       });
     };
     const dispose = bindSelectionInteraction(
@@ -133,13 +168,16 @@ test('shares committed and preview selections across differently sized plots', a
       },
     );
     document.addEventListener('dispose-selection', dispose);
-    bindCursorInteraction([{ element: canvas, viewId: 'spectrum', getScales: () => spectrum }], (cursor) => {
-      drawCursor(group('#cursor'), {
-        projection: projectCursor(cursor, 'spectrum', spectrum),
-        time: spectrum.time.range,
-        vertical,
-      });
-    });
+    bindCursorInteraction(
+      [{ element: canvas, viewId: 'spectrum', getScales: () => spectrum }],
+      (cursor) => {
+        drawCursor(group('#cursor'), {
+          projection: projectCursor(cursor, 'spectrum', spectrum),
+          time: spectrum.time.range,
+          vertical,
+        });
+      },
+    );
   });
 
   const wave = (await page.locator('#wave').boundingBox())!;
@@ -206,5 +244,7 @@ test('shares committed and preview selections across differently sized plots', a
   await expect(page.locator('#s-committed rect')).toHaveCount(1);
   await page.mouse.up();
   await expect(page.locator('#wave rect')).toHaveCount(30);
-  expect(JSON.parse((await page.locator('#state').textContent())!).plotsPreserved).toBe(true);
+  expect(JSON.parse((await page.locator('#state').textContent())!).plotsPreserved).toBe(
+    true,
+  );
 });

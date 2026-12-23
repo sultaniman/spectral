@@ -1,9 +1,13 @@
+/** Verify annotation interchange and source-linked overlays in synchronized browser plots. */
+
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 
 const origin = 'http://spectral.test';
 
-test('round-trips an annotation collection and draws synchronized persistent overlays', async ({ page }) => {
+test('round-trips an annotation collection and draws synchronized persistent overlays', async ({
+  page,
+}) => {
   await page.route(`${origin}/`, (route) =>
     route.fulfill({
       contentType: 'text/html',
@@ -15,8 +19,12 @@ test('round-trips an annotation collection and draws synchronized persistent ove
   );
 
   for (const name of ['core', 'annotations', 'visualization', 'render-svg']) {
-    const path = fileURLToPath(new URL(`../../packages/${name}/dist/index.js`, import.meta.url));
-    await page.route(`${origin}/${name}.js`, (route) => route.fulfill({ contentType: 'text/javascript', path }));
+    const path = fileURLToPath(
+      new URL(`../../packages/${name}/dist/index.js`, import.meta.url),
+    );
+    await page.route(`${origin}/${name}.js`, (route) =>
+      route.fulfill({ contentType: 'text/javascript', path }),
+    );
   }
 
   await page.goto(`${origin}/`);
@@ -30,11 +38,20 @@ test('round-trips an annotation collection and draws synchronized persistent ove
       annotationRegionFromSelection,
       exportWebAnnotationCollection,
       importWebAnnotationCollection,
-    } = (await import(annotationUrl)) as typeof import('../../packages/annotations/src/index.js');
-    const { createLinearScale, createFrequencyScale, createSelection, projectAnnotation } = (await import(
+    } = (await import(
+      annotationUrl
+    )) as typeof import('../../packages/annotations/src/index.js');
+    const {
+      createLinearScale,
+      createFrequencyScale,
+      createSelection,
+      projectAnnotation,
+    } = (await import(
       visualizationUrl
     )) as typeof import('../../packages/visualization/src/index.js');
-    const { drawAnnotations } = (await import(svgUrl)) as typeof import('../../packages/render-svg/src/index.js');
+    const { drawAnnotations } = (await import(
+      svgUrl
+    )) as typeof import('../../packages/render-svg/src/index.js');
     const source = 'https://example.org/audio.wav';
     const selection = createSelection(
       { timeSeconds: 0.5, frequencyHz: 750 },
@@ -91,7 +108,9 @@ test('round-trips an annotation collection and draws synchronized persistent ove
     return {
       regionId: region.id,
       markerId: marker.id,
-      roundTrip: JSON.stringify(exportWebAnnotationCollection(imported)) === JSON.stringify(document),
+      roundTrip:
+        JSON.stringify(exportWebAnnotationCollection(imported)) ===
+        JSON.stringify(document),
       restored: annotations.map((item) => item.id),
     };
   });

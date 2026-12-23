@@ -1,3 +1,4 @@
+/** Configure the Solid playground development and preview servers. */
 import { defineConfig } from 'vite';
 import solid from 'vite-plugin-solid';
 export default defineConfig({

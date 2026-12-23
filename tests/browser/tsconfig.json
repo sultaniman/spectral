@@ -3,5 +3,6 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["**/*.ts"]
+  "include": ["*.spec.ts", "fixtures/**/*.ts"],
+  "exclude": ["selector-fixtures", "plot-foundations-fixtures"]
 }

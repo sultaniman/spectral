@@ -1,3 +1,4 @@
+/** Controller context, native subscriptions, and convenience viewer mounting. */
 import {
   createContext,
   createMemo,
@@ -10,23 +11,45 @@ import {
   type JSX,
 } from 'solid-js';
 import type { ControllerSnapshot, SpectralController } from '@spectral/controller';
-import { mountSpectrogram, mountWaveform, type WaveformViewerOptions } from '@spectral/viewer';
+import {
+  mountSpectrogram,
+  mountWaveform,
+  type WaveformViewerOptions,
+} from '@spectral/viewer';
 
 const ControllerContext = createContext<Accessor<SpectralController>>();
 
-export function SpectralProvider(props: { controller: SpectralController; children: JSX.Element }): JSX.Element {
-  return <ControllerContext.Provider value={() => props.controller}>{props.children}</ControllerContext.Provider>;
+/** Provide a borrowed controller to descendant bindings. */
+export function SpectralProvider(props: {
+  controller: SpectralController;
+  children: JSX.Element;
+}): JSX.Element {
+  return (
+    <ControllerContext.Provider value={() => props.controller}>
+      {props.children}
+    </ControllerContext.Provider>
+  );
 }
 
-export function useSpectralController(controller?: Accessor<SpectralController>): Accessor<SpectralController> {
+/** Resolve an explicitly supplied controller or the nearest provider. */
+export function useSpectralController(
+  controller?: Accessor<SpectralController | undefined>,
+): Accessor<SpectralController> {
   const context = useContext(ControllerContext);
-  if (!controller && !context) throw new Error('A SpectralProvider or controller is required');
-  return controller ?? context!;
+  return () => {
+    const resolved = controller?.() ?? context?.();
+    if (!resolved) throw new Error('A SpectralProvider or controller is required');
+    return resolved;
+  };
 }
 
-export function createSpectralSnapshot(controller?: Accessor<SpectralController>): Accessor<ControllerSnapshot> {
+/** Create a reactive accessor for the complete controller snapshot. */
+export function createSpectralSnapshot(
+  controller?: Accessor<SpectralController>,
+): Accessor<ControllerSnapshot> {
   const current = useSpectralController(controller);
   const [snapshot, setSnapshot] = createSignal(current().getSnapshot());
+  // Resubscribe when the controller accessor changes and close the previous subscription.
   createRenderEffect(() => {
     const instance = current();
     setSnapshot(instance.getSnapshot());
@@ -49,6 +72,7 @@ export function createSpectralSelector<Selection>(
 }
 
 type ViewerOptions = NonNullable<Parameters<typeof mountSpectrogram>[2]>;
+/** Options and host attributes for a convenience viewer. */
 export interface ViewerProps {
   controller?: SpectralController;
   viewId?: ViewerOptions['viewId'];
@@ -71,6 +95,7 @@ type InternalViewerProps = ViewerProps & {
   loadEnvelope?: WaveformViewerOptions['loadEnvelope'];
 };
 
+/** Mount a convenience viewer and update its options without remounting. */
 function Viewer(props: InternalViewerProps): JSX.Element {
   const [host, setHost] = createSignal<HTMLDivElement>();
   const [update, setUpdate] = createSignal<(() => void) | undefined>();
@@ -93,6 +118,7 @@ function Viewer(props: InternalViewerProps): JSX.Element {
     envelope: props.envelope,
     loadEnvelope: props.loadEnvelope,
   });
+  // Track viewer identity here; untracked options are updated by the separate effect below.
   createRenderEffect(() => {
     const element = host();
     const instance = controller();
@@ -121,14 +147,24 @@ function Viewer(props: InternalViewerProps): JSX.Element {
       mounted();
     });
   });
+  // Option changes update the mounted viewer without rebuilding its DOM.
   createRenderEffect(() => {
     update()?.();
   });
-  return <div ref={setHost} class={props.class} style={props.style} aria-label={props['aria-label']} />;
+  return (
+    <div
+      ref={setHost}
+      class={props.class}
+      style={props.style}
+      aria-label={props['aria-label']}
+    />
+  );
 }
+/** Mount the default spectrogram viewer and its visual layers. */
 export function SpectrogramViewer(props: ViewerProps): JSX.Element {
   return <Viewer {...props} kind="spectrogram" />;
 }
+/** Mount the default waveform viewer and its visual layers. */
 export function WaveformViewer(
   props: Omit<ViewerProps, 'selectionMode'> & {
     selectionMode?: WaveformViewerOptions['selectionMode'];
