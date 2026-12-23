@@ -56,6 +56,14 @@ offers direct `valueAt(channel, globalFrame, bin)` and
 cells. The consumer borrows immutable result references and should release old snapshots
 to allow evicted buffers to be collected.
 
+`detailCoverage` and `displayCoverage` independently report `none`, `partial`, or
+`complete` coverage of visible frames. Display coverage may be complete through the
+overview while detail coverage is partial. `refinement` reports whether exact detail is
+loading, complete, limited by the current policy, or stopped. The analysis state is
+`limited` when the bounded request finishes without complete display coverage. A provider
+returning backing buffers that exceed the cache budget produces an error and permits an
+explicit retry. The read model retains its identity during progress-only publications.
+
 The same global viewport drives Canvas2D, axes, cursor readouts, selections, and waveform
 time ranges. The Canvas reference renderer samples the sparse data through the same
 coordinate path as dense results and leaves unloaded pixels transparent. Framework

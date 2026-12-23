@@ -484,14 +484,17 @@ configuration.
 
 - [x] Add cached selector subscriptions for controller and player in React and Solid.
       Preserve the existing full-snapshot hooks.
+- [x] Expose paired analysis, waveform and player resource queries with borrowed data,
+      loading, refinement, error and cancellation state, and explicit resource actions.
+      See the [resource query decision](../adr/resource-queries-and-composable-plots.md).
 - [x] Extract the shared browser plot lifecycle (host geometry, view ID, scales, render
       invalidation, attach/detach) into a reusable `PlotHandle` in `packages/viewer`, used
       by the existing viewers.
 - [x] Add local channel, waveform amplitude, color map and intensity overrides to mounted
       viewers and both framework bindings. Verify independent display settings, callback
       updates without remount, and Strict Mode/owner cleanup.
-- [ ] Add view-local frequency viewport overrides, view-scoped context and independently
-      mountable typed React/Solid plot roots.
+- [ ] Add view-local frequency viewport overrides.
+- [x] Add view-scoped context and independently mountable typed React/Solid plot roots.
 - [x] Select compatible Ark UI releases for the existing React 18/19 and Solid 1.x
       targets. Add the framework-specific dependency only within each binding package,
       using per-component imports. Validate the browser library builds and peer dependency
@@ -507,10 +510,10 @@ configuration.
 
 ### 3. Surfaces and independent layers
 
-- [ ] Extract spectrogram and waveform surfaces. Introduce the waveform data resource and
+- [x] Extract spectrogram and waveform surfaces. Introduce the waveform data resource and
       keep current worker extraction, cancellation, supplied-envelope and raster-cache
       behavior.
-- [ ] Separate axis, playhead, cursor, selection and annotation mounts using the existing
+- [x] Separate axis, playhead, cursor, selection and annotation mounts using the existing
       shared projection and SVG renderer functions.
 - [ ] Add reusable display and status primitives that use the local plot context, with
       explicit controller defaults for out-of-plot controls. Implement Ark UI-backed
@@ -519,7 +522,7 @@ configuration.
 - [ ] Add per-view SVG and HTML styling hooks and typed raster presentation options.
       Verify custom palette/legend parity, independently styled synchronized plots and
       layer-specific invalidation.
-- [ ] Rebuild the existing combined viewers from the same primitives. Verify
+- [x] Rebuild the existing combined viewers from the same primitives. Verify
       pixel/coordinate parity, layer composition and no content redraw from overlay-only
       state changes. Expose data context for a custom waveform and spectrogram.
 

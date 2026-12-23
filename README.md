@@ -1,10 +1,15 @@
 # Spectral
 
-Spectral is a browser-first TypeScript toolkit for parsing audio, running validated analysis, extracting spectral data, and building interactive visualizations.
+Spectral is a browser-first TypeScript toolkit for parsing audio, running validated
+analysis, extracting spectral data, and building interactive visualizations.
 
-The product and technical specification is in [docs/specs/spectral-product-and-technical-spec.md](docs/specs/spectral-product-and-technical-spec.md).
+The product and technical specification is in
+[docs/specs/spectral-product-and-technical-spec.md](docs/specs/spectral-product-and-technical-spec.md).
 
-See [Architecture decisions](docs/adr/README.md) for the accepted implementation contracts, [Terminology](docs/terminology.md) for audio, signal processing, and visualization definitions, and the [learning checklist](docs/plans/learning-checklist.md) for study topics.
+See [Architecture decisions](docs/adr/README.md) for the accepted implementation
+contracts, [Terminology](docs/terminology.md) for audio, signal processing, and
+visualization definitions, and the [learning checklist](docs/plans/learning-checklist.md)
+for study topics.
 
 ## Workspace
 
@@ -28,4 +33,5 @@ pnpm build
 pnpm format:check
 ```
 
-Workspace packages are added as their layer is implemented. Production code targets browser JavaScript; DOM-free packages avoid browser globals.
+Workspace packages are added as their layer is implemented. Production code targets
+browser JavaScript; DOM-free packages avoid browser globals.

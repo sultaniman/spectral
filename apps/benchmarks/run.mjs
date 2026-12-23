@@ -1,9 +1,12 @@
+/** Measure decoding, worker analysis, viewport navigation, cache use, and viewer rendering in a real Chromium session. */
+
 import { chromium } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const full = process.argv.includes('--full');
+/** Read a positive integer scenario option from the command line. */
 const option = (name, fallback) => {
   const argument = process.argv.find((arg) => arg.startsWith(`--${name}=`));
   if (!argument) return fallback;
@@ -13,12 +16,22 @@ const option = (name, fallback) => {
 };
 const custom = process.argv.some((arg) => /^--(minutes|channels|sample-rate)=/.test(arg));
 if (full && custom) throw new Error('Use --full or custom scenario options, not both');
+// Full runs cover duration, channel count, and sample rate independently.
 const scenarios = full
   ? [1, 10, 60].flatMap((minutes) =>
-      [1, 2].flatMap((channels) => [44100, 48000].map((sampleRate) => ({ minutes, channels, sampleRate }))),
+      [1, 2].flatMap((channels) =>
+        [44100, 48000].map((sampleRate) => ({ minutes, channels, sampleRate })),
+      ),
     )
-  : [{ minutes: option('minutes', 1), channels: option('channels', 1), sampleRate: option('sample-rate', 44100) }];
-if (scenarios.some((scenario) => scenario.channels > 2)) throw new Error('Channels must be 1 or 2');
+  : [
+      {
+        minutes: option('minutes', 1),
+        channels: option('channels', 1),
+        sampleRate: option('sample-rate', 44100),
+      },
+    ];
+if (scenarios.some((scenario) => scenario.channels > 2))
+  throw new Error('Channels must be 1 or 2');
 const origin = 'http://spectral.test';
 const browser = await chromium.launch();
 const results = [];
@@ -43,13 +56,19 @@ try {
       'viewer',
       'audio-file',
     ]) {
-      const path = fileURLToPath(new URL(`../../packages/${name}/dist/index.js`, import.meta.url));
-      await page.route(`${origin}/${name}.js`, (route) => route.fulfill({ contentType: 'text/javascript', path }));
+      const path = fileURLToPath(
+        new URL(`../../packages/${name}/dist/index.js`, import.meta.url),
+      );
+      await page.route(`${origin}/${name}.js`, (route) =>
+        route.fulfill({ contentType: 'text/javascript', path }),
+      );
     }
     await page.route(`${origin}/worker.js`, (route) =>
       route.fulfill({
         contentType: 'text/javascript',
-        path: fileURLToPath(new URL('../../packages/workers/dist/worker.js', import.meta.url)),
+        path: fileURLToPath(
+          new URL('../../packages/workers/dist/worker.js', import.meta.url),
+        ),
       }),
     );
     await page.goto(`${origin}/`);
@@ -57,14 +76,18 @@ try {
       await page.evaluate(async (config) => {
         const { createController } = await import('/controller.js');
         const { parseAudioMetadata, decodeAudio } = await import('/audio-file.js');
-        const { createWorkerTiledAnalysisProvider, extractWaveformEnvelope } = await import('/workers.js');
+        const { createWorkerTiledAnalysisProvider, extractWaveformEnvelope } =
+          await import('/workers.js');
         // Keep the whole-buffer fixture bounded independently of the range-readable workload.
         const wavDurationSeconds = 60;
         const frames = config.sampleRate * wavDurationSeconds;
+        // Construct a PCM16 WAV to measure browser parsing and decoding on the same bytes.
         const wav = new ArrayBuffer(44 + frames * config.channels * 2);
         const view = new DataView(wav);
         const tag = (offset, value) =>
-          [...value].forEach((character, i) => view.setUint8(offset + i, character.charCodeAt(0)));
+          [...value].forEach((character, i) =>
+            view.setUint8(offset + i, character.charCodeAt(0)),
+          );
         tag(0, 'RIFF');
         view.setUint32(4, wav.byteLength - 8, true);
         tag(8, 'WAVE');
@@ -101,7 +124,10 @@ try {
         const wavMeasurement = {
           durationSeconds: wavDurationSeconds,
           inputBytes: wav.byteLength,
-          decodedBytes: decoded.channels.reduce((sum, channel) => sum + channel.byteLength, 0),
+          decodedBytes: decoded.channels.reduce(
+            (sum, channel) => sum + channel.byteLength,
+            0,
+          ),
           parseMs,
           decodeMs,
           decodedSampleRate: decoded.sampleRate,
@@ -110,14 +136,27 @@ try {
           waveformWorkerSamples,
           waveformBytes:
             decodedEnvelope.bucketEdges.byteLength +
-            decodedEnvelope.channels.reduce((sum, channel) => sum + channel.min.byteLength + channel.max.byteLength, 0),
+            decodedEnvelope.channels.reduce(
+              (sum, channel) => sum + channel.min.byteLength + channel.max.byteLength,
+              0,
+            ),
         };
         const { mountSpectrogram, mountWaveform } = await import('/viewer.js');
         const plan = {
           output: 'power',
-          stft: { fftSize: 1024, windowLength: 1024, hopSize: 256, window: 'hann-periodic', precision: 'float32' },
+          stft: {
+            fftSize: 1024,
+            windowLength: 1024,
+            hopSize: 256,
+            window: 'hann-periodic',
+            precision: 'float32',
+          },
         };
-        const tileOptions = { framesPerTile: 128, maxTiles: 16, maxBytes: 64 * 1024 * 1024 };
+        const tileOptions = {
+          framesPerTile: 128,
+          maxTiles: 16,
+          maxBytes: 64 * 1024 * 1024,
+        };
         const reads = [],
           workers = [],
           renders = [],
@@ -126,6 +165,7 @@ try {
           actions = [];
         let previous,
           running = true;
+        // Frame gaps and long tasks reveal main-thread stalls during analysis and rendering.
         const tick = (now) => {
           if (previous !== undefined) gaps.push(now - previous);
           previous = now;
@@ -139,6 +179,7 @@ try {
           );
           observer.observe({ type: 'longtask' });
         }
+        // Generate only requested ranges so long scenarios do not allocate whole-source PCM.
         const source = {
           sampleRate: config.sampleRate,
           sampleUnit: null,
@@ -153,18 +194,31 @@ try {
             const channels = Array.from({ length: config.channels }, (_, channel) =>
               Float32Array.from(
                 { length },
-                (_, i) => 0.4 * Math.sin((2 * Math.PI * (220 + channel * 110) * (start + i)) / config.sampleRate),
+                (_, i) =>
+                  0.4 *
+                  Math.sin(
+                    (2 * Math.PI * (220 + channel * 110) * (start + i)) /
+                      config.sampleRate,
+                  ),
               ),
             );
-            reads.push({ elapsedMs: performance.now() - began, bytes: length * config.channels * 4 });
+            reads.push({
+              elapsedMs: performance.now() - began,
+              bytes: length * config.channels * 4,
+            });
             return { startFrame: start, frameCount: length, channels };
           },
         };
         const started = performance.now();
         const controller = createController();
-        const stopSpectrogram = mountSpectrogram(document.querySelector('#spectrogram'), controller, {
-          onRender: (sample) => renders.push({ ...sample, timestampMs: performance.now() - started }),
-        });
+        const stopSpectrogram = mountSpectrogram(
+          document.querySelector('#spectrogram'),
+          controller,
+          {
+            onRender: (sample) =>
+              renders.push({ ...sample, timestampMs: performance.now() - started }),
+          },
+        );
         const bucketCount = 256;
         const envelope = {
           sampleRate: config.sampleRate,
@@ -182,10 +236,16 @@ try {
             max: new Float32Array(bucketCount).fill(0.4),
           })),
         };
-        const stopWaveform = mountWaveform(document.querySelector('#waveform'), controller, {
-          envelope,
-          onRender: (sample) => renders.push({ ...sample, timestampMs: performance.now() - started }),
-        });
+        const stopWaveform = mountWaveform(
+          document.querySelector('#waveform'),
+          controller,
+          {
+            envelope,
+            onRender: (sample) =>
+              renders.push({ ...sample, timestampMs: performance.now() - started }),
+          },
+        );
+        // Resolve on controller readiness and reject terminal states that cannot finish.
         const ready = () =>
           new Promise((resolve, reject) => {
             const check = () => {
@@ -196,47 +256,83 @@ try {
               } else if (s.analysis.status === 'error') {
                 unsubscribe();
                 reject(s.analysis.error);
+              } else if (
+                s.analysis.status === 'limited' ||
+                s.analysis.status === 'cancelled'
+              ) {
+                unsubscribe();
+                reject(
+                  new Error(`Benchmark analysis did not finish: ${s.analysis.status}`),
+                );
               }
             };
             const unsubscribe = controller.subscribe(check);
             check();
           });
-        const frame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        // Two animation frames allow a pending render to run before sampling its metrics.
+        const frame = () =>
+          new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve)),
+          );
         controller.setSource(source);
         controller.startTiledAnalysis({
-          provider: createWorkerTiledAnalysisProvider(plan, { onPerformance: (sample) => workers.push(sample) }),
+          provider: createWorkerTiledAnalysisProvider(plan, {
+            onPerformance: (sample) => workers.push(sample),
+          }),
           ...tileOptions,
         });
         const initialViewport = controller.getSnapshot().viewport;
-        controller.setViewport({ timeSeconds: { min: 0, max: 1 }, frequencyHz: initialViewport.frequencyHz });
+        controller.setViewport({
+          timeSeconds: { min: 0, max: 1 },
+          frequencyHz: initialViewport.frequencyHz,
+        });
         await ready();
         const readyMs = performance.now() - started;
         await frame();
         const firstRenderMs =
-          renders.find((sample) => sample.kind === 'spectrogram' && sample.hasData && sample.contentDrawn)
-            ?.timestampMs ?? null;
-        if (firstRenderMs === null) throw new Error('The initial spectrogram did not render any analysis data');
+          renders.find(
+            (sample) =>
+              sample.kind === 'spectrogram' && sample.hasData && sample.contentDrawn,
+          )?.timestampMs ?? null;
+        if (firstRenderMs === null)
+          throw new Error('The initial spectrogram did not render any analysis data');
         const initial = controller.getSnapshot().viewport;
         let peakCachedBytes = controller.getSnapshot().tiled?.cachedBytes ?? 0;
         let peakRetainedBytes = peakCachedBytes;
-        const cacheKeys = ['cacheHits', 'cacheMisses', 'cacheEvictions', 'cachedBytes', 'overviewBytes', 'cachedTiles'];
+        const cacheKeys = [
+          'cacheHits',
+          'cacheMisses',
+          'cacheEvictions',
+          'cachedBytes',
+          'overviewBytes',
+          'cachedTiles',
+        ];
         const cacheSnapshot = () =>
-          Object.fromEntries(cacheKeys.map((key) => [key, controller.getSnapshot().tiled?.[key] ?? 0]));
+          Object.fromEntries(
+            cacheKeys.map((key) => [key, controller.getSnapshot().tiled?.[key] ?? 0]),
+          );
         const rasterSnapshot = () =>
-          renders.findLast((sample) => sample.kind === 'spectrogram' && sample.rasterCache)?.rasterCache ?? {
+          renders.findLast(
+            (sample) => sample.kind === 'spectrogram' && sample.rasterCache,
+          )?.rasterCache ?? {
             hits: 0,
             misses: 0,
             evictions: 0,
             bytes: 0,
             columns: 0,
           };
+        // Track cache peaks throughout the run, including transient retained overview bytes.
         const unsubscribeCache = controller.subscribe(() => {
           const cache = controller.getSnapshot().tiled;
           if (cache) {
             peakCachedBytes = Math.max(peakCachedBytes, cache.cachedBytes);
-            peakRetainedBytes = Math.max(peakRetainedBytes, cache.cachedBytes + cache.overviewBytes);
+            peakRetainedBytes = Math.max(
+              peakRetainedBytes,
+              cache.cachedBytes + cache.overviewBytes,
+            );
           }
         });
+        /** Measure one viewport action and the work it triggers. */
         async function action(name, fn) {
           const before = cacheSnapshot();
           const rasterBefore = rasterSnapshot();
@@ -250,9 +346,15 @@ try {
           await frame();
           const after = cacheSnapshot();
           const rasterAfter = rasterSnapshot();
-          const cacheDelta = Object.fromEntries(cacheKeys.map((key) => [key, after[key] - before[key]]));
+          // Report per-action changes separately from cumulative cache counters.
+          const cacheDelta = Object.fromEntries(
+            cacheKeys.map((key) => [key, after[key] - before[key]]),
+          );
           const rasterCacheDelta = Object.fromEntries(
-            Object.keys(rasterAfter).map((key) => [key, rasterAfter[key] - rasterBefore[key]]),
+            Object.keys(rasterAfter).map((key) => [
+              key,
+              rasterAfter[key] - rasterBefore[key],
+            ]),
           );
           const actionWorkers = workers.slice(beforeWorkers);
           actions.push({
@@ -263,26 +365,47 @@ try {
             rasterCacheDelta,
             completedWorkerJobs: actionWorkers.length,
             sourceReads: reads.length - beforeReads,
-            workerInputBytes: actionWorkers.reduce((sum, sample) => sum + sample.inputBytes, 0),
-            workerOutputBytes: actionWorkers.reduce((sum, sample) => sum + sample.outputBytes, 0),
+            workerInputBytes: actionWorkers.reduce(
+              (sum, sample) => sum + sample.inputBytes,
+              0,
+            ),
+            workerOutputBytes: actionWorkers.reduce(
+              (sum, sample) => sum + sample.outputBytes,
+              0,
+            ),
             longTaskCount: longTasks.length - beforeLongTasks,
           });
         }
         const frequencyHz = initial.frequencyHz;
-        await action('cold-pan', () => controller.setViewport({ timeSeconds: { min: 5, max: 6 }, frequencyHz }));
-        await action('warm-pan', () => controller.setViewport({ timeSeconds: { min: 0, max: 1 }, frequencyHz }));
-        await action('zoom', () => controller.setViewport({ timeSeconds: { min: 0, max: 0.5 }, frequencyHz }));
-        await action('dynamic-range', () => controller.setIntensity({ mode: 'stored', range: { min: 0, max: 0.1 } }));
+        await action('cold-pan', () =>
+          controller.setViewport({ timeSeconds: { min: 5, max: 6 }, frequencyHz }),
+        );
+        await action('warm-pan', () =>
+          controller.setViewport({ timeSeconds: { min: 0, max: 1 }, frequencyHz }),
+        );
+        await action('zoom', () =>
+          controller.setViewport({ timeSeconds: { min: 0, max: 0.5 }, frequencyHz }),
+        );
+        await action('dynamic-range', () =>
+          controller.setIntensity({ mode: 'stored', range: { min: 0, max: 0.1 } }),
+        );
         // Fill the detail cache with two disjoint ranges to exercise real eviction under pan.
         const detailSpanSeconds =
-          ((tileOptions.maxTiles - 4) * tileOptions.framesPerTile * plan.stft.hopSize) / config.sampleRate;
+          ((tileOptions.maxTiles - 4) * tileOptions.framesPerTile * plan.stft.hopSize) /
+          config.sampleRate;
         const duration = config.minutes * 60;
         const span = Math.min(detailSpanSeconds, duration / 4);
         await action('cold-jump', () =>
-          controller.setViewport({ timeSeconds: { min: duration - span, max: duration }, frequencyHz }),
+          controller.setViewport({
+            timeSeconds: { min: duration - span, max: duration },
+            frequencyHz,
+          }),
         );
         await action('eviction-pan', () =>
-          controller.setViewport({ timeSeconds: { min: duration / 2, max: duration / 2 + span }, frequencyHz }),
+          controller.setViewport({
+            timeSeconds: { min: duration / 2, max: duration / 2 + span },
+            frequencyHz,
+          }),
         );
         await action('fit', () => controller.resetViewport());
         await action('detail-before-warm-fit', () =>
@@ -293,10 +416,14 @@ try {
         const cache =
           tiled &&
           Object.fromEntries(
-            ['cacheHits', 'cacheMisses', 'cacheEvictions', 'cachedBytes', 'overviewBytes', 'cachedTiles'].map((key) => [
-              key,
-              tiled[key],
-            ]),
+            [
+              'cacheHits',
+              'cacheMisses',
+              'cacheEvictions',
+              'cachedBytes',
+              'overviewBytes',
+              'cachedTiles',
+            ].map((key) => [key, tiled[key]]),
           );
         unsubscribeCache();
         running = false;
@@ -307,10 +434,18 @@ try {
         stopSpectrogram();
         stopWaveform();
         controller.dispose();
+        /** Summarize samples using nearest-rank percentiles. */
         const summary = (values) => {
           const sorted = values.slice().sort((a, b) => a - b);
-          const at = (p) => (sorted.length ? sorted[Math.ceil(p * sorted.length) - 1] : null);
-          return { count: sorted.length, p50: at(0.5), p95: at(0.95), p99: at(0.99), max: sorted.at(-1) ?? null };
+          const at = (p) =>
+            sorted.length ? sorted[Math.ceil(p * sorted.length) - 1] : null;
+          return {
+            count: sorted.length,
+            p50: at(0.5),
+            p95: at(0.95),
+            p99: at(0.99),
+            max: sorted.at(-1) ?? null,
+          };
         };
         return {
           config,
@@ -332,7 +467,10 @@ try {
           cache: { ...cache, peakCachedBytes, peakRetainedBytes },
           rasterCache: {
             ...rasterSnapshot(),
-            peakBytes: Math.max(0, ...renders.map((sample) => sample.rasterCache?.bytes ?? 0)),
+            peakBytes: Math.max(
+              0,
+              ...renders.map((sample) => sample.rasterCache?.bytes ?? 0),
+            ),
           },
           workerTotals: {
             requests: workers.length,
@@ -342,13 +480,21 @@ try {
           summaries: {
             readMs: summary(reads.map((s) => s.elapsedMs)),
             workerMs: summary(workers.map((s) => s.elapsedMs)),
-            workerDurationMs: summary(workers.map((s) => s.workerDurationMs).filter((value) => value !== undefined)),
+            workerDurationMs: summary(
+              workers
+                .map((s) => s.workerDurationMs)
+                .filter((value) => value !== undefined),
+            ),
             renderMs: summary(renders.map((s) => s.durationMs)),
             spectrogramContentMs: summary(
-              renders.filter((s) => s.kind === 'spectrogram' && s.contentDrawn).map((s) => s.contentDurationMs),
+              renders
+                .filter((s) => s.kind === 'spectrogram' && s.contentDrawn)
+                .map((s) => s.contentDurationMs),
             ),
             waveformContentMs: summary(
-              renders.filter((s) => s.kind === 'waveform' && s.contentDrawn).map((s) => s.contentDurationMs),
+              renders
+                .filter((s) => s.kind === 'waveform' && s.contentDrawn)
+                .map((s) => s.contentDurationMs),
             ),
             frameGapMs: summary(gaps),
             longTaskMs: summary(longTasks),
@@ -358,7 +504,9 @@ try {
       }, scenario),
     );
     await page.close();
-    console.log(`Completed ${scenario.minutes} min, ${scenario.channels} channel(s), ${scenario.sampleRate} Hz`);
+    console.log(
+      `Completed ${scenario.minutes} min, ${scenario.channels} channel(s), ${scenario.sampleRate} Hz`,
+    );
   }
 } finally {
   await browser.close();

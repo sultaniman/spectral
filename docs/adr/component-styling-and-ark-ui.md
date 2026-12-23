@@ -87,11 +87,11 @@ seeking and volume, independent theme scopes and style overrides, and synchroniz
 rendering.
 
 The shared recipe defines text sizes, font weights, line heights, spacing, control heights
-and slider geometry. Solid's `Button`, `Select`, `Checkbox` and controlled `RangeSlider`
-use these tokens for native and Ark UI controls. The Solid player and inspector sliders
-compose the same slider parts and expose matching styling hooks. The shared waveform
-viewer accepts `waveformStyle` geometry options, and Solid forwards them to the existing
-renderer without remounting or re-extracting the envelope.
+and slider geometry. React and Solid both expose `Button`, `Select`, `Checkbox` and
+controlled `RangeSlider` with the same styling parts and tokens. Player and inspector
+sliders expose matching styling hooks. The shared waveform viewer accepts `waveformStyle`
+geometry options, and both bindings forward them to the existing renderer without
+remounting or re-extracting the envelope.
 
 The monochrome themes use square corners by default. `--spectral-radius` supplies the
 common radius, with individual overrides for controls, checkboxes, slider tracks and

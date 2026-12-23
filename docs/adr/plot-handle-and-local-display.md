@@ -52,6 +52,17 @@ gap ratio, minimum bar height, and corner radius. These settings affect SVG geom
 Changing them reuses the loaded envelope and keeps the view ID and time/amplitude mapping.
 SVG bars expose `data-spectral-part="bar"` for application CSS.
 
+Each mounted waveform owns one `WaveformResource`, exposed through its borrowed `waveform`
+property. `createWaveformResource` also supports headless consumers with cached snapshots,
+subscriptions, cancellation and retry. A completed envelope can remain available during
+refinement or failure. Source, loader, viewport and geometry changes reconcile the current
+request, and superseded results cannot replace newer data.
+
+The spectrogram surface owns its raster cache and temporary overview display. Axes and SVG
+overlays have independent invalidation keys, so a change to the playback position does not
+recreate selections, annotations or cursor markers. The plot root owns its pointer,
+resize, pan and wheel bindings and cancels in-progress gestures when the source changes.
+
 ## Verification
 
 Viewer unit and browser tests cover cached geometry and scale identity, resource cleanup,

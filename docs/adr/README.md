@@ -31,6 +31,7 @@ broader scope and delivery roadmap.
 | [Viewport-driven tile cache](viewport-driven-tile-cache.md)                       | Bounded tile scheduling, sparse data access, and shared viewport rendering               |
 | [React and Solid bindings](react-and-solid-bindings.md)                           | Native snapshot subscriptions, shared browser viewer, and framework playgrounds          |
 | [Plot handle and local display](plot-handle-and-local-display.md)                 | Shared geometry and lifecycle, view-local presentation, stable styling parts             |
+| [Resource queries and composable plots](resource-queries-and-composable-plots.md) | Native resource subscriptions, independently mounted plot parts and lifecycle            |
 | [Component styling and Ark UI](component-styling-and-ark-ui.md)                   | Headless control primitives, shared style hooks, and renderer customization              |
 | [Composable audio player](composable-audio-player.md)                             | Native transport, playback synchronization, framework access, and viewport following     |
 | [Spectrogram overview](spectrogram-overview.md)                                   | Bounded peak aggregation, full-recording fit, and detail fallback                        |

@@ -52,6 +52,10 @@ remains available during another analysis and after cancellation or failure. A s
 current task installs its result and ready status together. Progress accepts finite
 fractions from zero to one and ignores duplicate, decreasing, or stale updates.
 
+Tiled analysis also exposes `limited` when the configured budgets prevent complete visible
+coverage. Viewport changes and their corresponding tile demand are published together, so
+subscribers can associate analysis state with the current viewport.
+
 Starting another analysis, replacing a source or result, cancellation, and disposal
 invalidate the previous task before signalling abort. Cancelled or superseded promises
 settle with `undefined`, and failures from the current provider reject and are retained in

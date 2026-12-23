@@ -45,6 +45,17 @@ the worker adapter, and demonstrate viewport navigation, palettes, shared pointe
 readouts, and a custom spectral profile. The custom profile has direct reactive access and
 an inspect-time control that works when both built-in views are unmounted.
 
+Each playground workspace creates an application-owned source session that borrows its
+controller and player. The session coordinates decoding, replacement, cancellation of
+stale requests and cleanup. The sample uses a stable source identifier, and each local
+recording receives an app-owned source IRI for annotation targeting. The source session
+does not dispose borrowed owners. Analysis executors are created per run to allow
+independent workspaces to perform analysis concurrently.
+
+Player control policies and default formatters are shared through `@spectral/player`. The
+framework bindings keep their native event handling and reactivity. The playground
+readouts subscribe independently of layout and player controls.
+
 Use React 19 for the React playground with React 18 and 19 as adapter peers. The Solid
 playground and adapter target the stable Solid 1.x line compatible with
 `vite-plugin-solid`. The Solid library is compiled through Vite's Solid JSX transform and
