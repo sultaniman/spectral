@@ -3,7 +3,15 @@ import { createController } from '@spectral/controller';
 import { powerSpectrogram, stft } from '@spectral/core';
 import { createTiledSpectrogramModel } from '@spectral/visualization';
 import { describe, expect, it, vi } from 'vitest';
-import { selectWorkspace, spectrumProfile } from '../../shared/workspace.js';
+import {
+  displayControls,
+  sameSelection,
+  selectNavigation,
+  selectReadout,
+  selectSpectrumInspector,
+  selectWorkspaceLayout,
+  spectrumProfile,
+} from '../../shared/workspace.js';
 
 /** Build a small silent spectrogram with predictable frame positions. */
 function spectrum(frameCount: number) {
@@ -31,7 +39,7 @@ function spectrum(frameCount: number) {
 function workspace() {
   const controller = createController();
   controller.setResult(spectrum(2));
-  const snapshot = selectWorkspace(controller.getSnapshot());
+  const snapshot = selectSpectrumInspector(controller.getSnapshot());
   controller.dispose();
   return snapshot;
 }
@@ -140,5 +148,54 @@ describe('spectrum profile', () => {
     expect(displayFrameAt).toHaveBeenCalledOnce();
     expect(displayFrameAt).toHaveBeenCalledWith(0, 3);
     expect(displayValueAt).not.toHaveBeenCalled();
+  });
+});
+
+describe('workspace selectors', () => {
+  it('updates only regions that consume cursor and selection changes', () => {
+    const controller = createController();
+    const initial = controller.getSnapshot();
+    const changed = { ...initial, cursor: { viewId: 'test', timeSeconds: 1 } };
+
+    expect(
+      sameSelection(selectWorkspaceLayout(initial), selectWorkspaceLayout(changed)),
+    ).toBe(true);
+    expect(sameSelection(selectNavigation(initial), selectNavigation(changed))).toBe(
+      true,
+    );
+    expect(
+      sameSelection(selectSpectrumInspector(initial), selectSpectrumInspector(changed)),
+    ).toBe(false);
+    expect(sameSelection(selectReadout(initial), selectReadout(changed))).toBe(false);
+    const selected = {
+      ...initial,
+      selectionPreview: { timeSeconds: { min: 0, max: 1 } },
+    };
+    expect(sameSelection(selectNavigation(initial), selectNavigation(selected))).toBe(
+      false,
+    );
+    expect(
+      sameSelection(selectSpectrumInspector(initial), selectSpectrumInspector(selected)),
+    ).toBe(true);
+    controller.dispose();
+  });
+
+  it('preserves display control fallback values', () => {
+    const controller = createController();
+    const display = controller.getSnapshot().display;
+    const custom = {
+      ...display,
+      colorMapDefinition: display.colorMap,
+      intensity: undefined,
+    };
+    expect(displayControls(custom, 'viridis')).toMatchObject({
+      palette: 'viridis',
+      dynamicRange: 80,
+    });
+    expect(displayControls(custom, 'grayscale', true)).toMatchObject({
+      palette: 'grayscale',
+      scale: 'linear',
+    });
+    controller.dispose();
   });
 });

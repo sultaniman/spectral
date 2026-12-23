@@ -22,8 +22,9 @@ import {
   channelLabel,
   formatFrequency,
   paletteGradient,
-  sameWorkspace,
-  selectWorkspace,
+  sameSelection,
+  displayControls,
+  selectWorkspaceLayout,
   setDisplayRange,
   setFrequencyScale,
   sourceChannelCount,
@@ -45,7 +46,13 @@ type PlotKind = 'waveform' | 'spectrogram';
 function PlayerDemo(props: { kind: PlotKind }) {
   const c = useSpectralController();
   const p = usePlayer();
-  const s = createSpectralSelector(selectWorkspace, sameWorkspace);
+  const s = createSpectralSelector(selectWorkspaceLayout, sameSelection);
+  const selectionPreview = createSpectralSelector(
+    (snapshot) => snapshot.selectionPreview,
+  );
+  const selections = createSpectralSelector((snapshot) => snapshot.selections);
+  const cursor = createSpectralSelector((snapshot) => snapshot.cursor);
+  const viewport = createSpectralSelector((snapshot) => snapshot.viewport);
   const isSpectrogram = props.kind === 'spectrogram';
   const plotLabel = isSpectrogram ? 'Spectrogram' : 'Waveform';
   const [viewerError, setError] = createSignal('');
@@ -60,17 +67,13 @@ function PlayerDemo(props: { kind: PlotKind }) {
   const [preset, setPreset] = createSignal<WaveformPreset>('square');
   const channels = () => sourceChannelCount(s());
   const range = () => s().timeRange;
-  const selection = () => s().selectionPreview ?? s().selections.at(-1);
-  const committedSelection = () => s().selections.at(-1)?.timeSeconds;
-  const intensityRange = () => s().display.intensity?.options.range;
-  const dynamicRange = () =>
-    intensityRange() ? intensityRange()!.max - intensityRange()!.min : 80;
-  const frequencyScale = () =>
-    s().display.viewportOptions.frequencyScale === 'log' ? 'log' : 'linear';
-  const palette = () => {
-    const definition = s().display.colorMapDefinition;
-    return typeof definition === 'string' ? definition : 'grayscale';
-  };
+  const selection = () => selectionPreview() ?? selections().at(-1);
+  const committedSelection = () => selections().at(-1)?.timeSeconds;
+  const controls = () => displayControls(s().display, 'grayscale', true);
+  const intensityRange = () => controls().range;
+  const dynamicRange = () => controls().dynamicRange;
+  const frequencyScale = () => controls().scale;
+  const palette = () => controls().palette;
   const analysisError = () => {
     const analysis = s().analysis;
     return analysis.status === 'error'
@@ -378,16 +381,16 @@ function PlayerDemo(props: { kind: PlotKind }) {
             <span class="technical-value" data-testid={`${props.kind}-window`}>
               {range() ? `${range()!.min.toFixed(2)}–${range()!.max.toFixed(2)} s` : '—'}
             </span>
-            <Show when={isSpectrogram && s().viewport?.frequencyHz}>
+            <Show when={isSpectrogram && viewport()?.frequencyHz}>
               <span class="technical-value" data-testid="spectrogram-frequency-window">
-                {formatFrequency(s().viewport!.frequencyHz.min)}–
-                {formatFrequency(s().viewport!.frequencyHz.max)}
+                {formatFrequency(viewport()!.frequencyHz.min)}–
+                {formatFrequency(viewport()!.frequencyHz.max)}
               </span>
             </Show>
             <span class="technical-value" data-testid={`${props.kind}-cursor`}>
               Cursor{' '}
-              {s().cursor
-                ? `${s().cursor!.timeSeconds.toFixed(2)} s${isSpectrogram && s().cursor!.frequencyHz !== undefined ? ` · ${formatFrequency(s().cursor!.frequencyHz!)}` : ''}`
+              {cursor()
+                ? `${cursor()!.timeSeconds.toFixed(2)} s${isSpectrogram && cursor()!.frequencyHz !== undefined ? ` · ${formatFrequency(cursor()!.frequencyHz!)}` : ''}`
                 : '—'}
             </span>
             <span class="technical-value" data-testid={`${props.kind}-selection`}>

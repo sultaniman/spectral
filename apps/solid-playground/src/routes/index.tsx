@@ -21,9 +21,10 @@ import {
   displayChannelCount,
   formatFrequency,
   paletteGradient,
-  sameWorkspace,
+  sameSelection,
+  displayControls,
   scaleVisibilityOptions,
-  selectWorkspace,
+  selectWorkspaceLayout,
   setDisplayRange,
   setFrequencyScale,
   sourceChannelCount,
@@ -43,7 +44,10 @@ import {
 
 /** Coordinate the analysis route source session and workspace state. */
 function App() {
-  const s = createSpectralSelector(selectWorkspace, sameWorkspace);
+  const s = createSpectralSelector(selectWorkspaceLayout, sameSelection);
+  const selection = createSpectralSelector(
+    (snapshot) => snapshot.selections.at(-1)?.timeSeconds,
+  );
   const c = useSpectralController();
   const player = usePlayer();
   const sourceSession = createSourceSession({
@@ -84,17 +88,11 @@ function App() {
   const channels = () => displayChannelCount(s());
   const sourceChannels = () => sourceChannelCount(s());
   const comparison = () => compare() && channels() >= 2;
-  const intensityRange = () => s().display.intensity?.options.range;
-  const dynamicRange = () =>
-    intensityRange() ? intensityRange()!.max - intensityRange()!.min : 80;
-  const palette = () => {
-    const definition = s().display.colorMapDefinition;
-    return typeof definition === 'string' ? definition : 'viridis';
-  };
-  const scale = () => {
-    const value = s().display.viewportOptions.frequencyScale;
-    return typeof value === 'string' ? value : 'linear';
-  };
+  const controls = () => displayControls(s().display, 'viridis');
+  const intensityRange = () => controls().range;
+  const dynamicRange = () => controls().dynamicRange;
+  const palette = () => controls().palette;
+  const scale = () => controls().scale;
   const sampleRate = () => s().source?.sampleRate;
   const status = () => analysisStatus(s().analysis, opening());
 
@@ -112,7 +110,7 @@ function App() {
     await sourceSession.openFile(file);
     if (
       sourceSession.getSnapshot().fileName === file.name &&
-      sourceChannelCount(selectWorkspace(c().getSnapshot())) < 2
+      sourceChannelCount(c().getSnapshot()) < 2
     ) {
       setCompare(false);
     }
@@ -453,7 +451,7 @@ function App() {
           <Readout />
         </aside>
       </div>
-      <PlayerControls selection={s().selections.at(-1)?.timeSeconds} />
+      <PlayerControls selection={selection()} />
     </>
   );
 }

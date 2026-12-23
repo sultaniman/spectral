@@ -3,8 +3,8 @@ import { Show } from 'solid-js';
 import { Button, createSpectralSelector, useSpectralController } from '@spectral/solid';
 import {
   canPanWorkspace,
-  sameWorkspace,
-  selectWorkspace,
+  sameSelection,
+  selectNavigation,
 } from '@spectral/playground-shared/workspace';
 import toolbarStyles from '@spectral/playground-shared/toolbar.module.css';
 
@@ -16,7 +16,7 @@ export function PlotNavigation(props: {
   onPanModeChange: (enabled: boolean) => void;
 }) {
   const controller = useSpectralController();
-  const snapshot = createSpectralSelector(selectWorkspace, sameWorkspace);
+  const snapshot = createSpectralSelector(selectNavigation, sameSelection);
   const timeRange = () => snapshot().timeRange;
   const canPan = (direction: 'left' | 'right' | 'up' | 'down') =>
     canPanWorkspace(snapshot(), direction);

@@ -22,9 +22,10 @@ import {
   displayChannelCount,
   formatFrequency,
   paletteGradient,
-  sameWorkspace,
+  sameSelection,
+  displayControls,
   scaleVisibilityOptions,
-  selectWorkspace,
+  selectWorkspaceLayout,
   setDisplayRange,
   setFrequencyScale,
   sourceChannelCount,
@@ -56,20 +57,6 @@ const disconnectPlayer = connectPlayer(player, controller, {
 const sourceSession = createSourceSession({ controller, player, mode: 'spectrogram' });
 sourceSession.loadSample();
 
-/** Ignore cursor and selection changes in the layout subscription; dedicated controls subscribe separately. */
-function sameWorkspaceLayout(
-  left: ReturnType<typeof selectWorkspace>,
-  right: ReturnType<typeof selectWorkspace>,
-): boolean {
-  return (Object.keys(left) as (keyof typeof left)[]).every(
-    (key) =>
-      key === 'cursor' ||
-      key === 'selectionPreview' ||
-      key === 'selections' ||
-      Object.is(left[key], right[key]),
-  );
-}
-
 /** Bind player controls to the current workspace selection. */
 function WorkspacePlayerControls() {
   const selection = useSpectralSelector(
@@ -81,7 +68,7 @@ function WorkspacePlayerControls() {
 /** Coordinate the React workspace source and display controls. */
 function App() {
   const c = useSpectralController();
-  const s = useSpectralSelector(selectWorkspace, sameWorkspaceLayout);
+  const s = useSpectralSelector(selectWorkspaceLayout, sameSelection);
   const {
     fileName,
     isOpening: opening,
@@ -106,17 +93,13 @@ function App() {
   const channels = displayChannelCount(s);
   const sourceChannels = sourceChannelCount(s);
   const comparison = compare && channels >= 2;
-  const intensityRange = s.display.intensity?.options.range;
-  const dynamicRange = intensityRange ? intensityRange.max - intensityRange.min : 80;
+  const {
+    range: intensityRange,
+    dynamicRange,
+    palette,
+    scale,
+  } = displayControls(s.display, 'viridis');
   const dynamicRangeValue = Math.min(80, Math.max(20, dynamicRange));
-  const palette =
-    typeof s.display.colorMapDefinition === 'string'
-      ? s.display.colorMapDefinition
-      : 'viridis';
-  const scale =
-    typeof s.display.viewportOptions.frequencyScale === 'string'
-      ? s.display.viewportOptions.frequencyScale
-      : 'linear';
   const sampleRate = s.source?.sampleRate;
   const status = analysisStatus(s.analysis, opening);
 
@@ -126,7 +109,7 @@ function App() {
     await sourceSession.openFile(file);
     if (
       sourceSession.getSnapshot().fileName === file.name &&
-      sourceChannelCount(selectWorkspace(c.getSnapshot())) < 2
+      sourceChannelCount(c.getSnapshot()) < 2
     ) {
       setCompare(false);
     }

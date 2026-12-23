@@ -2,8 +2,8 @@
 import { Button, useSpectralSelector, useSpectralController } from '@spectral/react';
 import {
   canPanWorkspace,
-  sameWorkspace,
-  selectWorkspace,
+  sameSelection,
+  selectNavigation,
 } from '@spectral/playground-shared/workspace';
 import toolbarStyles from '@spectral/playground-shared/toolbar.module.css';
 
@@ -15,7 +15,7 @@ export function PlotNavigation(props: {
   onPanModeChange: (enabled: boolean) => void;
 }) {
   const controller = useSpectralController();
-  const snapshot = useSpectralSelector(selectWorkspace, sameWorkspace);
+  const snapshot = useSpectralSelector(selectNavigation, sameSelection);
   const timeRange = () => snapshot.timeRange;
   const canPan = (direction: 'left' | 'right' | 'up' | 'down') =>
     canPanWorkspace(snapshot, direction);

@@ -24,8 +24,9 @@ import {
   channelLabel,
   displayChannelCount,
   formatFrequency,
-  sameWorkspace,
-  selectWorkspace,
+  sameSelection,
+  selectSpectrumInspector,
+  selectReadout,
   spectrumProfile,
   type ScaleVisibility,
 } from '@spectral/playground-shared/workspace';
@@ -34,7 +35,7 @@ import inspectorStyles from '@spectral/playground-shared/inspector.module.css';
 
 /** Render a frequency profile at the current cursor or viewport midpoint. */
 export function SpectrumInspector({ showFrequencyAxis }: { showFrequencyAxis: boolean }) {
-  const s = useSpectralSelector(selectWorkspace, sameWorkspace);
+  const s = useSpectralSelector(selectSpectrumInspector, sameSelection);
   const c = useSpectralController();
   const { values, time, frequencyMax } = spectrumProfile(s);
   const range = s.timeRange;
@@ -217,7 +218,7 @@ export function PlotPane({
 
 /** Display the current cursor and selection values. */
 export function Readout() {
-  const s = useSpectralSelector(selectWorkspace, sameWorkspace);
+  const s = useSpectralSelector(selectReadout, sameSelection);
   const c = useSpectralController();
   const range = s.timeRange;
   const selection = s.selectionPreview ?? s.selections.at(-1);

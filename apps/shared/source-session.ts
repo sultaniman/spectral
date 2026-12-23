@@ -3,7 +3,7 @@ import { decodeAudio } from '@spectral/audio-file';
 import type { SpectralController } from '@spectral/controller';
 import type { PcmSignal } from '@spectral/core';
 import type { SpectralPlayer } from '@spectral/player';
-import { startPlaygroundAnalysis } from './analysis.js';
+import { installSourceAndViewport, startPlaygroundAnalysis } from './analysis.js';
 import { createDemoPcm } from './demo-audio.js';
 import { createDemoWave } from './playback.js';
 import { SAMPLE_NAME } from './workspace.js';
@@ -140,14 +140,16 @@ export function createSourceSession(options: SourceSessionOptions): SourceSessio
 
         startPlaygroundAnalysis(controller, pcm, viewport, sourceId);
       } else {
-        controller.setSource(pcm, sourceId);
-        const isCurrentSource = () => {
-          const state = controller.getSnapshot();
-          return !disposed && state.source === pcm && state.sourceId === sourceId;
-        };
-        if (!isCurrentSource()) return;
-        const viewport = options.viewportOptions?.(pcm);
-        if (viewport && isCurrentSource()) controller.setViewportOptions(viewport);
+        if (
+          !installSourceAndViewport(
+            controller,
+            pcm,
+            sourceId,
+            () => options.viewportOptions?.(pcm),
+            () => !disposed,
+          )
+        )
+          return;
       }
 
       if (!disposed && player.getSnapshot().source === encoded)

@@ -65,27 +65,116 @@ export const defaultScaleVisibility: ScaleVisibility = {
   legend: true,
 };
 
-type WorkspaceSnapshot = Omit<ControllerSnapshot, 'playback' | 'disposed'>;
-
-/** Keep playback-only publications within transport subscriptions. */
-export function selectWorkspace(snapshot: ControllerSnapshot): WorkspaceSnapshot {
-  const { playback: _playback, disposed: _disposed, ...workspace } = snapshot;
-  return workspace;
+/** Select only fields used by the workspace layout and controls. */
+export function selectWorkspaceLayout(snapshot: ControllerSnapshot) {
+  const {
+    analysis,
+    channelIndex,
+    display,
+    source,
+    sourceDurationSeconds,
+    spectrogram,
+    tiled,
+    timeRange,
+    viewportModel,
+  } = snapshot;
+  return {
+    analysis,
+    channelIndex,
+    display,
+    source,
+    sourceDurationSeconds,
+    spectrogram,
+    tiled,
+    timeRange,
+    viewportModel,
+  };
 }
 
-/** Compare selected workspace fields by identity to avoid playback-only rerenders. */
-export function sameWorkspace(
-  left: WorkspaceSnapshot,
-  right: WorkspaceSnapshot,
-): boolean {
-  return (Object.keys(left) as (keyof WorkspaceSnapshot)[]).every((key) =>
+/** Select viewport and selection fields used by plot navigation. */
+export function selectNavigation(snapshot: ControllerSnapshot) {
+  const {
+    timeRange,
+    viewport,
+    viewportModel,
+    sourceDurationSeconds,
+    selections,
+    selectionPreview,
+  } = snapshot;
+  return {
+    timeRange,
+    viewport,
+    viewportModel,
+    sourceDurationSeconds,
+    selections,
+    selectionPreview,
+  };
+}
+
+/** Select the model and cursor state needed by the spectrum inspector. */
+export function selectSpectrumInspector(snapshot: ControllerSnapshot) {
+  const { source, tiled, spectrogram, display, timeRange, cursor, channelIndex } =
+    snapshot;
+  return { source, tiled, spectrogram, display, timeRange, cursor, channelIndex };
+}
+
+/** Select the status and values shown in the readout. */
+export function selectReadout(snapshot: ControllerSnapshot) {
+  const {
+    analysis,
+    tiled,
+    sourceDurationSeconds,
+    timeRange,
+    cursor,
+    selectionPreview,
+    selections,
+  } = snapshot;
+  return {
+    analysis,
+    tiled,
+    sourceDurationSeconds,
+    timeRange,
+    cursor,
+    selectionPreview,
+    selections,
+  };
+}
+
+/** Compare explicitly selected fields by identity. */
+export function sameSelection<T extends object>(left: T, right: T): boolean {
+  return (Object.keys(left) as (keyof T)[]).every((key) =>
     Object.is(left[key], right[key]),
   );
 }
 
+/** Derive display-control values while preserving each workspace's defaults. */
+export function displayControls(
+  display: ControllerSnapshot['display'],
+  fallbackPalette: string,
+  strictScale = false,
+) {
+  const range = display.intensity?.options.range;
+  const frequencyScale = display.viewportOptions.frequencyScale;
+  return {
+    range,
+    dynamicRange: range ? range.max - range.min : 80,
+    palette:
+      typeof display.colorMapDefinition === 'string'
+        ? display.colorMapDefinition
+        : fallbackPalette,
+    scale: strictScale
+      ? frequencyScale === 'log'
+        ? 'log'
+        : 'linear'
+      : typeof frequencyScale === 'string'
+        ? frequencyScale
+        : 'linear',
+  };
+}
+
 /** Check whether the current viewport has room to pan in a direction. */
 export function canPanWorkspace(
-  snapshot: ReturnType<typeof selectWorkspace>,
+  snapshot: ReturnType<typeof selectNavigation>,
   direction: 'left' | 'right' | 'up' | 'down',
 ): boolean {
   const time = snapshot.timeRange;
@@ -109,14 +198,16 @@ export function canPanWorkspace(
 }
 
 /** Count channels in either a decoded PCM source or a range source. */
-export function sourceChannelCount(snapshot: WorkspaceSnapshot): number {
+export function sourceChannelCount(snapshot: Pick<ControllerSnapshot, 'source'>): number {
   const source = snapshot.source;
   if (!source) return 0;
   return 'channels' in source ? source.channels.length : source.channelCount;
 }
 
 /** Prefer analyzed channel metadata when available, falling back to the source. */
-export function displayChannelCount(snapshot: WorkspaceSnapshot): number {
+export function displayChannelCount(
+  snapshot: Pick<ControllerSnapshot, 'source' | 'tiled' | 'spectrogram'>,
+): number {
   return (
     snapshot.tiled?.model.channelCount ??
     snapshot.spectrogram?.channelCount ??
@@ -148,7 +239,7 @@ export function formatFrequency(hertz: number): string {
 }
 
 /** Sample the active color map into a CSS gradient preview. */
-export function paletteGradient(snapshot: WorkspaceSnapshot): string {
+export function paletteGradient(snapshot: Pick<ControllerSnapshot, 'display'>): string {
   const stops = Array.from({ length: 9 }, (_, index) => {
     const [red, green, blue, alpha] = snapshot.display.colorMap.sample(index / 8);
     return `rgba(${red}, ${green}, ${blue}, ${alpha / 255})`;
@@ -201,7 +292,7 @@ export function setDisplayRange(controller: SpectralController, width: number): 
 }
 
 /** Reduce the cursor frame into peak intensity bands for the inspector. */
-export function spectrumProfile(snapshot: WorkspaceSnapshot) {
+export function spectrumProfile(snapshot: ReturnType<typeof selectSpectrumInspector>) {
   const model = snapshot.tiled?.model ?? snapshot.spectrogram;
   const intensity = snapshot.display.intensity;
   const range = snapshot.timeRange;

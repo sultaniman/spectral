@@ -1,6 +1,6 @@
 /** Select the worker analysis strategy for a decoded playground recording. */
 import { createPcmSource } from '@spectral/audio-file';
-import type { SpectralController } from '@spectral/controller';
+import type { ControllerSource, SpectralController } from '@spectral/controller';
 import type { PcmSignal } from '@spectral/core';
 import {
   createWorkerAnalysisExecutor,
@@ -19,6 +19,33 @@ const plan = {
   execution: { maxOutputBytes: maxDenseOutputBytes },
 };
 
+/** Install the source and viewport while synchronous listeners may replace either. */
+export function installSourceAndViewport(
+  controller: SpectralController,
+  source: ControllerSource,
+  sourceId: string | undefined,
+  getViewportOptions: () =>
+    | Parameters<SpectralController['setViewportOptions']>[0]
+    | undefined,
+  isSessionActive: () => boolean = () => true,
+): boolean {
+  controller.setSource(source, sourceId);
+  const isCurrent = () => {
+    const snapshot = controller.getSnapshot();
+    return (
+      !snapshot.disposed &&
+      isSessionActive() &&
+      snapshot.source === source &&
+      snapshot.sourceId === sourceId
+    );
+  };
+  if (!isCurrent()) return false;
+
+  const viewportOptions = getViewportOptions();
+  if (viewportOptions && isCurrent()) controller.setViewportOptions(viewportOptions);
+  return isCurrent();
+}
+
 /** Choose the dense or seekable tiled path using the decoded source and complex STFT allocation size. */
 export function startPlaygroundAnalysis(
   controller: SpectralController,
@@ -34,13 +61,8 @@ export function startPlaygroundAnalysis(
 
   // Estimate the full complex STFT before choosing a bounded tiled path.
   if (frames * complexFrameBytes <= maxDenseOutputBytes) {
-    controller.setSource(pcm, sourceId);
-    const isCurrent = () =>
-      controller.getSnapshot().source === pcm &&
-      controller.getSnapshot().sourceId === sourceId;
-    if (!isCurrent()) return;
-    if (viewportOptions) controller.setViewportOptions(viewportOptions);
-    if (!isCurrent()) return;
+    if (!installSourceAndViewport(controller, pcm, sourceId, () => viewportOptions))
+      return;
     // The controller publishes analysis failures in its snapshot for the playground to display.
     void controller.analyze(createWorkerAnalysisExecutor(plan)).catch(() => {});
     return;
@@ -60,13 +82,8 @@ export function startPlaygroundAnalysis(
 
   // The range source borrows the decoded PCM.
   const source = createPcmSource(pcm);
-  controller.setSource(source, sourceId);
-  const isCurrent = () =>
-    controller.getSnapshot().source === source &&
-    controller.getSnapshot().sourceId === sourceId;
-  if (!isCurrent()) return;
-  if (viewportOptions) controller.setViewportOptions(viewportOptions);
-  if (!isCurrent()) return;
+  if (!installSourceAndViewport(controller, source, sourceId, () => viewportOptions))
+    return;
   controller.startTiledAnalysis({
     provider: createWorkerTiledAnalysisProvider(plan),
     framesPerTile,
