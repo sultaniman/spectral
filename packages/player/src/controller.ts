@@ -6,6 +6,7 @@ import type {
   SpectralController,
 } from '@spectral/controller';
 import type { PlaybackRange, SpectralPlayer } from './types.js';
+import { boundPlaybackRange, samePlaybackRange } from './playback-range.js';
 
 /** Choose whether a connected player follows playback position and selection. */
 export interface PlayerConnectionOptions {
@@ -18,14 +19,6 @@ export interface PlayerConnectionOptions {
 /** Compare playback position and activity. */
 function samePlayback(left: PlaybackState, right: PlaybackState): boolean {
   return left.timeSeconds === right.timeSeconds && left.playing === right.playing;
-}
-
-/** Compare optional playback interval endpoints independently of object identity. */
-function sameRange(
-  left: PlaybackRange | undefined,
-  right: PlaybackRange | undefined,
-): boolean {
-  return left?.min === right?.min && left?.max === right?.max;
 }
 
 /** Borrow both stores and synchronize transport actions with the shared playback position. */
@@ -92,10 +85,7 @@ export function connectPlayer(
     const selection = options.followSelection
       ? snapshot.selections.at(-1)?.timeSeconds
       : undefined;
-    if (!selection || duration === undefined || selection.min >= duration)
-      return undefined;
-
-    return { min: selection.min, max: Math.min(selection.max, duration) };
+    return boundPlaybackRange(selection, duration);
   }
 
   /** Publish transport state and optionally follow playback or the current selection. */
@@ -112,7 +102,7 @@ export function connectPlayer(
     if (
       transport.playing &&
       selection &&
-      !sameRange(transport.playbackRange, selection)
+      !samePlaybackRange(transport.playbackRange, selection)
     ) {
       applyingController = true;
       try {
@@ -179,7 +169,7 @@ export function connectPlayer(
       !(publishing && samePlayback(current.playback, publishing));
     const selectionChanged =
       options.followSelection &&
-      !sameRange(
+      !samePlaybackRange(
         current.selections.at(-1)?.timeSeconds,
         prior.selections.at(-1)?.timeSeconds,
       );
@@ -205,7 +195,7 @@ export function connectPlayer(
           if (current.playback.playing) {
             const active = player.getSnapshot().playbackRange;
             const start =
-              selection && !sameRange(active, selection)
+              selection && !samePlaybackRange(active, selection)
                 ? player.playRange(selection)
                 : player.play();
             void start.catch(() => syncFromPlayer());

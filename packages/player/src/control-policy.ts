@@ -1,6 +1,11 @@
 /** Provides shared labels, formatting, and decisions for player controls. */
 
 import type { PlaybackRange, PlayerSnapshot } from './types.js';
+import {
+  boundPlaybackRange,
+  containsPlaybackTime,
+  samePlaybackRange,
+} from './playback-range.js';
 
 /** Defaults shared by the framework playback controls. */
 export const defaultPlaybackRates = Object.freeze([0.5, 0.75, 1, 1.25, 1.5, 2]);
@@ -53,11 +58,11 @@ export function getPlayPauseAction(
   if (!range) return 'play';
 
   const active = state.playbackRange;
+  const bounded = boundPlaybackRange(range, state.durationSeconds ?? range.max);
   const resume =
-    active?.min === range.min &&
-    active.max === Math.min(range.max, state.durationSeconds ?? range.max) &&
-    state.timeSeconds >= active.min &&
-    state.timeSeconds < active.max;
+    active !== undefined &&
+    samePlaybackRange(active, bounded) &&
+    containsPlaybackTime(active, state.timeSeconds);
 
   return resume ? 'play' : 'play-range';
 }
@@ -67,7 +72,7 @@ export function isPlaybackRangeUnavailable(
   range: PlaybackRange | undefined,
   duration: number | undefined,
 ): boolean {
-  return range !== undefined && (duration === undefined || range.min >= duration);
+  return range !== undefined && boundPlaybackRange(range, duration) === undefined;
 }
 
 /** Format an optional playback time for display. */

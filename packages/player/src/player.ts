@@ -8,6 +8,12 @@ import type {
   PlayerStatus,
   SpectralPlayer,
 } from './types.js';
+import {
+  boundPlaybackRange,
+  containsPlaybackTime,
+  isValidPlaybackRange,
+  samePlaybackRange,
+} from './playback-range.js';
 
 const mediaEvents = [
   'loadedmetadata',
@@ -294,10 +300,7 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
     playbackError = undefined;
     try {
       if (media.ended) media.currentTime = playbackRange?.min ?? 0;
-      else if (
-        playbackRange &&
-        (media.currentTime < playbackRange.min || media.currentTime >= playbackRange.max)
-      ) {
+      else if (playbackRange && !containsPlaybackTime(playbackRange, media.currentTime)) {
         media.currentTime = playbackRange.min;
       }
       // Invoke play synchronously in the input handler so user activation is preserved.
@@ -320,19 +323,13 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
     const duration = finiteDuration(media);
     if (duration === undefined)
       throw new Error('Playback range requires a known duration');
-    if (
-      !Number.isFinite(range.min) ||
-      !Number.isFinite(range.max) ||
-      range.min < 0 ||
-      range.min >= range.max
-    )
-      throw new RangeError('Invalid playback range');
+    if (!isValidPlaybackRange(range)) throw new RangeError('Invalid playback range');
 
-    const max = Math.min(range.max, duration);
-    if (range.min >= max) throw new RangeError('Playback range is outside the source');
+    const bounded = boundPlaybackRange(range, duration);
+    if (!bounded) throw new RangeError('Playback range is outside the source');
 
-    if (playbackRange?.min !== range.min || playbackRange.max !== max) {
-      playbackRange = Object.freeze({ min: range.min, max });
+    if (!playbackRange || !samePlaybackRange(playbackRange, bounded)) {
+      playbackRange = Object.freeze(bounded);
     }
     media.loop = false;
     return playbackRange;
@@ -374,8 +371,7 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
     if (source === undefined) throw new Error('A playback source is required');
 
     const target = Math.min(timeSeconds, finiteDuration(media) ?? timeSeconds);
-    if (playbackRange && (target < playbackRange.min || target >= playbackRange.max))
-      clearRange();
+    if (playbackRange && !containsPlaybackTime(playbackRange, target)) clearRange();
     if (media.readyState === 0) {
       pendingSeek = target;
     } else {

@@ -47,6 +47,8 @@ describe('player control policies', () => {
     expect(isPlaybackRangeUnavailable({ min: 1, max: 2 }, undefined)).toBe(true);
     expect(isPlaybackRangeUnavailable({ min: 10, max: 12 }, 10)).toBe(true);
     expect(isPlaybackRangeUnavailable({ min: 9, max: 12 }, 10)).toBe(false);
+    expect(isPlaybackRangeUnavailable({ min: 3, max: 2 }, 10)).toBe(true);
+    expect(isPlaybackRangeUnavailable({ min: -1, max: 2 }, 10)).toBe(true);
 
     for (const duration of [undefined, 0, -1, NaN, Infinity]) {
       expect(getSeekSliderBounds(duration)).toEqual({
