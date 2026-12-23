@@ -1,3 +1,5 @@
+/** Recognizes double taps for touch plot navigation. */
+
 const DOUBLE_TAP_INTERVAL = 350;
 const TAP_MOVEMENT = 3;
 
@@ -15,11 +17,13 @@ export function bindPlotTap(plot: HTMLElement, onDoubleTap: () => void) {
   let previous: Tap | undefined;
   let clearTimer: number | undefined;
 
+  /** Cancel a pending delayed selection clear. */
   function cancelClear() {
     if (clearTimer !== undefined) win.clearTimeout(clearTimer);
     clearTimer = undefined;
   }
 
+  /** Record a primary pointer press as a possible tap. */
   function down(event: PointerEvent) {
     if (!event.isPrimary || event.button !== 0) {
       pressed = undefined;
@@ -36,6 +40,7 @@ export function bindPlotTap(plot: HTMLElement, onDoubleTap: () => void) {
     };
   }
 
+  /** Reject a tap candidate when pointer movement exceeds the threshold. */
   function move(event: PointerEvent) {
     if (pressed?.pointerId !== event.pointerId) return;
     if (Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) > TAP_MOVEMENT) {
@@ -44,6 +49,7 @@ export function bindPlotTap(plot: HTMLElement, onDoubleTap: () => void) {
     }
   }
 
+  /** Recognize a second nearby tap within the allowed interval. */
   function up(event: PointerEvent) {
     move(event);
     if (pressed?.pointerId !== event.pointerId) return;
@@ -70,6 +76,7 @@ export function bindPlotTap(plot: HTMLElement, onDoubleTap: () => void) {
     }
   }
 
+  /** Discard the current and previous tap candidates. */
   function cancel() {
     pressed = undefined;
     previous = undefined;
@@ -81,6 +88,10 @@ export function bindPlotTap(plot: HTMLElement, onDoubleTap: () => void) {
   plot.addEventListener('pointercancel', cancel);
 
   return {
+    reset() {
+      cancel();
+      cancelClear();
+    },
     deferClear(clear: () => void) {
       cancelClear();
       clearTimer = win.setTimeout(() => {

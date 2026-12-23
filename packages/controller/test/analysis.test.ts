@@ -1,3 +1,5 @@
+/** Tests for controller analysis behavior. */
+
 import { describe, expect, it, vi } from 'vitest';
 import type { SpectrogramData } from '@spectral/visualization';
 import { createAnalysisRunner } from '../src/analysis.js';
@@ -15,7 +17,8 @@ describe('analysis runner', () => {
       prepareResult: (value) => () => onResult(value),
     });
     const promise = runner.run(source, ({ reportProgress }) => {
-      for (const value of [NaN, -1, 0, 0, 0.5, 0.4, Infinity, 1, 2]) reportProgress(value);
+      for (const value of [NaN, -1, 0, 0, 0.5, 0.4, Infinity, 1, 2])
+        reportProgress(value);
       return result;
     });
 
@@ -90,7 +93,10 @@ describe('analysis runner', () => {
   });
 
   it('checks identity after abort listeners start replacement work', async () => {
-    const runner = createAnalysisRunner({ onState: vi.fn(), prepareResult: () => vi.fn() });
+    const runner = createAnalysisRunner({
+      onState: vi.fn(),
+      prepareResult: () => vi.fn(),
+    });
     let replacement: Promise<SpectrogramData | undefined> | undefined;
     const first = runner.run(source, ({ signal }) => {
       signal.addEventListener('abort', () => {

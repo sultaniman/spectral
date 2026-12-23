@@ -1,6 +1,12 @@
+/** Tests for controller tiled analysis behavior. */
+
 import { describe, expect, it, vi } from 'vitest';
 import { powerSpectrogram, stft, type AudioSource } from '@spectral/core';
-import { createTiledAnalysisSession, type OverviewLoadRequest, type TileLoadRequest } from '../src/tiled-analysis.js';
+import {
+  createTiledAnalysisSession,
+  type OverviewLoadRequest,
+  type TileLoadRequest,
+} from '../src/tiled-analysis.js';
 
 function setup(frameCount = 40) {
   const source: AudioSource = {
@@ -21,13 +27,27 @@ function setup(frameCount = 40) {
       channels: [new Float32Array(count * 2)],
     };
     const result = powerSpectrogram(
-      stft(pcm, { fftSize: 4, windowLength: 4, hopSize: 2, window: 'rectangular', precision: 'float32' }),
+      stft(pcm, {
+        fftSize: 4,
+        windowLength: 4,
+        hopSize: 2,
+        window: 'rectangular',
+        precision: 'float32',
+      }),
     );
-    return { ...result, axes: { ...result.axes, time: { ...result.axes.time, start: start * result.axes.time.step } } };
+    return {
+      ...result,
+      axes: {
+        ...result.axes,
+        time: { ...result.axes.time, start: start * result.axes.time.step },
+      },
+    };
   };
   const provider = {
     describe: () => make(0, 0),
-    loadTile: vi.fn((request: TileLoadRequest) => make(request.startFrame, request.endFrame - request.startFrame)),
+    loadTile: vi.fn((request: TileLoadRequest) =>
+      make(request.startFrame, request.endFrame - request.startFrame),
+    ),
   };
   return { source, make, provider };
 }
@@ -40,7 +60,10 @@ describe('tiled analysis session', () => {
     const { source, provider } = setup();
     const loadOverview = vi.fn(async (request: OverviewLoadRequest) => {
       request.reportProgress(0.5);
-      return { framesPerBucket: request.framesPerBucket, channels: [new Float32Array(15).fill(2)] };
+      return {
+        framesPerBucket: request.framesPerBucket,
+        channels: [new Float32Array(15).fill(2)],
+      };
     });
     const change = vi.fn();
     const session = createTiledAnalysisSession(
@@ -92,7 +115,12 @@ describe('tiled analysis session', () => {
     );
     const session = createTiledAnalysisSession(
       source,
-      { provider: { ...provider, loadOverview }, framesPerTile: 4, maxTiles: 1, overview: { maxBuckets: 5 } },
+      {
+        provider: { ...provider, loadOverview },
+        framesPerTile: 4,
+        maxTiles: 1,
+        overview: { maxBuckets: 5 },
+      },
       vi.fn(),
     );
     session.request({ start: 0, endExclusive: 20 });
@@ -100,7 +128,10 @@ describe('tiled analysis session', () => {
     const request = loadOverview.mock.calls[0][0];
     session.request({ start: 0, endExclusive: 4 });
     expect(request.signal.aborted).toBe(true);
-    resolve({ framesPerBucket: request.framesPerBucket, channels: [new Float32Array(15).fill(9)] });
+    resolve({
+      framesPerBucket: request.framesPerBucket,
+      channels: [new Float32Array(15).fill(9)],
+    });
     await flush();
     expect(session.getSnapshot().overviewBytes).toBe(0);
     expect(session.getSnapshot().cachedTiles).toBe(1);
@@ -128,9 +159,16 @@ describe('tiled analysis session', () => {
       change,
     );
     session.request({ start: 0, endExclusive: 4 });
+    expect(session.getSnapshot().overviewPending).toBe(true);
     await flush();
     expect(loadOverview).toHaveBeenCalledOnce();
-    expect(session.getSnapshot().cachedTiles).toBe(1);
+    expect(session.getSnapshot()).toMatchObject({
+      cachedTiles: 1,
+      detailCoverage: 'complete',
+      refinement: 'complete',
+      overviewActive: false,
+      overviewPending: true,
+    });
     expect(change.mock.lastCall?.[1]).toEqual({ status: 'running', progress: 0.625 });
 
     const request = loadOverview.mock.calls[0][0];
@@ -141,7 +179,10 @@ describe('tiled analysis session', () => {
     expect(session.getSnapshot().model.valueAt(0, 16, 0)).toBe(0);
     expect(change.mock.lastCall?.[1]).toEqual({ status: 'running', progress: 0.625 });
 
-    resolve({ framesPerBucket: request.framesPerBucket, channels: [new Float32Array(15).fill(9)] });
+    resolve({
+      framesPerBucket: request.framesPerBucket,
+      channels: [new Float32Array(15).fill(9)],
+    });
     await flush();
     expect(session.getSnapshot().model.displayValueAt(0, 0, 0)).toBe(9);
     expect(session.getSnapshot().model.displayValueAt(0, 16, 0)).toBe(0);
@@ -156,34 +197,60 @@ describe('tiled analysis session', () => {
   it('starts empty and handles empty requests without loading', async () => {
     const { source, provider } = setup();
     const change = vi.fn();
-    const session = createTiledAnalysisSession(source, { provider, framesPerTile: 4 }, change);
+    const session = createTiledAnalysisSession(
+      source,
+      { provider, framesPerTile: 4 },
+      change,
+    );
     expect(change).not.toHaveBeenCalled();
     session.request({ start: 3, endExclusive: 3 });
     await flush();
     expect(provider.loadTile).not.toHaveBeenCalled();
     expect(change.mock.lastCall?.[1]).toEqual({ status: 'ready' });
+    expect(session.getSnapshot().overviewPending).toBe(false);
   });
 
   it('loads the short final tile when a full tile exceeds the budget', async () => {
     const { source, provider } = setup(18);
-    const session = createTiledAnalysisSession(source, { provider, framesPerTile: 4, maxBytes: 12 }, vi.fn());
+    const session = createTiledAnalysisSession(
+      source,
+      { provider, framesPerTile: 4, maxBytes: 12 },
+      vi.fn(),
+    );
     session.request({ start: 0, endExclusive: 9 });
     await flush();
     expect(provider.loadTile).toHaveBeenCalledOnce();
-    expect(provider.loadTile.mock.calls[0][0]).toMatchObject({ startFrame: 8, endFrame: 9 });
-    expect(session.getSnapshot()).toMatchObject({ cachedTiles: 1, cachedBytes: 12, limited: true });
+    expect(provider.loadTile.mock.calls[0][0]).toMatchObject({
+      startFrame: 8,
+      endFrame: 9,
+    });
+    expect(session.getSnapshot()).toMatchObject({
+      cachedTiles: 1,
+      cachedBytes: 12,
+      limited: true,
+    });
   });
 
   it('evicts least recently used off-target tiles and avoids repeat reads', async () => {
     const { source, provider } = setup();
-    const session = createTiledAnalysisSession(source, { provider, framesPerTile: 4, maxTiles: 2 }, vi.fn());
+    const session = createTiledAnalysisSession(
+      source,
+      { provider, framesPerTile: 4, maxTiles: 2 },
+      vi.fn(),
+    );
     for (const start of [0, 4, 0, 8]) {
       session.request({ start, endExclusive: start + 4 });
       await flush();
     }
     expect(provider.loadTile.mock.calls.map(([r]) => r.startFrame)).toEqual([0, 4, 8]);
-    expect(session.getSnapshot()).toMatchObject({ cacheHits: 1, cacheMisses: 3, cacheEvictions: 1 });
-    expect(session.getSnapshot().model.tiles.map((tile) => tile.startFrame)).toEqual([0, 8]);
+    expect(session.getSnapshot()).toMatchObject({
+      cacheHits: 1,
+      cacheMisses: 3,
+      cacheEvictions: 1,
+    });
+    expect(session.getSnapshot().model.tiles.map((tile) => tile.startFrame)).toEqual([
+      0, 8,
+    ]);
   });
 
   it('retries failures only after a new request', async () => {
@@ -192,7 +259,11 @@ describe('tiled analysis session', () => {
       throw new Error('failed');
     });
     const change = vi.fn();
-    const session = createTiledAnalysisSession(source, { provider, framesPerTile: 4 }, change);
+    const session = createTiledAnalysisSession(
+      source,
+      { provider, framesPerTile: 4 },
+      change,
+    );
     session.request({ start: 0, endExclusive: 4 });
     await flush();
     expect(change.mock.lastCall?.[1].status).toBe('error');
@@ -216,7 +287,11 @@ describe('tiled analysis session', () => {
       ),
     };
     const change = vi.fn();
-    const session = createTiledAnalysisSession(source, { provider, framesPerTile: 4 }, change);
+    const session = createTiledAnalysisSession(
+      source,
+      { provider, framesPerTile: 4 },
+      change,
+    );
     session.request({ start: 0, endExclusive: 4 });
     await flush();
     const signal = provider.loadTile.mock.calls[0][0].signal;
@@ -230,9 +305,13 @@ describe('tiled analysis session', () => {
   it('cancels from a running callback before provider invocation', async () => {
     const { source, provider } = setup();
     let session: ReturnType<typeof createTiledAnalysisSession>;
-    session = createTiledAnalysisSession(source, { provider, framesPerTile: 4 }, (_snapshot, state) => {
-      if (state.status === 'running') session.cancel();
-    });
+    session = createTiledAnalysisSession(
+      source,
+      { provider, framesPerTile: 4 },
+      (_snapshot, state) => {
+        if (state.status === 'running') session.cancel();
+      },
+    );
     session.request({ start: 0, endExclusive: 4 });
     await flush();
     expect(provider.loadTile).not.toHaveBeenCalled();
@@ -242,7 +321,11 @@ describe('tiled analysis session', () => {
     const { source, provider, make } = setup();
     provider.loadTile.mockImplementationOnce(() => make(0, 3));
     const change = vi.fn();
-    const session = createTiledAnalysisSession(source, { provider, framesPerTile: 4 }, change);
+    const session = createTiledAnalysisSession(
+      source,
+      { provider, framesPerTile: 4 },
+      change,
+    );
     session.request({ start: 0, endExclusive: 4 });
     await flush();
     expect(change.mock.lastCall?.[1].status).toBe('error');
@@ -255,7 +338,11 @@ describe('tiled analysis session', () => {
   it('reports an error when no tile fits the budget', async () => {
     const { source, provider } = setup();
     const change = vi.fn();
-    const session = createTiledAnalysisSession(source, { provider, framesPerTile: 4, maxBytes: 1 }, change);
+    const session = createTiledAnalysisSession(
+      source,
+      { provider, framesPerTile: 4, maxBytes: 1 },
+      change,
+    );
     session.request({ start: 0, endExclusive: 20 });
     await flush();
     expect(change.mock.lastCall?.[1].status).toBe('error');
@@ -275,28 +362,41 @@ describe('tiled analysis session', () => {
     expect(snapshot.limited).toBe(true);
     expect(snapshot.cachedTiles).toBe(2);
     expect(snapshot.cachedBytes).toBe(96);
-    expect(snapshot.requestedFrames.endExclusive - snapshot.requestedFrames.start).toBe(8);
+    expect(snapshot.requestedFrames.endExclusive - snapshot.requestedFrames.start).toBe(
+      8,
+    );
     expect(provider.loadTile).toHaveBeenCalledTimes(2);
   });
 
   it('retains a pending overlap and aborts obsolete work without overwriting reentrant requests', async () => {
     const { source, make } = setup();
-    const pending: Array<{ request: TileLoadRequest; resolve: (value: ReturnType<typeof make>) => void }> = [];
+    const pending: Array<{
+      request: TileLoadRequest;
+      resolve: (value: ReturnType<typeof make>) => void;
+    }> = [];
     const provider = {
       describe: () => make(0, 0),
       loadTile: vi.fn(
         (request: TileLoadRequest) =>
-          new Promise<ReturnType<typeof make>>((resolve) => pending.push({ request, resolve })),
+          new Promise<ReturnType<typeof make>>((resolve) =>
+            pending.push({ request, resolve }),
+          ),
       ),
     };
     const change = vi.fn();
-    const session = createTiledAnalysisSession(source, { provider, framesPerTile: 4, maxTiles: 2 }, change);
+    const session = createTiledAnalysisSession(
+      source,
+      { provider, framesPerTile: 4, maxTiles: 2 },
+      change,
+    );
     session.request({ start: 0, endExclusive: 4 });
     await flush();
     session.request({ start: 1, endExclusive: 5 });
     expect(pending[0].request.signal.aborted).toBe(false);
     // The obsolete request's abort listener chooses a newer target before the replacement can start.
-    pending[0].request.signal.addEventListener('abort', () => session.request({ start: 12, endExclusive: 16 }));
+    pending[0].request.signal.addEventListener('abort', () =>
+      session.request({ start: 12, endExclusive: 16 }),
+    );
     session.request({ start: 8, endExclusive: 12 });
     await flush();
     expect(pending[0].request.signal.aborted).toBe(true);
@@ -304,9 +404,183 @@ describe('tiled analysis session', () => {
     pending[0].resolve(make(0, 4));
     pending[1].resolve(make(12, 4));
     await flush();
-    expect(session.getSnapshot().requestedFrames).toEqual({ start: 12, endExclusive: 16 });
-    expect(session.getSnapshot().model.tiles.map((tile) => tile.startFrame)).toEqual([12]);
+    expect(session.getSnapshot().requestedFrames).toEqual({
+      start: 12,
+      endExclusive: 16,
+    });
+    expect(session.getSnapshot().model.tiles.map((tile) => tile.startFrame)).toEqual([
+      12,
+    ]);
     expect(change.mock.lastCall?.[1].status).toBe('ready');
+  });
+
+  it('reports a bounded subset as limited rather than ready', async () => {
+    const { source, provider } = setup();
+    const change = vi.fn();
+    const session = createTiledAnalysisSession(
+      source,
+      { provider, framesPerTile: 4, maxTiles: 1, overview: false },
+      change,
+    );
+    session.request({ start: 0, endExclusive: 20 });
+    await flush();
+    expect(change.mock.lastCall?.[1]).toEqual({ status: 'limited' });
+    expect(session.getSnapshot()).toMatchObject({
+      limited: true,
+      detailCoverage: 'partial',
+      displayCoverage: 'partial',
+      refinement: 'limited',
+    });
+    session.request({ start: 8, endExclusive: 12 });
+    await flush();
+    expect(change.mock.lastCall?.[1]).toEqual({ status: 'ready' });
+    expect(session.getSnapshot()).toMatchObject({
+      limited: false,
+      detailCoverage: 'complete',
+      displayCoverage: 'complete',
+      refinement: 'complete',
+    });
+  });
+
+  it('rejects a target that cannot admit actual backing buffers and permits explicit retry', async () => {
+    const { source, provider, make } = setup();
+    provider.loadTile.mockImplementationOnce((request) => make(request.startFrame, 4));
+    provider.loadTile.mockImplementationOnce((request) => {
+      const result = make(request.startFrame, 4);
+      return {
+        ...result,
+        channels: [new Float32Array(16).subarray(0, result.channels[0].length)],
+      };
+    });
+    const change = vi.fn();
+    const session = createTiledAnalysisSession(
+      source,
+      { provider, framesPerTile: 4, maxBytes: 96 },
+      change,
+    );
+    session.request({ start: 0, endExclusive: 8 });
+    await flush();
+    expect(change.mock.lastCall?.[1].status).toBe('error');
+    expect(session.getSnapshot()).toMatchObject({
+      limited: false,
+      detailCoverage: 'partial',
+      displayCoverage: 'partial',
+      refinement: 'stopped',
+      cachedBytes: 48,
+    });
+    session.request({ start: 0, endExclusive: 8 });
+    await flush();
+    expect(change.mock.lastCall?.[1]).toEqual({ status: 'ready' });
+    expect(session.getSnapshot()).toMatchObject({
+      detailCoverage: 'complete',
+      cachedBytes: 96,
+    });
+    expect(provider.loadTile).toHaveBeenCalledTimes(3);
+  });
+
+  it('preserves partial data on cancellation and resumes only missing tiles on retry', async () => {
+    const { source, make } = setup();
+    let finish!: (value: ReturnType<typeof make>) => void;
+    let pendingSignal: AbortSignal | undefined;
+    const provider = {
+      describe: () => make(0, 0),
+      loadTile: vi.fn((request: TileLoadRequest) => {
+        if (request.startFrame === 4 && !pendingSignal) {
+          pendingSignal = request.signal;
+          return new Promise<ReturnType<typeof make>>((resolve) => {
+            finish = resolve;
+          });
+        }
+        return make(request.startFrame, request.endFrame - request.startFrame);
+      }),
+    };
+    const change = vi.fn();
+    const session = createTiledAnalysisSession(
+      source,
+      { provider, framesPerTile: 4, maxTiles: 2 },
+      change,
+    );
+    session.request({ start: 0, endExclusive: 8 });
+    await flush();
+    const model = session.getSnapshot().model;
+    session.cancel();
+    expect(pendingSignal?.aborted).toBe(true);
+    expect(session.getSnapshot().model).toBe(model);
+    expect(session.getSnapshot()).toMatchObject({
+      detailCoverage: 'partial',
+      refinement: 'stopped',
+    });
+    finish(make(4, 4));
+    await flush();
+    expect(session.getSnapshot().model).toBe(model);
+    session.request({ start: 0, endExclusive: 8 });
+    await flush();
+    expect(change.mock.lastCall?.[1]).toEqual({ status: 'ready' });
+    expect(session.getSnapshot().detailCoverage).toBe('complete');
+    expect(provider.loadTile.mock.calls.map(([request]) => request.startFrame)).toEqual([
+      0, 4, 4,
+    ]);
+  });
+
+  it('retains the model and its buffers through overview progress notifications', async () => {
+    const { source, provider } = setup();
+    let report!: (fraction: number) => void;
+    let resolve!: (value: { framesPerBucket: number; channels: Float32Array[] }) => void;
+    const loadOverview = (request: OverviewLoadRequest) =>
+      new Promise<{ framesPerBucket: number; channels: Float32Array[] }>((done) => {
+        report = request.reportProgress;
+        resolve = done;
+      });
+    const change = vi.fn();
+    const session = createTiledAnalysisSession(
+      source,
+      {
+        provider: { ...provider, loadOverview },
+        framesPerTile: 4,
+        maxTiles: 1,
+        overview: { maxBuckets: 5 },
+      },
+      change,
+    );
+    session.request({ start: 0, endExclusive: 20 });
+    await flush();
+    const model = session.getSnapshot().model;
+    report(0.25);
+    expect(session.getSnapshot().model).toBe(model);
+    expect(session.getSnapshot()).toMatchObject({
+      detailCoverage: 'none',
+      displayCoverage: 'none',
+    });
+    report(0.5);
+    expect(session.getSnapshot().model).toBe(model);
+    resolve({ framesPerBucket: 4, channels: [new Float32Array(15)] });
+    await flush();
+    expect(session.getSnapshot().model).not.toBe(model);
+    expect(session.getSnapshot()).toMatchObject({
+      displayCoverage: 'complete',
+      refinement: 'limited',
+    });
+  });
+
+  it('treats an empty visible range as complete even with cached offscreen data', async () => {
+    const { source, provider } = setup();
+    const change = vi.fn();
+    const session = createTiledAnalysisSession(
+      source,
+      { provider, framesPerTile: 4, maxTiles: 1 },
+      change,
+    );
+    session.request({ start: 0, endExclusive: 4 });
+    await flush();
+    session.request({ start: 9, endExclusive: 9 });
+    await flush();
+    expect(change.mock.lastCall?.[1]).toEqual({ status: 'ready' });
+    expect(session.getSnapshot()).toMatchObject({
+      detailCoverage: 'complete',
+      displayCoverage: 'complete',
+      refinement: 'complete',
+      cachedTiles: 1,
+    });
   });
 
   it('charges actual backing buffer sizes and rejects an oversized result view', async () => {
@@ -317,7 +591,11 @@ describe('tiled analysis session', () => {
       return { ...result, channels: [backing.subarray(0, result.channels[0].length)] };
     });
     const change = vi.fn();
-    const session = createTiledAnalysisSession(source, { provider, framesPerTile: 4, maxBytes: 48 }, change);
+    const session = createTiledAnalysisSession(
+      source,
+      { provider, framesPerTile: 4, maxBytes: 48 },
+      change,
+    );
     session.request({ start: 0, endExclusive: 4 });
     await flush();
     expect(change.mock.lastCall?.[1].status).toBe('error');

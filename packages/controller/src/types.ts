@@ -1,3 +1,5 @@
+/** Defines the controller contract and shared state snapshots. */
+
 import type { TiledAnalysisOptions, TiledAnalysisSnapshot } from './tiled-analysis.js';
 import type { Annotation } from '@spectral/annotations';
 import type { AudioSource, PcmSignal } from '@spectral/core';
@@ -20,23 +22,32 @@ import type {
   ViewportZoomOptions,
 } from '@spectral/visualization';
 
+/** Accept in-memory PCM or a readable audio source, borrowed by the controller. */
 export type ControllerSource = PcmSignal | AudioSource;
 
+/** Pass a source, cancellation signal, and progress reporter to an executor. */
 export interface AnalysisRequest {
   readonly source: ControllerSource;
   readonly signal: AbortSignal;
   readonly reportProgress: (fraction: number) => void;
 }
 
-export type AnalysisExecutor = (request: AnalysisRequest) => SpectrogramData | PromiseLike<SpectrogramData>;
+/** Produce spectrogram data for the controller, synchronously or asynchronously. */
+export type AnalysisExecutor = (
+  request: AnalysisRequest,
+) => SpectrogramData | PromiseLike<SpectrogramData>;
 
+/** Describe the current analysis lifecycle and optional progress or error. */
 export type AnalysisState =
   | { readonly status: 'idle' }
   | { readonly status: 'running'; readonly progress: number | undefined }
   | { readonly status: 'ready' }
+  /** Available data cannot cover the full viewport within the configured analysis budgets. */
+  | { readonly status: 'limited' }
   | { readonly status: 'cancelled' }
   | { readonly status: 'error'; readonly error: unknown };
 
+/** Group shared viewport, color, intensity, and waveform display settings. */
 export interface ControllerDisplay {
   readonly viewportOptions: ViewportOptions;
   readonly colorMapDefinition: BuiltinColorMapName | readonly ColorStop[];
@@ -45,11 +56,13 @@ export interface ControllerDisplay {
   readonly waveformAmplitudeLimit: number;
 }
 
+/** Represent shared playback position and transport activity. */
 export interface PlaybackState {
   readonly timeSeconds: number;
   readonly playing: boolean;
 }
 
+/** Describe a preview, commit, clear, or cancellation of selection state. */
 export type SelectionUpdate =
   | { readonly type: 'preview'; readonly selection: Selection | undefined }
   | { readonly type: 'commit'; readonly selection: Selection }
@@ -77,10 +90,12 @@ export interface ControllerSnapshot {
   readonly disposed: boolean;
 }
 
+/** Configure controller subscriber error handling. */
 export interface ControllerOptions {
   readonly onSubscriberError?: (error: unknown) => void;
 }
 
+/** Expose shared snapshots and actions for linked views and analysis. */
 export interface SpectralController {
   getSnapshot(): ControllerSnapshot;
   subscribe(listener: () => void): () => void;

@@ -1,10 +1,20 @@
+/** Validates source metadata for controller state. */
+
 import { validatePcm } from '@spectral/core';
 import type { ControllerSource } from './types.js';
 
-export function sourceChannelCount(source: ControllerSource | undefined): number | undefined {
-  return source === undefined ? undefined : 'channels' in source ? source.channels.length : source.channelCount;
+/** Read the channel count from either supported source form. */
+export function sourceChannelCount(
+  source: ControllerSource | undefined,
+): number | undefined {
+  return source === undefined
+    ? undefined
+    : 'channels' in source
+      ? source.channels.length
+      : source.channelCount;
 }
 
+/** Validate source metadata before placing it in controller state. */
 export function validateControllerSource(source: ControllerSource): {
   readonly channelCount: number;
   readonly durationSeconds: number | undefined;
@@ -21,7 +31,8 @@ export function validateControllerSource(source: ControllerSource): {
       source.sampleRate <= 0 ||
       !Number.isSafeInteger(source.channelCount) ||
       source.channelCount < 1 ||
-      (source.frameCount !== null && (!Number.isSafeInteger(source.frameCount) || source.frameCount < 0))
+      (source.frameCount !== null &&
+        (!Number.isSafeInteger(source.frameCount) || source.frameCount < 0))
     ) {
       throw new RangeError('Invalid source dimensions');
     }
@@ -45,7 +56,8 @@ export function validateControllerSource(source: ControllerSource): {
     }
   }
 
-  const durationSeconds = source.frameCount === null ? undefined : source.frameCount / source.sampleRate;
+  const durationSeconds =
+    source.frameCount === null ? undefined : source.frameCount / source.sampleRate;
   if (durationSeconds !== undefined && !Number.isFinite(durationSeconds)) {
     throw new RangeError('Unrepresentable source duration');
   }

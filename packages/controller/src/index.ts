@@ -1,3 +1,5 @@
+/** Public entry for shared analysis, timeline, and interaction state. */
+
 export { createController } from './controller.js';
 export type {
   AnalysisExecutor,
@@ -19,3 +21,13 @@ export type {
   TiledAnalysisProvider,
   TiledAnalysisSnapshot,
 } from './tiled-analysis.js';
+export type { TileCoverage } from './tile-request-plan.js';
+export {
+  selectAnalysisResource,
+  equalAnalysisResource,
+  createAnalysisActions,
+} from './analysis-resource.js';
+export type {
+  AnalysisResourceOptions,
+  AnalysisResourceSnapshot,
+} from './analysis-resource.js';

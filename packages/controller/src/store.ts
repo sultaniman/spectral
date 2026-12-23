@@ -1,7 +1,12 @@
+/** Publishes immutable controller snapshots to subscribers. */
+
 import type { ControllerSnapshot } from './types.js';
 
 /** Cache snapshots to support external store subscriptions. @see https://react.dev/reference/react/useSyncExternalStore */
-export function createSnapshotStore(initial: ControllerSnapshot, onSubscriberError?: (error: unknown) => void) {
+export function createSnapshotStore(
+  initial: ControllerSnapshot,
+  onSubscriberError?: (error: unknown) => void,
+) {
   let snapshot = Object.freeze(initial);
   const listeners = new Set<{ listener: () => void }>();
   let notifying = false;
@@ -11,7 +16,8 @@ export function createSnapshotStore(initial: ControllerSnapshot, onSubscriberErr
   const report = (error: unknown): void => {
     try {
       if (onSubscriberError) onSubscriberError(error);
-      else if (typeof globalThis.reportError === 'function') globalThis.reportError(error);
+      else if (typeof globalThis.reportError === 'function')
+        globalThis.reportError(error);
       else console.error(error);
     } catch {
       // Error reporting must not prevent other subscribers from running.
@@ -29,6 +35,7 @@ export function createSnapshotStore(initial: ControllerSnapshot, onSubscriberErr
     }
 
     snapshot = Object.freeze(next);
+    // Queue another pass if a listener publishes while this pass is running.
     pending = true;
     if (notifying) {
       return;

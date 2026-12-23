@@ -1,3 +1,5 @@
+/** Tests for player player behavior. */
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createPlayer } from '../src/player.js';
 
@@ -5,7 +7,9 @@ import { FakeAudio } from './fake-audio.js';
 
 function setup() {
   const media = new FakeAudio();
-  const player = createPlayer({ createAudio: () => media as unknown as HTMLAudioElement });
+  const player = createPlayer({
+    createAudio: () => media as unknown as HTMLAudioElement,
+  });
   return { player, media };
 }
 
@@ -21,7 +25,11 @@ describe('browser player', () => {
     const unsubscribe = player.subscribe(subscriber);
     player.setSource('/audio.wav');
     player.seek(12);
-    expect(player.getSnapshot()).toMatchObject({ status: 'loading', seeking: true, timeSeconds: 12 });
+    expect(player.getSnapshot()).toMatchObject({
+      status: 'loading',
+      seeking: true,
+      timeSeconds: 12,
+    });
     media.metadata(10);
     expect(player.getSnapshot()).toMatchObject({
       status: 'paused',
@@ -32,7 +40,11 @@ describe('browser player', () => {
 
     player.seek(2);
     await player.play();
-    expect(player.getSnapshot()).toMatchObject({ status: 'playing', playing: true, timeSeconds: 2 });
+    expect(player.getSnapshot()).toMatchObject({
+      status: 'playing',
+      playing: true,
+      timeSeconds: 2,
+    });
     media.currentTime = 3;
     media.dispatchEvent(new Event('timeupdate'));
     expect(player.getSnapshot().timeSeconds).toBe(3);
@@ -66,7 +78,11 @@ describe('browser player', () => {
     expect(createUrl).toHaveBeenCalledTimes(2);
     expect(revokeUrl.mock.calls).toEqual([['blob:first'], ['blob:second']]);
     expect(media.src).toBe('');
-    expect(player.getSnapshot()).toMatchObject({ disposed: true, source: undefined, playing: false });
+    expect(player.getSnapshot()).toMatchObject({
+      disposed: true,
+      source: undefined,
+      playing: false,
+    });
   });
 
   it('ignores a stale play rejection after replacement and exposes a current failure', async () => {
@@ -89,7 +105,11 @@ describe('browser player', () => {
     const denied = new Error('Playback denied');
     media.play.mockRejectedValueOnce(denied);
     await expect(player.play()).rejects.toBe(denied);
-    expect(player.getSnapshot()).toMatchObject({ status: 'error', error: denied, playing: false });
+    expect(player.getSnapshot()).toMatchObject({
+      status: 'error',
+      error: denied,
+      playing: false,
+    });
     await player.play();
     expect(player.getSnapshot()).toMatchObject({ status: 'playing', error: undefined });
     player.dispose();
@@ -103,7 +123,12 @@ describe('browser player', () => {
     player.setMuted(true);
     player.setPlaybackRate(1.5);
     player.setLoop(true);
-    expect(player.getSnapshot()).toMatchObject({ volume: 0.25, muted: true, playbackRate: 1.5, loop: true });
+    expect(player.getSnapshot()).toMatchObject({
+      volume: 0.25,
+      muted: true,
+      playbackRate: 1.5,
+      loop: true,
+    });
     expect(() => player.setVolume(2)).toThrow(RangeError);
     expect(() => player.setPlaybackRate(0)).toThrow(RangeError);
     expect(() => player.seek(-1)).toThrow(RangeError);
@@ -112,7 +137,11 @@ describe('browser player', () => {
     media.ended = true;
     media.paused = true;
     media.dispatchEvent(new Event('ended'));
-    expect(player.getSnapshot()).toMatchObject({ status: 'ended', playing: false, timeSeconds: 4 });
+    expect(player.getSnapshot()).toMatchObject({
+      status: 'ended',
+      playing: false,
+      timeSeconds: 4,
+    });
     media.ended = false;
     player.stop();
     await player.play();
@@ -125,7 +154,11 @@ describe('browser player', () => {
     player.setSource('/audio.wav');
     media.metadata(10);
     await player.playRange({ min: 2, max: 4 });
-    expect(player.getSnapshot()).toMatchObject({ playing: true, timeSeconds: 2, playbackRange: { min: 2, max: 4 } });
+    expect(player.getSnapshot()).toMatchObject({
+      playing: true,
+      timeSeconds: 2,
+      playbackRange: { min: 2, max: 4 },
+    });
     player.seek(3);
     player.pause();
     await player.play();
@@ -133,7 +166,11 @@ describe('browser player', () => {
 
     media.currentTime = 4.1;
     media.dispatchEvent(new Event('timeupdate'));
-    expect(player.getSnapshot()).toMatchObject({ playing: false, timeSeconds: 4, playbackRange: undefined });
+    expect(player.getSnapshot()).toMatchObject({
+      playing: false,
+      timeSeconds: 4,
+      playbackRange: undefined,
+    });
     await player.play();
     expect(player.getSnapshot()).toMatchObject({ playing: true, timeSeconds: 4 });
     player.dispose();
@@ -146,7 +183,10 @@ describe('browser player', () => {
     player.setLoop(true);
     await player.playRange({ min: 7, max: 12 });
     expect(media.loop).toBe(false);
-    expect(player.getSnapshot()).toMatchObject({ playbackRange: { min: 7, max: 10 }, loop: true });
+    expect(player.getSnapshot()).toMatchObject({
+      playbackRange: { min: 7, max: 10 },
+      loop: true,
+    });
 
     media.currentTime = 10;
     media.paused = true;
@@ -161,7 +201,11 @@ describe('browser player', () => {
     expect(media.loop).toBe(true);
     await player.playRange({ min: 2, max: 4 });
     player.stop();
-    expect(player.getSnapshot()).toMatchObject({ timeSeconds: 0, playbackRange: undefined, playing: false });
+    expect(player.getSnapshot()).toMatchObject({
+      timeSeconds: 0,
+      playbackRange: undefined,
+      playing: false,
+    });
     expect(media.loop).toBe(true);
     player.dispose();
   });
@@ -171,7 +215,11 @@ describe('browser player', () => {
     player.setSource('/audio.wav');
     media.metadata(10);
     player.setPlaybackRange({ min: 2, max: 4 });
-    expect(player.getSnapshot()).toMatchObject({ timeSeconds: 0, playing: false, playbackRange: { min: 2, max: 4 } });
+    expect(player.getSnapshot()).toMatchObject({
+      timeSeconds: 0,
+      playing: false,
+      playbackRange: { min: 2, max: 4 },
+    });
     await player.play();
     expect(player.getSnapshot()).toMatchObject({ timeSeconds: 2, playing: true });
     player.dispose();
@@ -186,7 +234,11 @@ describe('browser player', () => {
     await expect(player.playRange({ min: 10, max: 11 })).rejects.toThrow(RangeError);
     await player.playRange({ min: 1, max: 2 });
     player.setSource('/replacement.wav');
-    expect(player.getSnapshot()).toMatchObject({ playing: false, playbackRange: undefined, timeSeconds: 0 });
+    expect(player.getSnapshot()).toMatchObject({
+      playing: false,
+      playbackRange: undefined,
+      timeSeconds: 0,
+    });
     player.dispose();
   });
 
@@ -199,7 +251,12 @@ describe('browser player', () => {
     player.seek(3);
 
     player.clearPlaybackRange();
-    expect(player.getSnapshot()).toMatchObject({ timeSeconds: 3, playing: true, playbackRange: undefined, loop: true });
+    expect(player.getSnapshot()).toMatchObject({
+      timeSeconds: 3,
+      playing: true,
+      playbackRange: undefined,
+      loop: true,
+    });
     expect(media.loop).toBe(true);
 
     media.currentTime = 5;
@@ -269,7 +326,9 @@ describe('browser player', () => {
 
   it('releases both media URLs if replacement fails during load', () => {
     const { player, media } = setup();
-    vi.spyOn(URL, 'createObjectURL').mockReturnValueOnce('blob:first').mockReturnValueOnce('blob:second');
+    vi.spyOn(URL, 'createObjectURL')
+      .mockReturnValueOnce('blob:first')
+      .mockReturnValueOnce('blob:second');
     const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
     player.setSource(new Blob(['first']));
     media.load.mockImplementationOnce(() => {
@@ -278,7 +337,11 @@ describe('browser player', () => {
     expect(() => player.setSource(new Blob(['second']))).toThrow('load failed');
     expect(revoke).toHaveBeenCalledWith('blob:first');
     expect(revoke).toHaveBeenCalledWith('blob:second');
-    expect(player.getSnapshot()).toMatchObject({ source: undefined, playing: false, status: 'idle' });
+    expect(player.getSnapshot()).toMatchObject({
+      source: undefined,
+      playing: false,
+      status: 'idle',
+    });
     player.dispose();
   });
 });

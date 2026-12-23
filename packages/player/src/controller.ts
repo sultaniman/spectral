@@ -1,6 +1,13 @@
-import type { ControllerSnapshot, PlaybackState, SpectralController } from '@spectral/controller';
+/** Synchronizes a borrowed player and controller without feedback loops. */
+
+import type {
+  ControllerSnapshot,
+  PlaybackState,
+  SpectralController,
+} from '@spectral/controller';
 import type { PlaybackRange, SpectralPlayer } from './types.js';
 
+/** Choose whether a connected player follows playback position and selection. */
 export interface PlayerConnectionOptions {
   /** Keep the playback position in view when it moves outside the current time range. */
   readonly followPlayback?: boolean;
@@ -8,11 +15,16 @@ export interface PlayerConnectionOptions {
   readonly followSelection?: boolean;
 }
 
+/** Compare playback position and activity. */
 function samePlayback(left: PlaybackState, right: PlaybackState): boolean {
   return left.timeSeconds === right.timeSeconds && left.playing === right.playing;
 }
 
-function sameRange(left: PlaybackRange | undefined, right: PlaybackRange | undefined): boolean {
+/** Compare optional playback interval endpoints independently of object identity. */
+function sameRange(
+  left: PlaybackRange | undefined,
+  right: PlaybackRange | undefined,
+): boolean {
   return left?.min === right?.min && left?.max === right?.max;
 }
 
@@ -27,6 +39,7 @@ export function connectPlayer(
   }
 
   let disconnected = false;
+  // Guard both directions: subscriptions can fire synchronously during a transport update.
   let applyingController = false;
   let publishing: PlaybackState | undefined;
   let previous = controller.getSnapshot();
@@ -34,6 +47,7 @@ export function connectPlayer(
   let unsubscribePlayer: (() => void) | undefined;
   let unsubscribeController: (() => void) | undefined;
 
+  /** Unsubscribe both stores without disposing either borrowed object. */
   function disconnect(): void {
     if (disconnected) return;
     disconnected = true;
@@ -41,9 +55,15 @@ export function connectPlayer(
     unsubscribeController?.();
   }
 
+  /** Move the visible time window to include playback when following is enabled. */
   function reveal(timeSeconds: number): void {
     if (!options.followPlayback || disconnected) return;
-    const { timeRange: range, viewportModel, sourceDurationSeconds, disposed } = controller.getSnapshot();
+    const {
+      timeRange: range,
+      viewportModel,
+      sourceDurationSeconds,
+      disposed,
+    } = controller.getSnapshot();
     const bounds =
       viewportModel?.bounds.timeSeconds ??
       (sourceDurationSeconds !== undefined && sourceDurationSeconds > 0
@@ -53,7 +73,10 @@ export function connectPlayer(
     if (timeSeconds >= range.min && timeSeconds <= range.max) return;
 
     const width = range.max - range.min;
-    const min = Math.max(bounds.min, Math.min(timeSeconds - width / 2, bounds.max - width));
+    const min = Math.max(
+      bounds.min,
+      Math.min(timeSeconds - width / 2, bounds.max - width),
+    );
     const max = Math.min(bounds.max, min + width);
 
     if (min < max && (min !== range.min || max !== range.max)) {
@@ -61,13 +84,21 @@ export function connectPlayer(
     }
   }
 
-  function selectedRange(snapshot: ControllerSnapshot, duration: number | undefined): PlaybackRange | undefined {
-    const selection = options.followSelection ? snapshot.selections.at(-1)?.timeSeconds : undefined;
-    if (!selection || duration === undefined || selection.min >= duration) return undefined;
+  /** Clamp the latest committed selection to the playable duration. */
+  function selectedRange(
+    snapshot: ControllerSnapshot,
+    duration: number | undefined,
+  ): PlaybackRange | undefined {
+    const selection = options.followSelection
+      ? snapshot.selections.at(-1)?.timeSeconds
+      : undefined;
+    if (!selection || duration === undefined || selection.min >= duration)
+      return undefined;
 
     return { min: selection.min, max: Math.min(selection.max, duration) };
   }
 
+  /** Publish transport state and optionally follow playback or the current selection. */
   function syncFromPlayer(): void {
     if (disconnected || applyingController) return;
     let transport = player.getSnapshot();
@@ -78,7 +109,11 @@ export function connectPlayer(
     }
 
     const selection = selectedRange(current, transport.durationSeconds);
-    if (transport.playing && selection && !sameRange(transport.playbackRange, selection)) {
+    if (
+      transport.playing &&
+      selection &&
+      !sameRange(transport.playbackRange, selection)
+    ) {
       applyingController = true;
       try {
         player.setPlaybackRange(selection);
@@ -99,7 +134,10 @@ export function connectPlayer(
 
     // Decoding and native playback can differ slightly at EOF. Use the controller's clamped domain.
     const playback: PlaybackState = {
-      timeSeconds: Math.min(transport.timeSeconds, current.sourceDurationSeconds ?? transport.timeSeconds),
+      timeSeconds: Math.min(
+        transport.timeSeconds,
+        current.sourceDurationSeconds ?? transport.timeSeconds,
+      ),
       playing: transport.playing,
     };
     const last = publishing;
@@ -117,6 +155,7 @@ export function connectPlayer(
     }
   }
 
+  /** Apply shared playback, source, and selection changes to the player without feedback. */
   function syncFromController(): void {
     if (disconnected) return;
     const current = controller.getSnapshot();
@@ -133,12 +172,17 @@ export function connectPlayer(
       return;
     }
 
-    const sourceChanged = current.source !== prior.source || current.sourceId !== prior.sourceId;
+    const sourceChanged =
+      current.source !== prior.source || current.sourceId !== prior.sourceId;
     const playbackChanged =
-      !samePlayback(current.playback, prior.playback) && !(publishing && samePlayback(current.playback, publishing));
+      !samePlayback(current.playback, prior.playback) &&
+      !(publishing && samePlayback(current.playback, publishing));
     const selectionChanged =
       options.followSelection &&
-      !sameRange(current.selections.at(-1)?.timeSeconds, prior.selections.at(-1)?.timeSeconds);
+      !sameRange(
+        current.selections.at(-1)?.timeSeconds,
+        prior.selections.at(-1)?.timeSeconds,
+      );
     if (!sourceChanged && !playbackChanged && !selectionChanged) return;
 
     applyingController = true;
@@ -148,7 +192,8 @@ export function connectPlayer(
         player.stop();
       } else if (transport.source !== undefined) {
         const selection = selectedRange(current, transport.durationSeconds);
-        if (selectionChanged && (!selection || !transport.playing)) player.clearPlaybackRange();
+        if (selectionChanged && (!selection || !transport.playing))
+          player.clearPlaybackRange();
         if (
           playbackChanged &&
           current.playback.timeSeconds !== prior.playback.timeSeconds &&
@@ -159,7 +204,10 @@ export function connectPlayer(
         if (playbackChanged && current.playback.playing !== prior.playback.playing) {
           if (current.playback.playing) {
             const active = player.getSnapshot().playbackRange;
-            const start = selection && !sameRange(active, selection) ? player.playRange(selection) : player.play();
+            const start =
+              selection && !sameRange(active, selection)
+                ? player.playRange(selection)
+                : player.play();
             void start.catch(() => syncFromPlayer());
           } else player.pause();
         }

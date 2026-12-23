@@ -1,3 +1,5 @@
+/** Runs cancellable dense analysis and publishes its lifecycle. */
+
 import type { SpectrogramData } from '@spectral/visualization';
 import type { AnalysisExecutor, AnalysisState, ControllerSource } from './types.js';
 
@@ -13,12 +15,16 @@ export function createAnalysisRunner(hooks: {
   readonly onState: (state: AnalysisState) => void;
   readonly prepareResult: (result: SpectrogramData) => () => void;
 }): {
-  run(source: ControllerSource, executor: AnalysisExecutor): Promise<SpectrogramData | undefined>;
+  run(
+    source: ControllerSource,
+    executor: AnalysisExecutor,
+  ): Promise<SpectrogramData | undefined>;
   detach(): (() => void) | undefined;
 } {
   let current: Task | undefined;
   let generation = 0;
 
+  /** Invalidate the current analysis generation and return its deferred abort action. */
   function detach(): (() => void) | undefined {
     generation += 1;
     const task = current;
@@ -34,16 +40,27 @@ export function createAnalysisRunner(hooks: {
     };
   }
 
-  function run(source: ControllerSource, executor: AnalysisExecutor): Promise<SpectrogramData | undefined> {
+  /** Start one analysis generation and ignore progress or results from superseded work. */
+  function run(
+    source: ControllerSource,
+    executor: AnalysisExecutor,
+  ): Promise<SpectrogramData | undefined> {
     const cleanup = detach();
     const taskGeneration = generation;
     let resolve!: Task['resolve'];
     let reject!: Task['reject'];
-    const promise = new Promise<SpectrogramData | undefined>((resolvePromise, rejectPromise) => {
-      resolve = resolvePromise;
-      reject = rejectPromise;
-    });
-    const task: Task = { controller: new AbortController(), resolve, reject, progress: undefined };
+    const promise = new Promise<SpectrogramData | undefined>(
+      (resolvePromise, rejectPromise) => {
+        resolve = resolvePromise;
+        reject = rejectPromise;
+      },
+    );
+    const task: Task = {
+      controller: new AbortController(),
+      resolve,
+      reject,
+      progress: undefined,
+    };
     current = task;
     const isCurrent = () => current === task && generation === taskGeneration;
 

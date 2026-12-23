@@ -1,3 +1,5 @@
+/** Tests for controller store behavior. */
+
 import { expect, it, vi } from 'vitest';
 import { createSnapshotStore } from '../src/store.js';
 import type { ControllerSnapshot } from '../src/types.js';

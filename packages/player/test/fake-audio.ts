@@ -1,3 +1,5 @@
+/** Test fixtures for player fake audio behavior. */
+
 import { vi } from 'vitest';
 
 export class FakeAudio extends EventTarget {

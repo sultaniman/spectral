@@ -1,3 +1,5 @@
+/** Tests for viewer plot behavior. */
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ControllerSnapshot, SpectralController } from '@spectral/controller';
 import { createColorMap, createIntensityMapper } from '@spectral/visualization';
@@ -80,7 +82,10 @@ describe('plot handle', () => {
   it('caches view snapshots, projects shared time at local dimensions, and coalesces draws', () => {
     const f = fixture();
     const draw = vi.fn();
-    const handle = createPlotHandle(f.element, f.controller, 'waveform', { viewId: 'left', onDraw: draw });
+    const handle = createPlotHandle(f.element, f.controller, 'waveform', {
+      viewId: 'left',
+      onDraw: draw,
+    });
     const listener = vi.fn();
     const unsubscribe = handle.subscribe(listener);
     const first = handle.getSnapshot();
@@ -116,18 +121,32 @@ describe('plot handle', () => {
     const left = createPlotHandle(f.element, f.controller, 'waveform');
     const right = createPlotHandle(f.element, f.controller, 'waveform');
     const map = createColorMap('magma');
-    const intensity = createIntensityMapper({ mode: 'stored', range: { min: -50, max: 0 } });
-    right.setDisplay({ channelIndex: 1, waveformAmplitudeLimit: 0.5, colorMap: map, intensity });
+    const intensity = createIntensityMapper({
+      mode: 'stored',
+      range: { min: -50, max: 0 },
+    });
+    right.setDisplay({
+      channelIndex: 1,
+      waveformAmplitudeLimit: 0.5,
+      colorMap: map,
+      intensity,
+    });
     expect(right.getSnapshot()).toMatchObject({
       channelIndex: 1,
       waveformAmplitudeLimit: 0.5,
       colorMap: map,
       intensity,
     });
-    expect(left.getSnapshot()).toMatchObject({ channelIndex: 0, waveformAmplitudeLimit: 1, colorMap: f.defaultMap });
+    expect(left.getSnapshot()).toMatchObject({
+      channelIndex: 0,
+      waveformAmplitudeLimit: 1,
+      colorMap: f.defaultMap,
+    });
     expect(right.getSnapshot().amplitudeScale?.toPosition(0.5)).toBe(0);
     expect(f.controller.getSnapshot().channelIndex).toBe(0);
-    f.update({ source: { channels: [new Float32Array(2)] } as ControllerSnapshot['source'] });
+    f.update({
+      source: { channels: [new Float32Array(2)] } as ControllerSnapshot['source'],
+    });
     expect(right.getSnapshot().channelIndex).toBeUndefined();
     right.setDisplay({});
     expect(right.getSnapshot().channelIndex).toBe(0);
@@ -163,7 +182,9 @@ describe('plot handle', () => {
   it('uses the source channel count for waveform views when analysis has fewer channels', () => {
     const f = fixture();
     f.update({ spectrogram: { channelCount: 1 } as ControllerSnapshot['spectrogram'] });
-    const handle = createPlotHandle(f.element, f.controller, 'waveform', { display: { channelIndex: 1 } });
+    const handle = createPlotHandle(f.element, f.controller, 'waveform', {
+      display: { channelIndex: 1 },
+    });
     expect(handle.getSnapshot().channelIndex).toBe(1);
     handle.dispose();
   });

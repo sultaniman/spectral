@@ -1,3 +1,5 @@
+/** Owns browser media playback and publishes transport state. */
+
 import type {
   PlaybackRange,
   PlaybackSource,
@@ -26,11 +28,18 @@ const mediaEvents = [
   'loadstart',
 ] as const;
 
+/** Expose a media duration only after the browser reports a finite value. */
 function finiteDuration(media: HTMLAudioElement): number | undefined {
-  return Number.isFinite(media.duration) && media.duration >= 0 ? media.duration : undefined;
+  return Number.isFinite(media.duration) && media.duration >= 0
+    ? media.duration
+    : undefined;
 }
 
-function reportSubscriberError(error: unknown, handler: PlayerOptions['onSubscriberError']): void {
+/** Isolate subscriber failures from playback state publication. */
+function reportSubscriberError(
+  error: unknown,
+  handler: PlayerOptions['onSubscriberError'],
+): void {
   try {
     if (handler) handler(error);
     else if (typeof globalThis.reportError === 'function') globalThis.reportError(error);
@@ -59,21 +68,32 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
   let changed = false;
   const listeners = new Set<{ listener: () => void }>();
 
+  /** Derive transport state from the media element and pending player operations. */
   function readSnapshot(): PlayerSnapshot {
     const durationSeconds = source === undefined ? undefined : finiteDuration(media);
     const playing =
-      !disposed && source !== undefined && !media.paused && !media.ended && !media.error && playbackError === undefined;
-    const error = playbackError ?? (source !== undefined ? media.error : undefined) ?? undefined;
+      !disposed &&
+      source !== undefined &&
+      !media.paused &&
+      !media.ended &&
+      !media.error &&
+      playbackError === undefined;
+    const error =
+      playbackError ?? (source !== undefined ? media.error : undefined) ?? undefined;
     let status: PlayerStatus = 'paused';
 
     if (disposed) status = 'disposed';
     else if (source === undefined) status = 'idle';
     else if (error !== undefined) status = 'error';
     else if (media.ended) status = 'ended';
-    else if (media.readyState === 0 || (playing && media.readyState < 2)) status = 'loading';
+    else if (media.readyState === 0 || (playing && media.readyState < 2))
+      status = 'loading';
     else if (playing) status = 'playing';
 
-    const nativeTime = Number.isFinite(media.currentTime) && media.currentTime >= 0 ? media.currentTime : 0;
+    const nativeTime =
+      Number.isFinite(media.currentTime) && media.currentTime >= 0
+        ? media.currentTime
+        : 0;
     const time = source === undefined ? 0 : (pendingSeek ?? nativeTime);
 
     return {
@@ -95,6 +115,7 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
 
   let snapshot = Object.freeze(readSnapshot());
 
+  /** Notify subscribers of changed snapshots, including updates made during notification. */
   function publish(): void {
     if (replacingSource) return;
     const next = readSnapshot();
@@ -127,10 +148,12 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
     }
   }
 
+  /** Reject transport operations after disposal. */
   function active(): void {
     if (disposed) throw new Error('Player is disposed');
   }
 
+  /** Cancel the scheduled animation-frame playback update. */
   function stopClock(): void {
     if (animationFrame !== undefined) {
       globalThis.cancelAnimationFrame?.(animationFrame);
@@ -138,13 +161,17 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
     }
   }
 
+  /** Schedule playback snapshots while the media is playing. */
   function syncClock(): void {
     if (!snapshot.playing || disposed) {
       stopClock();
       return;
     }
 
-    if (animationFrame === undefined && typeof globalThis.requestAnimationFrame === 'function') {
+    if (
+      animationFrame === undefined &&
+      typeof globalThis.requestAnimationFrame === 'function'
+    ) {
       animationFrame = globalThis.requestAnimationFrame(() => {
         animationFrame = undefined;
         checkRangeEnd();
@@ -154,19 +181,28 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
     }
   }
 
+  /** Publish media state and reconcile the playback update clock. */
   function refresh(): void {
     publish();
     syncClock();
   }
 
+  /** Release range playback and restore the requested native loop setting. */
   function clearRange(): void {
     playbackRange = undefined;
     media.loop = loop;
   }
 
+  /** Loop or stop at the active range boundary. */
   function checkRangeEnd(force = false): void {
     const range = playbackRange;
-    if (!range || (media.paused && !media.ended) || (!force && media.seeking) || media.currentTime < range.max) return;
+    if (
+      !range ||
+      (media.paused && !media.ended) ||
+      (!force && media.seeking) ||
+      media.currentTime < range.max
+    )
+      return;
 
     if (loop) {
       media.currentTime = range.min;
@@ -178,13 +214,18 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
     }
   }
 
+  /** Apply deferred seeks and update transport state after media events. */
   function onMediaEvent(): void {
     if (disposed || replacingSource) return;
 
     if (media.error) {
       pendingSeek = undefined;
       clearRange();
-    } else if (source !== undefined && pendingSeek !== undefined && media.readyState > 0) {
+    } else if (
+      source !== undefined &&
+      pendingSeek !== undefined &&
+      media.readyState > 0
+    ) {
       const target = pendingSeek;
       pendingSeek = undefined;
       try {
@@ -204,9 +245,13 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
   function setSource(next: PlaybackSource | undefined): void {
     active();
     if (source === next) return;
-    if (typeof next === 'string' && next.trim() === '') throw new TypeError('Expected a nonempty media URL');
+    if (typeof next === 'string' && next.trim() === '')
+      throw new TypeError('Expected a nonempty media URL');
 
-    const nextUrl = next !== undefined && typeof next !== 'string' ? URL.createObjectURL(next) : undefined;
+    const nextUrl =
+      next !== undefined && typeof next !== 'string'
+        ? URL.createObjectURL(next)
+        : undefined;
     const previousUrl = objectUrl;
     operation++;
     stopClock();
@@ -249,7 +294,10 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
     playbackError = undefined;
     try {
       if (media.ended) media.currentTime = playbackRange?.min ?? 0;
-      else if (playbackRange && (media.currentTime < playbackRange.min || media.currentTime >= playbackRange.max)) {
+      else if (
+        playbackRange &&
+        (media.currentTime < playbackRange.min || media.currentTime >= playbackRange.max)
+      ) {
         media.currentTime = playbackRange.min;
       }
       // Invoke play synchronously in the input handler so user activation is preserved.
@@ -265,12 +313,19 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
     }
   }
 
+  /** Validate and clamp playback bounds, then disable native whole-source looping. */
   function installRange(range: PlaybackRange): PlaybackRange {
     active();
     if (source === undefined) throw new Error('A playback source is required');
     const duration = finiteDuration(media);
-    if (duration === undefined) throw new Error('Playback range requires a known duration');
-    if (!Number.isFinite(range.min) || !Number.isFinite(range.max) || range.min < 0 || range.min >= range.max)
+    if (duration === undefined)
+      throw new Error('Playback range requires a known duration');
+    if (
+      !Number.isFinite(range.min) ||
+      !Number.isFinite(range.max) ||
+      range.min < 0 ||
+      range.min >= range.max
+    )
       throw new RangeError('Invalid playback range');
 
     const max = Math.min(range.max, duration);
@@ -283,6 +338,7 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
     return playbackRange;
   }
 
+  /** Update playback bounds and reconcile an active position with them. */
   function setPlaybackRange(range: PlaybackRange): void {
     const activeRange = installRange(range);
     if (!media.paused && media.currentTime < activeRange.min) {
@@ -294,6 +350,7 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
     refresh();
   }
 
+  /** Seek to the range start and play unless a newer operation supersedes it. */
   async function playRange(range: PlaybackRange): Promise<void> {
     installRange(range);
     const request = operation;
@@ -301,6 +358,7 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
     if (!disposed && operation === request) await play();
   }
 
+  /** Pause the media and invalidate pending play operations. */
   function pause(): void {
     active();
     operation++;
@@ -308,13 +366,16 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
     refresh();
   }
 
+  /** Clamp a seek and defer it until media metadata is available if necessary. */
   function seek(timeSeconds: number): void {
     active();
-    if (!Number.isFinite(timeSeconds) || timeSeconds < 0) throw new RangeError('Invalid playback time');
+    if (!Number.isFinite(timeSeconds) || timeSeconds < 0)
+      throw new RangeError('Invalid playback time');
     if (source === undefined) throw new Error('A playback source is required');
 
     const target = Math.min(timeSeconds, finiteDuration(media) ?? timeSeconds);
-    if (playbackRange && (target < playbackRange.min || target >= playbackRange.max)) clearRange();
+    if (playbackRange && (target < playbackRange.min || target >= playbackRange.max))
+      clearRange();
     if (media.readyState === 0) {
       pendingSeek = target;
     } else {
@@ -369,7 +430,8 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
     },
     setPlaybackRate(playbackRate) {
       active();
-      if (!Number.isFinite(playbackRate) || playbackRate <= 0) throw new RangeError('Playback rate must be positive');
+      if (!Number.isFinite(playbackRate) || playbackRate <= 0)
+        throw new RangeError('Playback rate must be positive');
       media.playbackRate = playbackRate;
       media.defaultPlaybackRate = playbackRate;
       refresh();

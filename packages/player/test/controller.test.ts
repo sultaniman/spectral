@@ -1,3 +1,5 @@
+/** Tests for player controller behavior. */
+
 import { describe, expect, it } from 'vitest';
 import { createController } from '@spectral/controller';
 import { powerSpectrogram, stft, type PcmSignal } from '@spectral/core';
@@ -6,7 +8,9 @@ import { FakeAudio } from './fake-audio.js';
 
 function setup() {
   const media = new FakeAudio();
-  const player = createPlayer({ createAudio: () => media as unknown as HTMLAudioElement });
+  const player = createPlayer({
+    createAudio: () => media as unknown as HTMLAudioElement,
+  });
   const controller = createController();
   const pcm: PcmSignal = {
     sampleRate: 16,
@@ -18,7 +22,13 @@ function setup() {
   controller.setSource(pcm);
   controller.setResult(
     powerSpectrogram(
-      stft(pcm, { fftSize: 8, windowLength: 8, hopSize: 4, window: 'rectangular', precision: 'float32' }),
+      stft(pcm, {
+        fftSize: 8,
+        windowLength: 8,
+        hopSize: 4,
+        window: 'rectangular',
+        precision: 'float32',
+      }),
     ),
   );
   player.setSource('/audio.wav');
@@ -52,7 +62,10 @@ describe('player controller connection', () => {
   it('follows out-of-view seeks without changing frequency or time span', () => {
     const { controller, player } = setup();
     const viewport = controller.getSnapshot().viewport!;
-    controller.setViewport({ timeSeconds: { min: 0, max: 2 }, frequencyHz: viewport.frequencyHz });
+    controller.setViewport({
+      timeSeconds: { min: 0, max: 2 },
+      frequencyHz: viewport.frequencyHz,
+    });
     const disconnect = connectPlayer(player, controller, { followPlayback: true });
     player.seek(7);
     expect(controller.getSnapshot().viewport).toEqual({
@@ -92,7 +105,10 @@ describe('player controller connection', () => {
 
   it('keeps a selection-fitted viewport in place when playback reaches its end', async () => {
     const { controller, player, media } = setup();
-    const selection = { timeSeconds: { min: 2, max: 3 }, frequencyHz: { min: 1, max: 4 } };
+    const selection = {
+      timeSeconds: { min: 2, max: 3 },
+      frequencyHz: { min: 1, max: 4 },
+    };
     controller.setSelections([selection]);
     controller.fitSelection();
     const disconnect = connectPlayer(player, controller, { followPlayback: true });
@@ -114,23 +130,45 @@ describe('player controller connection', () => {
     const disconnect = connectPlayer(player, controller, { followSelection: true });
     player.seek(2);
     await player.play();
-    controller.updateSelection({ type: 'preview', selection: { timeSeconds: { min: 1, max: 5 } } });
+    controller.updateSelection({
+      type: 'preview',
+      selection: { timeSeconds: { min: 1, max: 5 } },
+    });
     expect(player.getSnapshot().playbackRange).toBeUndefined();
     controller.setSelections([{ timeSeconds: { min: 1, max: 5 } }]);
-    expect(player.getSnapshot()).toMatchObject({ timeSeconds: 2, playing: true, playbackRange: { min: 1, max: 5 } });
+    expect(player.getSnapshot()).toMatchObject({
+      timeSeconds: 2,
+      playing: true,
+      playbackRange: { min: 1, max: 5 },
+    });
 
     controller.setSelections([{ timeSeconds: { min: 1, max: 3 } }]);
-    expect(player.getSnapshot()).toMatchObject({ timeSeconds: 2, playing: true, playbackRange: { min: 1, max: 3 } });
+    expect(player.getSnapshot()).toMatchObject({
+      timeSeconds: 2,
+      playing: true,
+      playbackRange: { min: 1, max: 3 },
+    });
     media.currentTime = 3.1;
     media.dispatchEvent(new Event('timeupdate'));
-    expect(player.getSnapshot()).toMatchObject({ timeSeconds: 3, playing: false, playbackRange: undefined });
+    expect(player.getSnapshot()).toMatchObject({
+      timeSeconds: 3,
+      playing: false,
+      playbackRange: undefined,
+    });
     expect(controller.getSnapshot().playback).toEqual({ timeSeconds: 3, playing: false });
     expect(controller.getSnapshot().selections).toHaveLength(1);
 
     controller.setPlaying(true);
-    expect(player.getSnapshot()).toMatchObject({ timeSeconds: 1, playing: true, playbackRange: { min: 1, max: 3 } });
+    expect(player.getSnapshot()).toMatchObject({
+      timeSeconds: 1,
+      playing: true,
+      playbackRange: { min: 1, max: 3 },
+    });
     controller.setSelections([]);
-    expect(player.getSnapshot()).toMatchObject({ playing: true, playbackRange: undefined });
+    expect(player.getSnapshot()).toMatchObject({
+      playing: true,
+      playbackRange: undefined,
+    });
     media.currentTime = 4;
     media.dispatchEvent(new Event('timeupdate'));
     expect(player.getSnapshot()).toMatchObject({ timeSeconds: 4, playing: true });
@@ -157,7 +195,11 @@ describe('player controller connection', () => {
     player.setLoop(true);
     controller.setPlaying(true);
     player.seek(8);
-    expect(player.getSnapshot()).toMatchObject({ timeSeconds: 2, playing: true, playbackRange: { min: 2, max: 4 } });
+    expect(player.getSnapshot()).toMatchObject({
+      timeSeconds: 2,
+      playing: true,
+      playbackRange: { min: 2, max: 4 },
+    });
     media.currentTime = 4.1;
     media.dispatchEvent(new Event('timeupdate'));
     expect(player.getSnapshot()).toMatchObject({ timeSeconds: 2, playing: true });

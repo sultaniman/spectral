@@ -1,6 +1,9 @@
+/** Binds pointer-driven plot panning to shared navigation. */
+
 import type { SpectralController } from '@spectral/controller';
 import type { PlotKind } from './plot.js';
 
+/** Choose primary-pointer selection or panning. */
 export type PlotDragMode = 'select' | 'pan';
 
 /** Panning uses fractions of the current view, so linear and logarithmic axes move alike. */
@@ -28,6 +31,7 @@ export function bindPlotPan(
   let time = 0;
   let frequency = 0;
 
+  /** Apply accumulated pan fractions if the gesture still targets the current source. */
   function flush() {
     frame = undefined;
     const snapshot = controller.getSnapshot();
@@ -45,6 +49,7 @@ export function bindPlotPan(
     if (changes.time !== 0 || changes.frequency) controller.pan(changes);
   }
 
+  /** Finish a gesture, optionally applying pending movement, and release pointer capture. */
   function finish(commit: boolean) {
     const active = gesture;
     if (!active) return;
@@ -55,9 +60,11 @@ export function bindPlotPan(
     time = 0;
     frequency = 0;
     delete plot.dataset.spectralPanning;
-    if (plot.hasPointerCapture(active.pointerId)) plot.releasePointerCapture(active.pointerId);
+    if (plot.hasPointerCapture(active.pointerId))
+      plot.releasePointerCapture(active.pointerId);
   }
 
+  /** Start an eligible pan gesture and capture its pointer. */
   function down(event: PointerEvent) {
     const primaryPan = event.button === 0 && mode === 'pan';
     const middlePan = event.button === 1 && mode !== undefined;
@@ -84,6 +91,7 @@ export function bindPlotPan(
     onStart();
   }
 
+  /** Accumulate pointer movement and schedule one pan update per frame. */
   function move(event: PointerEvent) {
     if (!gesture || gesture.pointerId !== event.pointerId) return;
     const bounds = plot.getBoundingClientRect();
@@ -96,16 +104,19 @@ export function bindPlotPan(
     if (frame === undefined) frame = win.requestAnimationFrame(flush);
   }
 
+  /** Apply final pointer movement and commit the pan. */
   function up(event: PointerEvent) {
     if (!gesture || gesture.pointerId !== event.pointerId) return;
     move(event);
     finish(true);
   }
 
+  /** Discard pending movement when pointer capture or the gesture is cancelled. */
   function cancel(event: PointerEvent) {
     if (gesture?.pointerId === event.pointerId) finish(false);
   }
 
+  /** Cancel an active pan when Escape is pressed. */
   function key(event: KeyboardEvent) {
     if (gesture && event.key === 'Escape') {
       event.preventDefault();
@@ -113,6 +124,7 @@ export function bindPlotPan(
     }
   }
 
+  /** Suppress middle-click browser behavior while panning is enabled. */
   function auxclick(event: MouseEvent) {
     if (mode !== undefined && event.button === 1) event.preventDefault();
   }
@@ -128,6 +140,7 @@ export function bindPlotPan(
 
   return {
     isDragging: () => gesture !== undefined,
+    cancel: () => finish(false),
     updateMode() {
       const next = getMode();
       if (next === mode) return;

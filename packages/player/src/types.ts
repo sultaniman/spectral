@@ -7,8 +7,17 @@ export interface PlaybackRange {
   readonly max: number;
 }
 
-export type PlayerStatus = 'idle' | 'loading' | 'paused' | 'playing' | 'ended' | 'error' | 'disposed';
+/** Describe the player transport lifecycle. */
+export type PlayerStatus =
+  | 'idle'
+  | 'loading'
+  | 'paused'
+  | 'playing'
+  | 'ended'
+  | 'error'
+  | 'disposed';
 
+/** Expose the current transport state without transferring source ownership. */
 export interface PlayerSnapshot {
   readonly source: PlaybackSource | undefined;
   readonly status: PlayerStatus;
@@ -25,12 +34,14 @@ export interface PlayerSnapshot {
   readonly disposed: boolean;
 }
 
+/** Configure media creation and subscriber error reporting. */
 export interface PlayerOptions {
   /** Creates an audio element owned by this player. */
   readonly createAudio?: () => HTMLAudioElement;
   readonly onSubscriberError?: (error: unknown) => void;
 }
 
+/** Control browser playback and subscribe to transport snapshots. */
 export interface SpectralPlayer {
   getSnapshot(): PlayerSnapshot;
   subscribe(listener: () => void): () => void;

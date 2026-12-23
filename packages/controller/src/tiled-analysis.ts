@@ -1,3 +1,5 @@
+/** Coordinates viewport-driven tile loading, overview, and cache lifecycle. */
+
 import type { AudioSource } from '@spectral/core';
 import {
   createTiledSpectrogramModel,
@@ -9,6 +11,12 @@ import {
   type SpectrogramTile,
 } from '@spectral/visualization';
 import { validateControllerSource } from './source.js';
+import {
+  planTileRequest,
+  tileBufferBytes,
+  tileCoverage,
+  type TileCoverage,
+} from './tile-request-plan.js';
 import type { AnalysisState } from './types.js';
 
 const defaultFramesPerTile = 256;
@@ -17,18 +25,23 @@ const defaultMaxBytes = 64 * 1024 * 1024;
 const defaultMaxOverviewBytes = 16 * 1024 * 1024;
 const defaultOverviewBuckets = 2048;
 
+/** Describe a cancellable request for a range of analysis frames. */
 export interface TileLoadRequest {
   readonly source: AudioSource;
   readonly startFrame: number;
   readonly endFrame: number;
   readonly signal: AbortSignal;
 }
+/** Describe and load tiles and optional overview data for a source. */
 export interface TiledAnalysisProvider {
   describe(source: AudioSource): SpectrogramData;
   loadTile(request: TileLoadRequest): SpectrogramData | PromiseLike<SpectrogramData>;
   /** Optional whole-source, time-reduced display representation. */
-  loadOverview?(request: OverviewLoadRequest): SpectrogramOverview | PromiseLike<SpectrogramOverview>;
+  loadOverview?(
+    request: OverviewLoadRequest,
+  ): SpectrogramOverview | PromiseLike<SpectrogramOverview>;
 }
+/** Describe a cancellable, budgeted whole-source overview request. */
 export interface OverviewLoadRequest {
   readonly source: AudioSource;
   readonly framesPerBucket: number;
@@ -36,6 +49,7 @@ export interface OverviewLoadRequest {
   readonly signal: AbortSignal;
   readonly reportProgress: (fraction: number) => void;
 }
+/** Configure a tiled provider and its cache and request budgets. */
 export interface TiledAnalysisOptions {
   readonly provider: TiledAnalysisProvider;
   /** Fixed number of analysis frames per tile, except at EOF. */
@@ -53,11 +67,18 @@ export interface TiledAnalysisOptions {
         readonly prefetch?: boolean;
       };
 }
+/** Expose tiled model, coverage, refinement, and cache state. */
 export interface TiledAnalysisSnapshot {
   readonly model: TiledSpectrogramModel;
   readonly visibleFrames: IndexRange;
   readonly requestedFrames: IndexRange;
+  /** Whether the planned detail interval is smaller than the visible interval. */
   readonly limited: boolean;
+  /** Exact and display coverage of the visible frame range. An empty range is complete. */
+  readonly detailCoverage: TileCoverage;
+  readonly displayCoverage: TileCoverage;
+  /** Availability of exact detail for the visible range. */
+  readonly refinement: 'loading' | 'complete' | 'limited' | 'stopped';
   readonly cachedTiles: number;
   readonly cachedBytes: number;
   /** Cumulative membership checks for each tile in a changed target viewport. */
@@ -66,6 +87,8 @@ export interface TiledAnalysisSnapshot {
   /** Cumulative tiles removed to make room for new tiles. */
   readonly cacheEvictions: number;
   readonly overviewActive: boolean;
+  /** Overview work is active or scheduled, including background prefetch. */
+  readonly overviewPending: boolean;
   readonly overviewBytes: number;
 }
 
@@ -82,11 +105,22 @@ export function createTiledAnalysisSession(
   const maxTiles = options.maxTiles ?? defaultMaxTiles;
   const maxBytes = options.maxBytes ?? defaultMaxBytes;
   const maxOverviewBytes =
-    options.overview === false ? defaultMaxOverviewBytes : (options.overview?.maxBytes ?? defaultMaxOverviewBytes);
+    options.overview === false
+      ? defaultMaxOverviewBytes
+      : (options.overview?.maxBytes ?? defaultMaxOverviewBytes);
   const maxOverviewBuckets =
-    options.overview === false ? defaultOverviewBuckets : (options.overview?.maxBuckets ?? defaultOverviewBuckets);
-  const prefetchOverview = options.overview !== false && options.overview?.prefetch === true;
-  for (const n of [framesPerTile, maxTiles, maxBytes, maxOverviewBytes, maxOverviewBuckets]) {
+    options.overview === false
+      ? defaultOverviewBuckets
+      : (options.overview?.maxBuckets ?? defaultOverviewBuckets);
+  const prefetchOverview =
+    options.overview !== false && options.overview?.prefetch === true;
+  for (const n of [
+    framesPerTile,
+    maxTiles,
+    maxBytes,
+    maxOverviewBytes,
+    maxOverviewBuckets,
+  ]) {
     if (!Number.isSafeInteger(n) || n < 1) {
       throw new RangeError('Tile budgets must be positive safe integers');
     }
@@ -98,14 +132,22 @@ export function createTiledAnalysisSession(
   }
 
   const provider = options.provider;
-  if (!provider || typeof provider.describe !== 'function' || typeof provider.loadTile !== 'function') {
+  if (
+    !provider ||
+    typeof provider.describe !== 'function' ||
+    typeof provider.loadTile !== 'function'
+  ) {
     throw new TypeError('Expected a tiled analysis provider');
   }
 
   const loadTile = provider.loadTile.bind(provider);
-  const loadOverview = options.overview === false ? undefined : provider.loadOverview?.bind(provider);
+  const loadOverview =
+    options.overview === false ? undefined : provider.loadOverview?.bind(provider);
   const metadata = provider.describe(source);
-  const hopSize = metadata.transform === 'stft' ? metadata.configuration.hopSize : metadata.configuration.stft.hopSize;
+  const hopSize =
+    metadata.transform === 'stft'
+      ? metadata.configuration.hopSize
+      : metadata.configuration.stft.hopSize;
   if (
     metadata.shape.frameCount !== 0 ||
     metadata.axes.time.start !== 0 ||
@@ -119,9 +161,18 @@ export function createTiledAnalysisSession(
   }
 
   const totalFrames = Math.ceil(source.frameCount / hopSize);
-  const perFrame = metadata.shape.binCount * metadata.channels.length * (metadata.precision === 'float32' ? 4 : 8);
-  const overviewBuckets = Math.min(maxOverviewBuckets, Math.floor(maxOverviewBytes / perFrame));
-  const framesPerBucket = overviewBuckets > 0 ? Math.max(1, Math.ceil(totalFrames / overviewBuckets)) : undefined;
+  const perFrame =
+    metadata.shape.binCount *
+    metadata.channels.length *
+    (metadata.precision === 'float32' ? 4 : 8);
+  const overviewBuckets = Math.min(
+    maxOverviewBuckets,
+    Math.floor(maxOverviewBytes / perFrame),
+  );
+  const framesPerBucket =
+    overviewBuckets > 0
+      ? Math.max(1, Math.ceil(totalFrames / overviewBuckets))
+      : undefined;
   const cache = new Map<number, { tile: SpectrogramTile; bytes: number }>();
   let bytes = 0;
   let cacheHits = 0;
@@ -142,49 +193,71 @@ export function createTiledAnalysisSession(
   let stopped = false;
   let lastState: AnalysisState = { status: 'idle' };
   let snapshot: TiledAnalysisSnapshot;
-  const makeSnapshot = (): TiledAnalysisSnapshot =>
-    Object.freeze({
-      model: createTiledSpectrogramModel(
+  let model: TiledSpectrogramModel | undefined;
+  let modelDirty = true;
+
+  const makeSnapshot = (state: AnalysisState): TiledAnalysisSnapshot => {
+    // Rebuild only when cache membership or overview changes; interaction updates reuse the model.
+    if (modelDirty || !model) {
+      model = createTiledSpectrogramModel(
         metadata,
         totalFrames,
-        [...cache.values()].map((entry) => entry.tile).sort((a, b) => a.startFrame - b.startFrame),
+        [...cache.values()]
+          .map((entry) => entry.tile)
+          .sort((a, b) => a.startFrame - b.startFrame),
         { overview, preferOverview: overviewActive },
-      ),
+      );
+      modelDirty = false;
+    }
+
+    const detailCoverage = tileCoverage(visible, cache.values());
+    const displayCoverage = overview ? 'complete' : detailCoverage;
+    const targetComplete = tileCoverage(target, cache.values()) === 'complete';
+    const refinement =
+      detailCoverage === 'complete'
+        ? 'complete'
+        : state.status === 'cancelled' || state.status === 'error'
+          ? 'stopped'
+          : overviewActive || targetComplete
+            ? 'limited'
+            : 'loading';
+
+    return Object.freeze({
+      model,
       visibleFrames: visible,
       requestedFrames: target,
       limited,
+      detailCoverage,
+      displayCoverage,
+      refinement,
       cachedTiles: cache.size,
       cachedBytes: bytes,
       cacheHits,
       cacheMisses,
       cacheEvictions,
       overviewActive,
+      overviewPending:
+        !disposed &&
+        !stopped &&
+        !!loadOverview &&
+        framesPerBucket !== undefined &&
+        !overview &&
+        !overviewPrefetchFailed &&
+        (overviewActive || (prefetchOverview && target.start < target.endExclusive)),
       overviewBytes,
     });
-  snapshot = makeSnapshot();
+  };
+
+  snapshot = makeSnapshot(lastState);
   const publish = (state: AnalysisState) => {
     if (!disposed) {
-      snapshot = makeSnapshot();
+      snapshot = makeSnapshot(state);
       lastState = state;
       onChange(snapshot, state);
     }
   };
-  const inTarget = (start: number) => start >= target.start && start < target.endExclusive;
-  const countBytes = (result: SpectrogramData) => {
-    const buffers = new Set<ArrayBufferLike>();
-    for (const channel of result.channels) {
-      buffers.add(channel.buffer);
-    }
-    if (result.transform === 'mel-spectrogram') {
-      buffers.add(result.axes.frequency.values.buffer);
-      buffers.add(result.filterPointsHz.buffer);
-    }
-    let total = 0;
-    for (const buffer of buffers) {
-      total += buffer.byteLength;
-    }
-    return total;
-  };
+  const inTarget = (start: number) =>
+    start >= target.start && start < target.endExclusive;
   const progress = () => {
     const count = Math.ceil((target.endExclusive - target.start) / framesPerTile);
     if (!count) {
@@ -210,7 +283,10 @@ export function createTiledAnalysisSession(
     ) {
       return { status: 'running', progress: (fraction + overviewProgress) / 2 };
     }
-    return fraction === 1 ? { status: 'ready' } : { status: 'running', progress: fraction };
+    if (fraction !== 1) return { status: 'running', progress: fraction };
+    return tileCoverage(visible, cache.values()) === 'complete' || overview
+      ? { status: 'ready' }
+      : { status: 'limited' };
   };
   const schedule = () => {
     const version = generation;
@@ -219,7 +295,8 @@ export function createTiledAnalysisSession(
     });
   };
   const pumpOverview = () => {
-    if (!loadOverview || framesPerBucket === undefined || overview || pendingOverview) return;
+    if (!loadOverview || framesPerBucket === undefined || overview || pendingOverview)
+      return;
 
     const controller = new AbortController();
     const work: PendingOverview = { controller };
@@ -268,10 +345,14 @@ export function createTiledAnalysisSession(
             const buffers = new Set(result.channels.map((channel) => channel.buffer));
             let size = 0;
             for (const buffer of buffers) size += buffer.byteLength;
-            if (size > maxOverviewBytes) throw new RangeError('Spectrogram overview exceeds its byte budget');
+            if (size > maxOverviewBytes)
+              throw new RangeError('Spectrogram overview exceeds its byte budget');
             overview = result;
+            modelDirty = true;
             overviewBytes = size;
-            publish(overviewActive ? { status: 'ready' } : stopped ? lastState : detailState());
+            publish(
+              overviewActive ? { status: 'ready' } : stopped ? lastState : detailState(),
+            );
           } catch (error) {
             failed(error);
           }
@@ -291,7 +372,8 @@ export function createTiledAnalysisSession(
       pumpOverview();
       return;
     }
-    if (prefetchOverview && !overviewPrefetchFailed && target.start < target.endExclusive) pumpOverview();
+    if (prefetchOverview && !overviewPrefetchFailed && target.start < target.endExclusive)
+      pumpOverview();
     if (pending) return;
     const count = Math.ceil((target.endExclusive - target.start) / framesPerTile);
     // Load near the center first, so a partially available viewport has useful data quickly.
@@ -327,7 +409,12 @@ export function createTiledAnalysisSession(
         if (disposed || pending !== work) {
           return undefined;
         }
-        return loadTile({ source, startFrame: work.start, endFrame: end, signal: controller.signal });
+        return loadTile({
+          source,
+          startFrame: work.start,
+          endFrame: end,
+          signal: controller.signal,
+        });
       })
       .then(
         (result) => {
@@ -344,11 +431,13 @@ export function createTiledAnalysisSession(
             }
             const tile = { startFrame: work.start, result };
             createTiledSpectrogramModel(metadata, totalFrames, [tile]);
-            const size = countBytes(result);
+            const size = tileBufferBytes(result);
             if (size > maxBytes) {
-              limited = true;
               stopped = true;
-              publish({ status: 'error', error: new RangeError('Tile exceeds cache budget') });
+              publish({
+                status: 'error',
+                error: new RangeError('Tile exceeds cache budget'),
+              });
               return;
             }
             for (const [key, entry] of cache) {
@@ -357,17 +446,21 @@ export function createTiledAnalysisSession(
               }
               if (!inTarget(key)) {
                 cache.delete(key);
+                modelDirty = true;
                 bytes -= entry.bytes;
                 cacheEvictions++;
               }
             }
             if (cache.size >= maxTiles || bytes + size > maxBytes) {
-              limited = true;
               stopped = true;
-              publish({ status: 'ready' });
+              publish({
+                status: 'error',
+                error: new RangeError('Tile target exceeds cache budget'),
+              });
               return;
             }
             cache.set(work.start, { tile, bytes: size });
+            modelDirty = true;
             bytes += size;
             publish(detailState());
             schedule();
@@ -407,33 +500,26 @@ export function createTiledAnalysisSession(
       )
         return;
       visible = Object.freeze({ ...range });
-      const first = Math.floor(range.start / framesPerTile);
-      const last = range.start === range.endExclusive ? first : Math.ceil(range.endExclusive / framesPerTile);
       const fixed =
         metadata.transform === 'mel-spectrogram'
           ? metadata.axes.frequency.values.byteLength + metadata.filterPointsHz.byteLength
           : 0;
-      let capacity = Math.min(maxTiles, Math.floor(maxBytes / (perFrame * framesPerTile + fixed)));
-      let shortOnly = false;
-      if (
-        capacity === 0 &&
-        last > first &&
-        (totalFrames - (last - 1) * framesPerTile) * perFrame + fixed <= maxBytes &&
-        last === Math.ceil(totalFrames / framesPerTile)
-      ) {
-        capacity = 1;
-        shortOnly = true;
-      }
-      const count = Math.min(last - first, capacity);
-      const startTile = shortOnly ? last - 1 : Math.min(last - count, first + Math.floor((last - first - count) / 2));
+      const plan = planTileRequest(
+        range,
+        totalFrames,
+        framesPerTile,
+        maxTiles,
+        maxBytes,
+        perFrame,
+        fixed,
+      );
       const previousTarget = target;
       const previousOverviewActive = overviewActive;
-      target = Object.freeze({
-        start: startTile * framesPerTile,
-        endExclusive: Math.min(totalFrames, (startTile + count) * framesPerTile),
-      });
-      limited = count < last - first;
-      overviewActive = limited && loadOverview !== undefined && framesPerBucket !== undefined;
+      target = plan.target;
+      limited = plan.limited;
+      overviewActive =
+        limited && loadOverview !== undefined && framesPerBucket !== undefined;
+      if (previousOverviewActive !== overviewActive) modelDirty = true;
       if (
         !overviewActive &&
         (previousOverviewActive ||
@@ -450,11 +536,13 @@ export function createTiledAnalysisSession(
           cache.delete(key);
           cache.set(key, entry);
         }
-      const obsolete = pending && (overviewActive || !inTarget(pending.start)) ? pending : undefined;
+      const obsolete =
+        pending && (overviewActive || !inTarget(pending.start)) ? pending : undefined;
       if (obsolete) {
         pending = undefined;
       }
-      const obsoleteOverview = !overviewActive && !prefetchOverview ? pendingOverview : undefined;
+      const obsoleteOverview =
+        !overviewActive && !prefetchOverview ? pendingOverview : undefined;
       if (obsoleteOverview) pendingOverview = undefined;
 
       const revision = ++generation;
@@ -462,10 +550,15 @@ export function createTiledAnalysisSession(
       try {
         if (overviewActive) {
           const fraction = pendingOverview ? overviewProgress : 0;
-          publish(overview ? { status: 'ready' } : { status: 'running', progress: fraction });
-        } else if (count === 0 && last > first) {
+          publish(
+            overview ? { status: 'ready' } : { status: 'running', progress: fraction },
+          );
+        } else if (!plan.fits) {
           stopped = true;
-          publish({ status: 'error', error: new RangeError('Tile exceeds cache budget') });
+          publish({
+            status: 'error',
+            error: new RangeError('Tile exceeds cache budget'),
+          });
         } else {
           publish(detailState());
         }
@@ -509,7 +602,8 @@ export function createTiledAnalysisSession(
       overview = undefined;
       overviewBytes = 0;
       overviewActive = false;
-      snapshot = makeSnapshot();
+      modelDirty = true;
+      snapshot = makeSnapshot(lastState);
       old?.controller.abort();
       oldOverview?.controller.abort();
     },

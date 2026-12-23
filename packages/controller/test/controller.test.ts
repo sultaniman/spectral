@@ -1,6 +1,14 @@
+/** Tests for controller controller behavior. */
+
 import { describe, expect, it, vi } from 'vitest';
 import { createAnnotation, createTextualBody } from '@spectral/annotations';
-import { decibelSpectrogram, powerSpectrogram, stft, type AudioSource, type PcmSignal } from '@spectral/core';
+import {
+  decibelSpectrogram,
+  powerSpectrogram,
+  stft,
+  type AudioSource,
+  type PcmSignal,
+} from '@spectral/core';
 import { createController } from '../src/index.js';
 
 const sourceId = 'https://example.org/audio.wav';
@@ -11,13 +19,22 @@ function pcm(frameCount = 8, sampleRate = 8): PcmSignal {
     sampleRate,
     sampleUnit: 'V',
     frameCount,
-    channels: [new Float32Array(frameCount).fill(0.5), new Float32Array(frameCount).fill(-0.25)],
+    channels: [
+      new Float32Array(frameCount).fill(0.5),
+      new Float32Array(frameCount).fill(-0.25),
+    ],
   };
 }
 
 function power(source: PcmSignal) {
   return powerSpectrogram(
-    stft(source, { fftSize: 4, windowLength: 4, hopSize: 4, window: 'rectangular', precision: 'float32' }),
+    stft(source, {
+      fftSize: 4,
+      windowLength: 4,
+      hopSize: 4,
+      window: 'rectangular',
+      precision: 'float32',
+    }),
   );
 }
 
@@ -37,10 +54,16 @@ describe('headless controller', () => {
 
     controller.setResult(power(source));
     expect(controller.getSnapshot().timeRange).toEqual({ min: 0.625, max: 1.25 });
-    expect(controller.getSnapshot().timeRange).toBe(controller.getSnapshot().viewport?.timeSeconds);
+    expect(controller.getSnapshot().timeRange).toBe(
+      controller.getSnapshot().viewport?.timeSeconds,
+    );
     controller.fitTime();
-    expect(controller.getSnapshot().timeRange).toEqual(controller.getSnapshot().viewportModel?.bounds.timeSeconds);
-    expect(controller.getSnapshot().timeRange!.max).toBeGreaterThan(controller.getSnapshot().sourceDurationSeconds!);
+    expect(controller.getSnapshot().timeRange).toEqual(
+      controller.getSnapshot().viewportModel?.bounds.timeSeconds,
+    );
+    expect(controller.getSnapshot().timeRange!.max).toBeGreaterThan(
+      controller.getSnapshot().sourceDurationSeconds!,
+    );
 
     controller.setTimeRange({ min: 0.75, max: 1.25 });
     controller.setSource(pcm(8), sourceId);
@@ -73,7 +96,10 @@ describe('headless controller', () => {
     const source = pcm(16);
     controller.setSource(source);
     controller.setResult(power(source));
-    const selected = { timeSeconds: { min: 0.5, max: 1 }, frequencyHz: { min: 1, max: 3 } };
+    const selected = {
+      timeSeconds: { min: 0.5, max: 1 },
+      frequencyHz: { min: 1, max: 3 },
+    };
     controller.updateSelection({ type: 'commit', selection: selected });
     controller.fitSelection();
     expect(controller.getSnapshot().viewport).toEqual({
@@ -87,14 +113,20 @@ describe('headless controller', () => {
       timeSeconds: { min: 0.75, max: 2 },
       frequencyHz: selected.frequencyHz,
     });
-    controller.fitSelection({ timeSeconds: { min: 1, max: 3 }, frequencyHz: { min: 2, max: 6 } });
+    controller.fitSelection({
+      timeSeconds: { min: 1, max: 3 },
+      frequencyHz: { min: 2, max: 6 },
+    });
     expect(controller.getSnapshot().viewport).toEqual({
       timeSeconds: { min: 1, max: 2 },
       frequencyHz: { min: 2, max: 4 },
     });
 
     const before = controller.getSnapshot();
-    controller.fitSelection({ timeSeconds: { min: 0, max: 1 }, frequencyHz: { min: 5, max: 6 } });
+    controller.fitSelection({
+      timeSeconds: { min: 0, max: 1 },
+      frequencyHz: { min: 5, max: 6 },
+    });
     expect(controller.getSnapshot()).toBe(before);
     controller.setSource(source, 'waveform');
     controller.fitSelection({ timeSeconds: { min: 0.5, max: 1.5 } });
@@ -166,15 +198,26 @@ describe('headless controller', () => {
     const zoomed = getSnapshot();
     controller.pan({ time: 0 });
     expect(getSnapshot()).toBe(zoomed);
-    controller.setViewportOptions({ frequencyScale: 'log', frequencyBounds: { min: 1, max: 4 } });
+    controller.setViewportOptions({
+      frequencyScale: 'log',
+      frequencyBounds: { min: 1, max: 4 },
+    });
     expect(getSnapshot().viewport?.timeSeconds).toEqual({ min: 0.25, max: 0.75 });
     expect(getSnapshot().viewportModel?.frequencyScale).toBe('log');
     expect(getSnapshot().timeRange).toBe(getSnapshot().viewport?.timeSeconds);
     controller.setChannelIndex(1);
-    controller.setIntensity({ mode: 'decibels', sourceQuantity: 'power', reference: 1, range: { min: -60, max: 0 } });
+    controller.setIntensity({
+      mode: 'decibels',
+      sourceQuantity: 'power',
+      reference: 1,
+      range: { min: -60, max: 0 },
+    });
     controller.setColorMap('magma');
     controller.setWaveformAmplitudeLimit(2);
-    expect(getSnapshot().display).toMatchObject({ colorMapDefinition: 'magma', waveformAmplitudeLimit: 2 });
+    expect(getSnapshot().display).toMatchObject({
+      colorMapDefinition: 'magma',
+      waveformAmplitudeLimit: 2,
+    });
     expect(getSnapshot().display.intensity?.options.mode).toBe('decibels');
     const beforeInvalid = getSnapshot();
     expect(() => controller.setViewportOptions({ frequencyScale: 'log' })).toThrow();
@@ -216,7 +259,11 @@ describe('headless controller', () => {
     controller.setCursor({ viewId: 'spectrum', timeSeconds: 0.5, frequencyHz: 2 });
     controller.setSelections([{ timeSeconds: { min: 0.1, max: 0.5 } }]);
     controller.setAnnotations([
-      createAnnotation({ id: 'urn:test:marker', source: sourceId, region: { kind: 'time-point', timeSeconds: 0.2 } }),
+      createAnnotation({
+        id: 'urn:test:marker',
+        source: sourceId,
+        region: { kind: 'time-point', timeSeconds: 0.2 },
+      }),
     ]);
     controller.setPlayback({ timeSeconds: 0.3, playing: true });
 
@@ -232,7 +279,10 @@ describe('headless controller', () => {
         finish = resolve;
       });
     });
-    expect(controller.getSnapshot().analysis).toEqual({ status: 'running', progress: 0.3 });
+    expect(controller.getSnapshot().analysis).toEqual({
+      status: 'running',
+      progress: 0.3,
+    });
     expect(controller.getSnapshot().result).toBe(result);
 
     const replacement = pcm(16);
@@ -267,7 +317,10 @@ describe('headless controller', () => {
     await expect(controller.analyze(() => result)).resolves.toBe(result);
     const failure = new Error('Analysis failed');
     await expect(controller.analyze(() => Promise.reject(failure))).rejects.toBe(failure);
-    expect(controller.getSnapshot().analysis).toEqual({ status: 'error', error: failure });
+    expect(controller.getSnapshot().analysis).toEqual({
+      status: 'error',
+      error: failure,
+    });
     expect(controller.getSnapshot().result).toBe(result);
 
     const before = controller.getSnapshot();
@@ -284,7 +337,10 @@ describe('headless controller', () => {
       channelIndex: 0,
       analysis: { status: 'ready' },
     });
-    expect(controller.getSnapshot().display.intensity?.options.range).toEqual({ min: -100, max: 5 });
+    expect(controller.getSnapshot().display.intensity?.options.range).toEqual({
+      min: -100,
+      max: 5,
+    });
     await expect(controller.analyze(() => result)).rejects.toThrow('source');
   });
 
@@ -332,15 +388,26 @@ describe('headless controller', () => {
     expect(controller.getSnapshot().timeRange).toBeUndefined();
     controller.seek(42);
     expect(controller.getSnapshot().playback.timeSeconds).toBe(42);
-    const selection = { timeSeconds: { min: 1, max: 2 }, frequencyHz: { min: 0, max: 5 } };
+    const selection = {
+      timeSeconds: { min: 1, max: 2 },
+      frequencyHz: { min: 0, max: 5 },
+    };
     controller.setSelections([selection]);
-    controller.updateSelection({ type: 'preview', selection: { timeSeconds: { min: 3, max: 4 } } });
+    controller.updateSelection({
+      type: 'preview',
+      selection: { timeSeconds: { min: 3, max: 4 } },
+    });
     const committed = controller.getSnapshot().selections;
     controller.updateSelection({ type: 'cancel' });
     expect(controller.getSnapshot().selections).toBe(committed);
     expect(controller.getSnapshot().selectionPreview).toBeUndefined();
-    controller.updateSelection({ type: 'commit', selection: { timeSeconds: { min: 2, max: 3 } } });
-    expect(controller.getSnapshot().selections).toEqual([{ timeSeconds: { min: 2, max: 3 } }]);
+    controller.updateSelection({
+      type: 'commit',
+      selection: { timeSeconds: { min: 2, max: 3 } },
+    });
+    expect(controller.getSnapshot().selections).toEqual([
+      { timeSeconds: { min: 2, max: 3 } },
+    ]);
     controller.updateSelection({ type: 'clear' });
     expect(controller.getSnapshot().selections).toEqual([]);
     const note = createAnnotation({
@@ -359,7 +426,9 @@ describe('headless controller', () => {
 
   it('disposes reentrantly and releases borrowed state and pending work', async () => {
     const errors: unknown[] = [];
-    const controller = createController({ onSubscriberError: (error) => errors.push(error) });
+    const controller = createController({
+      onSubscriberError: (error) => errors.push(error),
+    });
     controller.setSource(pcm());
     const visited: string[] = [];
     controller.subscribe(() => {
@@ -389,6 +458,202 @@ describe('headless controller', () => {
 });
 
 describe('tiled controller', () => {
+  function tiledSource(): AudioSource {
+    const input = pcm(32);
+    return {
+      precision: 'float32',
+      sampleRate: input.sampleRate,
+      sampleUnit: input.sampleUnit,
+      frameCount: input.frameCount,
+      channelCount: 2,
+      seekable: true,
+      read: vi.fn(),
+    };
+  }
+
+  it('publishes the new viewport and its tile state together during reentrant navigation', async () => {
+    const controller = createController();
+    let loads = 0;
+    const loadTile = ({
+      startFrame,
+      endFrame,
+    }: {
+      startFrame: number;
+      endFrame: number;
+    }) => {
+      if (++loads > 1) return new Promise<ReturnType<typeof power>>(() => {});
+      const result = power(pcm((endFrame - startFrame) * 4));
+      return {
+        ...result,
+        axes: {
+          ...result.axes,
+          time: { ...result.axes.time, start: startFrame * result.axes.time.step },
+        },
+      };
+    };
+    controller.setSource(tiledSource());
+    controller.startTiledAnalysis({
+      provider: { describe: () => power(pcm(0)), loadTile },
+      framesPerTile: 2,
+      maxTiles: 1,
+    });
+    await vi.waitFor(() =>
+      expect(controller.getSnapshot().analysis.status).toBe('limited'),
+    );
+
+    const observed: ReturnType<typeof controller.getSnapshot>[] = [];
+    let redirected = false;
+    controller.subscribe(() => {
+      const snapshot = controller.getSnapshot();
+      observed.push(snapshot);
+      if (!redirected && snapshot.timeRange?.min === 0) {
+        redirected = true;
+        controller.setTimeRange({ min: 1, max: 1.5 });
+      }
+    });
+    controller.setTimeRange({ min: 0, max: 0.5 });
+
+    expect(redirected).toBe(true);
+    for (const snapshot of observed) {
+      expect(snapshot.tiled?.visibleFrames).toEqual(
+        snapshot.viewportModel!.visibleRanges(snapshot.viewport!).frames,
+      );
+    }
+    expect(controller.getSnapshot().timeRange).toEqual({ min: 1, max: 1.5 });
+    controller.dispose();
+  });
+
+  it('updates tile coverage with viewport options before notifying subscribers', async () => {
+    const controller = createController();
+    const loadTile = ({
+      startFrame,
+      endFrame,
+    }: {
+      startFrame: number;
+      endFrame: number;
+    }) => {
+      const result = power(pcm((endFrame - startFrame) * 4));
+      return {
+        ...result,
+        axes: {
+          ...result.axes,
+          time: { ...result.axes.time, start: startFrame * result.axes.time.step },
+        },
+      };
+    };
+    controller.setSource(tiledSource());
+    controller.startTiledAnalysis({
+      provider: { describe: () => power(pcm(0)), loadTile },
+      framesPerTile: 2,
+      maxTiles: 1,
+    });
+    await vi.waitFor(() =>
+      expect(controller.getSnapshot().analysis.status).toBe('limited'),
+    );
+    const observed: ReturnType<typeof controller.getSnapshot>[] = [];
+    controller.subscribe(() => observed.push(controller.getSnapshot()));
+    controller.setViewportOptions({
+      frequencyScale: 'linear',
+      timeBounds: { min: 0, max: 1 },
+    });
+    expect(observed.length).toBeGreaterThan(0);
+    for (const snapshot of observed) {
+      expect(snapshot.tiled?.visibleFrames).toEqual(
+        snapshot.viewportModel!.visibleRanges(snapshot.viewport!).frames,
+      );
+    }
+    controller.dispose();
+  });
+
+  it.each(['cancel', 'replace source'] as const)(
+    'handles %s during a viewport notification',
+    async (action) => {
+      const controller = createController();
+      let loads = 0;
+      const loadTile = ({
+        startFrame,
+        endFrame,
+      }: {
+        startFrame: number;
+        endFrame: number;
+      }) => {
+        if (++loads > 1) return new Promise<ReturnType<typeof power>>(() => {});
+        const result = power(pcm((endFrame - startFrame) * 4));
+        return {
+          ...result,
+          axes: {
+            ...result.axes,
+            time: { ...result.axes.time, start: startFrame * result.axes.time.step },
+          },
+        };
+      };
+      controller.setSource(tiledSource());
+      controller.startTiledAnalysis({
+        provider: { describe: () => power(pcm(0)), loadTile },
+        framesPerTile: 2,
+        maxTiles: 1,
+      });
+      await vi.waitFor(() =>
+        expect(controller.getSnapshot().analysis.status).toBe('limited'),
+      );
+
+      const replacement = pcm(8);
+      const observed: ReturnType<typeof controller.getSnapshot>[] = [];
+      let acted = false;
+      controller.subscribe(() => {
+        const snapshot = controller.getSnapshot();
+        observed.push(snapshot);
+        if (!acted && snapshot.timeRange?.min === 0) {
+          acted = true;
+          if (action === 'cancel') controller.cancel();
+          else controller.setSource(replacement);
+        }
+      });
+      controller.setTimeRange({ min: 0, max: 0.5 });
+      await Promise.resolve();
+      for (const snapshot of observed) {
+        if (snapshot.tiled) {
+          expect(snapshot.tiled.visibleFrames).toEqual(
+            snapshot.viewportModel!.visibleRanges(snapshot.viewport!).frames,
+          );
+        }
+      }
+      expect(acted).toBe(true);
+      expect(controller.getSnapshot().analysis.status).toBe(
+        action === 'cancel' ? 'cancelled' : 'idle',
+      );
+      if (action === 'replace source')
+        expect(controller.getSnapshot().source).toBe(replacement);
+      controller.dispose();
+    },
+  );
+
+  it('preserves tile and viewport model identity for progress-only notifications', async () => {
+    const controller = createController();
+    let report!: (fraction: number) => void;
+    const loadOverview = vi.fn(
+      ({ reportProgress }: { reportProgress: (fraction: number) => void }) => {
+        report = reportProgress;
+        return new Promise<never>(() => {});
+      },
+    );
+    controller.setSource(tiledSource());
+    controller.startTiledAnalysis({
+      provider: { describe: () => power(pcm(0)), loadTile: vi.fn(), loadOverview },
+      framesPerTile: 2,
+      maxTiles: 1,
+    });
+    await vi.waitFor(() => expect(loadOverview).toHaveBeenCalledOnce());
+    const before = controller.getSnapshot();
+    report(0.5);
+    const after = controller.getSnapshot();
+    expect(after.analysis).toEqual({ status: 'running', progress: 0.5 });
+    expect(after.tiled?.model).toBe(before.tiled?.model);
+    expect(after.viewportModel).toBe(before.viewportModel);
+    expect(after.viewport).toBe(before.viewport);
+    controller.dispose();
+  });
+
   it('loads the viewport, retries after cancellation, and ignores replaced work', async () => {
     const controller = createController();
     const signal = pcm(32);
@@ -411,7 +676,15 @@ describe('tiled controller', () => {
       signal: AbortSignal;
     }> = [];
     const loadTile = vi.fn(
-      ({ startFrame, endFrame, signal }: { startFrame: number; endFrame: number; signal: AbortSignal }) =>
+      ({
+        startFrame,
+        endFrame,
+        signal,
+      }: {
+        startFrame: number;
+        endFrame: number;
+        signal: AbortSignal;
+      }) =>
         new Promise<ReturnType<typeof power>>((resolve) =>
           pending.push({ resolve, start: startFrame, end: endFrame, signal }),
         ),
@@ -420,11 +693,18 @@ describe('tiled controller', () => {
       const result = power(pcm((end - start) * 4));
       return {
         ...result,
-        axes: { ...result.axes, time: { ...result.axes.time, start: start * result.axes.time.step } },
+        axes: {
+          ...result.axes,
+          time: { ...result.axes.time, start: start * result.axes.time.step },
+        },
       };
     };
     controller.setSource(source);
-    controller.startTiledAnalysis({ provider: { describe: () => metadata, loadTile }, framesPerTile: 2, maxTiles: 1 });
+    controller.startTiledAnalysis({
+      provider: { describe: () => metadata, loadTile },
+      framesPerTile: 2,
+      maxTiles: 1,
+    });
     await vi.waitFor(() => expect(pending).toHaveLength(1));
     expect(controller.getSnapshot().result).toBeUndefined();
     expect(controller.getSnapshot().tiled?.limited).toBe(true);
@@ -441,12 +721,18 @@ describe('tiled controller', () => {
     await Promise.resolve();
     expect(loadTile).toHaveBeenCalledTimes(calls);
     controller.setTimeRange({ min: 0, max: 0.5 });
-    expect(controller.getSnapshot().tiled?.visibleFrames).toEqual({ start: 0, endExclusive: 1 });
+    expect(controller.getSnapshot().tiled?.visibleFrames).toEqual({
+      start: 0,
+      endExclusive: 1,
+    });
     await vi.waitFor(() => expect(loadTile.mock.calls.length).toBeGreaterThan(calls));
     controller.setResult(power(signal));
     expect(controller.getSnapshot().tiled).toBeUndefined();
     expect(controller.getSnapshot().result).toBeDefined();
-    controller.startTiledAnalysis({ provider: { describe: () => metadata, loadTile }, framesPerTile: 2 });
+    controller.startTiledAnalysis({
+      provider: { describe: () => metadata, loadTile },
+      framesPerTile: 2,
+    });
     await vi.waitFor(() => expect(pending.length).toBeGreaterThan(2));
     const last = pending.at(-1)!;
     controller.setSource(undefined);
@@ -468,13 +754,18 @@ describe('tiled controller', () => {
       seekable: true,
       read: vi.fn(),
     };
-    const loadTile = vi.fn(({ startFrame, endFrame }: { startFrame: number; endFrame: number }) => {
-      const result = power(pcm((endFrame - startFrame) * 4));
-      return {
-        ...result,
-        axes: { ...result.axes, time: { ...result.axes.time, start: startFrame * result.axes.time.step } },
-      };
-    });
+    const loadTile = vi.fn(
+      ({ startFrame, endFrame }: { startFrame: number; endFrame: number }) => {
+        const result = power(pcm((endFrame - startFrame) * 4));
+        return {
+          ...result,
+          axes: {
+            ...result.axes,
+            time: { ...result.axes.time, start: startFrame * result.axes.time.step },
+          },
+        };
+      },
+    );
     controller.setSource(source);
     const unsubscribe = controller.subscribe(() => {
       if (controller.getSnapshot().analysis.status === 'running') controller.cancel();
@@ -489,7 +780,9 @@ describe('tiled controller', () => {
     expect(loadTile).not.toHaveBeenCalled();
     unsubscribe();
     controller.refreshTiledAnalysis();
-    await vi.waitFor(() => expect(controller.getSnapshot().analysis.status).toBe('ready'));
+    await vi.waitFor(() =>
+      expect(controller.getSnapshot().analysis.status).toBe('limited'),
+    );
     expect(loadTile).toHaveBeenCalledOnce();
     controller.dispose();
   });

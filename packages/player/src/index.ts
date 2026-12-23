@@ -1,3 +1,5 @@
+/** Public entry for browser playback, controller connections, and control policy. */
+
 export { createPlayer } from './player.js';
 export type {
   PlaybackRange,
@@ -9,3 +11,22 @@ export type {
 } from './types.js';
 export { connectPlayer } from './controller.js';
 export type { PlayerConnectionOptions } from './controller.js';
+export {
+  clampPlayerSliderValue,
+  defaultPlaybackRates,
+  formatPlayerSeekTime,
+  formatPlayerTime,
+  getMuteLabel,
+  getPlayPauseAction,
+  getPlayPauseLabel,
+  getPlaybackRateOptions,
+  getPlayerControlLabel,
+  getPlayerMuteState,
+  getPlayerVolumeLevel,
+  getSeekSliderBounds,
+  getVolumeControlText,
+  isPlaybackRangeUnavailable,
+  playerControlLabels,
+  shouldUnmuteForVolume,
+  volumeSliderBounds,
+} from './control-policy.js';

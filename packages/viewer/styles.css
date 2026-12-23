@@ -93,7 +93,8 @@
     inset: 0 0 auto;
     height: var(--spectral-loading-indicator-height, 2px);
     background: var(--spectral-loading-color, var(--spectral-accent, #111));
-    animation: spectral-loading-pulse var(--spectral-loading-pulse-duration, 1.4s) ease-in-out infinite;
+    animation: spectral-loading-pulse var(--spectral-loading-pulse-duration, 1.4s)
+      ease-in-out infinite;
     pointer-events: none;
     z-index: 1;
   }
@@ -132,14 +133,20 @@
     align-items: center;
     justify-content: center;
     gap: var(--spectral-space-2, 8px);
-    min-height: var(--spectral-local-control-height, var(--spectral-control-height, 28px));
-    padding: var(--spectral-control-padding-block, 3px) var(--spectral-control-padding-inline, 8px);
+    min-height: var(
+      --spectral-local-control-height,
+      var(--spectral-control-height, 28px)
+    );
+    padding: var(--spectral-control-padding-block, 3px)
+      var(--spectral-control-padding-inline, 8px);
     border: 1px solid var(--spectral-border-strong, #767676);
     border-radius: var(--spectral-control-radius, var(--spectral-radius, 0px));
     color: var(--spectral-foreground, #111);
     background: var(--spectral-surface, #f5f5f5);
-    font: var(--spectral-font-weight-medium, 500) var(--spectral-local-control-text, var(--spectral-text-sm, 12px)) /
-      var(--spectral-line-height-normal, 1.4) var(--spectral-font-family, system-ui, sans-serif);
+    font: var(--spectral-font-weight-medium, 500)
+      var(--spectral-local-control-text, var(--spectral-text-sm, 12px)) /
+      var(--spectral-line-height-normal, 1.4)
+      var(--spectral-font-family, system-ui, sans-serif);
     white-space: nowrap;
     cursor: pointer;
   }
@@ -152,10 +159,21 @@
     background-color: var(--spectral-surface-hover, #e8e8e8);
   }
 
-  :where(button[data-spectral-component][data-spectral-part='root'][data-spectral-icon-only]) {
-    inline-size: var(--spectral-local-control-height, var(--spectral-control-height, 28px));
-    block-size: var(--spectral-local-control-height, var(--spectral-control-height, 28px));
-    min-inline-size: var(--spectral-local-control-height, var(--spectral-control-height, 28px));
+  :where(
+    button[data-spectral-component][data-spectral-part='root'][data-spectral-icon-only]
+  ) {
+    inline-size: var(
+      --spectral-local-control-height,
+      var(--spectral-control-height, 28px)
+    );
+    block-size: var(
+      --spectral-local-control-height,
+      var(--spectral-control-height, 28px)
+    );
+    min-inline-size: var(
+      --spectral-local-control-height,
+      var(--spectral-control-height, 28px)
+    );
     flex: none;
     padding: 0;
   }
@@ -192,7 +210,9 @@
 
   :where(
     button[data-spectral-component='play-pause-button']:hover:not(:disabled),
-    [data-spectral-component='button'][data-spectral-variant='primary']:hover:not(:disabled)
+    [data-spectral-component='button'][data-spectral-variant='primary']:hover:not(
+        :disabled
+      )
   ) {
     background: color-mix(
       in srgb,
@@ -206,7 +226,9 @@
     background: transparent;
   }
 
-  :where([data-spectral-component='button'][data-spectral-variant='ghost']:hover:not(:disabled)) {
+  :where(
+    [data-spectral-component='button'][data-spectral-variant='ghost']:hover:not(:disabled)
+  ) {
     background: var(--spectral-surface-hover, #e8e8e8);
   }
 
@@ -217,38 +239,57 @@
     color-scheme: var(--spectral-color-scheme, light);
     width: var(--spectral-checkbox-size, 14px);
     height: var(--spectral-checkbox-size, 14px);
-    border: 1px solid var(--spectral-checkbox-border, var(--spectral-border-strong, #767676));
-    border-radius: var(--spectral-checkbox-radius, var(--spectral-control-radius, var(--spectral-radius, 0px)));
+    border: 1px solid
+      var(--spectral-checkbox-border, var(--spectral-border-strong, #767676));
+    border-radius: var(
+      --spectral-checkbox-radius,
+      var(--spectral-control-radius, var(--spectral-radius, 0px))
+    );
     background: var(--spectral-checkbox-background, var(--spectral-surface, #f5f5f5));
     margin: 0;
     flex-shrink: 0;
     cursor: pointer;
   }
 
-  :where([data-spectral-component='loop-toggle'], [data-spectral-component='checkbox']):is(:checked, :indeterminate) {
+  :where(
+    [data-spectral-component='loop-toggle'],
+    [data-spectral-component='checkbox']
+  ):is(:checked, :indeterminate) {
     background: var(--spectral-checkbox-checked-background, var(--spectral-accent, #111));
-    color: var(--spectral-checkbox-checked-foreground, var(--spectral-accent-foreground, #fff));
+    color: var(
+      --spectral-checkbox-checked-foreground,
+      var(--spectral-accent-foreground, #fff)
+    );
     border-color: var(--spectral-checkbox-checked-border, var(--spectral-accent, #111));
   }
 
-  :where([data-spectral-component='loop-toggle'], [data-spectral-component='checkbox']):checked::before {
+  :where(
+      [data-spectral-component='loop-toggle'],
+      [data-spectral-component='checkbox']
+    ):checked::before {
     content: '';
     box-sizing: border-box;
     width: calc(var(--spectral-checkbox-size, 14px) * 0.36);
     height: calc(var(--spectral-checkbox-size, 14px) * 0.64);
     border: solid currentColor;
-    border-width: 0 var(--spectral-checkbox-mark-stroke, 2px) var(--spectral-checkbox-mark-stroke, 2px) 0;
+    border-width: 0 var(--spectral-checkbox-mark-stroke, 2px)
+      var(--spectral-checkbox-mark-stroke, 2px) 0;
     transform: translateY(-1px) rotate(45deg);
   }
 
-  :where([data-spectral-component='loop-toggle'], [data-spectral-component='checkbox']):indeterminate::before {
+  :where(
+      [data-spectral-component='loop-toggle'],
+      [data-spectral-component='checkbox']
+    ):indeterminate::before {
     content: '';
     width: calc(var(--spectral-checkbox-size, 14px) * 0.57);
     height: var(--spectral-checkbox-mark-stroke, 2px);
     background: currentColor;
   }
 
-  :where([data-spectral-component][data-spectral-part='root']:is(:disabled, [data-disabled])) {
+  :where(
+    [data-spectral-component][data-spectral-part='root']:is(:disabled, [data-disabled])
+  ) {
     opacity: 0.45;
     cursor: default;
   }
@@ -263,7 +304,8 @@
 
   :where([data-spectral-component='current-time'], [data-spectral-component='duration']) {
     color: var(--spectral-foreground, #111);
-    font: var(--spectral-font-weight-normal, 400) var(--spectral-text-md, 13px) / var(--spectral-line-height-tight, 1.2)
+    font: var(--spectral-font-weight-normal, 400) var(--spectral-text-md, 13px) /
+      var(--spectral-line-height-tight, 1.2)
       var(--spectral-font-mono, ui-monospace, monospace);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -272,7 +314,8 @@
   :where([data-spectral-component='player-status']) {
     color: var(--spectral-muted, #595959);
     font: var(--spectral-font-weight-medium, 500) var(--spectral-text-sm, 12px) /
-      var(--spectral-line-height-normal, 1.4) var(--spectral-font-family, system-ui, sans-serif);
+      var(--spectral-line-height-normal, 1.4)
+      var(--spectral-font-family, system-ui, sans-serif);
     text-transform: capitalize;
   }
 
@@ -286,10 +329,21 @@
     gap: var(--spectral-space-2, 8px);
   }
 
-  :where([data-spectral-component='volume-slider'][data-spectral-part='root'][data-spectral-state='muted']) {
-    --spectral-slider-fill: var(--spectral-volume-muted-fill, var(--spectral-muted, #595959));
-    --spectral-slider-thumb-color: var(--spectral-volume-muted-thumb, var(--spectral-muted, #595959));
-    --spectral-slider-thumb-outline: var(--spectral-volume-muted-thumb, var(--spectral-muted, #595959));
+  :where(
+    [data-spectral-component='volume-slider'][data-spectral-part='root'][data-spectral-state='muted']
+  ) {
+    --spectral-slider-fill: var(
+      --spectral-volume-muted-fill,
+      var(--spectral-muted, #595959)
+    );
+    --spectral-slider-thumb-color: var(
+      --spectral-volume-muted-thumb,
+      var(--spectral-muted, #595959)
+    );
+    --spectral-slider-thumb-outline: var(
+      --spectral-volume-muted-thumb,
+      var(--spectral-muted, #595959)
+    );
   }
 
   :where([data-spectral-component='volume-slider'][data-spectral-part='control']) {
@@ -301,7 +355,8 @@
     flex: none;
     min-inline-size: 4ch;
     color: var(--spectral-muted, #595959);
-    font: var(--spectral-font-weight-normal, 400) var(--spectral-text-xs, 11px) / var(--spectral-line-height-tight, 1.2)
+    font: var(--spectral-font-weight-normal, 400) var(--spectral-text-xs, 11px) /
+      var(--spectral-line-height-tight, 1.2)
       var(--spectral-font-mono, ui-monospace, monospace);
     font-variant-numeric: tabular-nums;
     text-align: end;
@@ -317,7 +372,10 @@
   ) {
     display: flex;
     align-items: center;
-    min-height: var(--spectral-slider-control-height, var(--spectral-control-height, 28px));
+    min-height: var(
+      --spectral-slider-control-height,
+      var(--spectral-control-height, 28px)
+    );
     width: 100%;
   }
 
@@ -359,7 +417,8 @@
     border: var(--spectral-slider-thumb-border-width, 1px) solid
       var(--spectral-slider-thumb-border-color, var(--spectral-background, #fff));
     border-radius: var(--spectral-slider-thumb-radius, var(--spectral-radius, 0px));
-    box-shadow: 0 0 0 1px var(--spectral-slider-thumb-outline, var(--spectral-accent, #111));
+    box-shadow: 0 0 0 1px
+      var(--spectral-slider-thumb-outline, var(--spectral-accent, #111));
   }
 
   :where(
@@ -411,20 +470,34 @@
     color: var(--spectral-waveform, var(--spectral-foreground, #111));
   }
 
-  :where([data-spectral-component='waveform-viewer'][data-spectral-part='surface'] [data-spectral-part='bar']) {
+  :where(
+    [data-spectral-component='waveform-viewer'][data-spectral-part='surface']
+      [data-spectral-part='bar']
+  ) {
     fill: var(--spectral-waveform-bar-fill, currentColor);
     opacity: var(--spectral-waveform-bar-opacity, 1);
     stroke: var(--spectral-waveform-bar-stroke, none);
     stroke-width: var(--spectral-waveform-bar-stroke-width, 0);
-    rx: var(--spectral-waveform-bar-radius, var(--spectral-waveform-rendered-radius, 0px));
+    rx: var(
+      --spectral-waveform-bar-radius,
+      var(--spectral-waveform-rendered-radius, 0px)
+    );
   }
 
   :where([data-spectral-part='axes'][data-spectral-component]) {
     color: var(--spectral-axis, var(--spectral-muted, #595959));
-    font-family: var(--spectral-axis-font-family, var(--spectral-font-family, system-ui, sans-serif));
+    font-family: var(
+      --spectral-axis-font-family,
+      var(--spectral-font-family, system-ui, sans-serif)
+    );
   }
 
-  :where([data-spectral-component]:is([data-spectral-part='time-axis'], [data-spectral-part='vertical-axis'])) {
+  :where(
+    [data-spectral-component]:is(
+      [data-spectral-part='time-axis'],
+      [data-spectral-part='vertical-axis']
+    )
+  ) {
     font-size: var(--spectral-axis-font-size, var(--spectral-text-xxs, 10px));
   }
 
@@ -445,11 +518,11 @@
   }
 
   :where([data-spectral-component='spectrogram-viewer'][data-spectral-part='playhead']) {
-    color: var(--spectral-raster-playhead, #fff);
+    color: var(--spectral-raster-playhead, var(--spectral-playhead, #fff));
   }
 
   :where([data-spectral-component='spectrogram-viewer'][data-spectral-part='cursor']) {
-    color: var(--spectral-raster-cursor, #fff);
+    color: var(--spectral-raster-cursor, var(--spectral-cursor, #fff));
   }
 
   :where(
@@ -468,14 +541,23 @@
   }
 
   :where([data-spectral-component][data-spectral-part='playhead']) line {
-    stroke-width: 1.5px;
+    stroke-width: var(--spectral-playhead-stroke-width, 1.5px);
+    stroke-dasharray: var(--spectral-playhead-dasharray, none);
+    stroke-opacity: var(--spectral-playhead-opacity, 1);
   }
 
   :where([data-spectral-component][data-spectral-part='cursor']) line {
-    stroke-dasharray: 4 3;
+    stroke-width: var(--spectral-cursor-stroke-width, 1px);
+    stroke-dasharray: var(--spectral-cursor-dasharray, 4 3);
+    stroke-opacity: var(--spectral-cursor-opacity, 1);
   }
 
-  :where([data-spectral-component]:is([data-spectral-part='selection'], [data-spectral-part='selection-preview']))
+  :where(
+      [data-spectral-component]:is(
+        [data-spectral-part='selection'],
+        [data-spectral-part='selection-preview']
+      )
+    )
     rect {
     stroke: currentColor;
     stroke-width: 1px;
@@ -484,7 +566,10 @@
   :where([data-spectral-part='selection-handle']) {
     rx: var(--spectral-selection-handle-radius, var(--spectral-radius, 0px));
     fill: var(--spectral-selection-handle-fill, currentColor);
-    stroke: var(--spectral-selection-handle-stroke, var(--spectral-plot-background, #fff));
+    stroke: var(
+      --spectral-selection-handle-stroke,
+      var(--spectral-plot-background, #fff)
+    );
     stroke-width: 1px;
   }
 }

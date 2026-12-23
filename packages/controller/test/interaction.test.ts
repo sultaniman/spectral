@@ -1,3 +1,5 @@
+/** Tests for controller interaction behavior. */
+
 import { describe, expect, it } from 'vitest';
 import {
   sameCursor,
@@ -12,7 +14,10 @@ import {
 
 describe('interaction snapshots', () => {
   it('validates and copies physical coordinates', () => {
-    const selection = { timeSeconds: { min: 1, max: 2 }, frequencyHz: { min: 0, max: 10 } };
+    const selection = {
+      timeSeconds: { min: 1, max: 2 },
+      frequencyHz: { min: 0, max: 10 },
+    };
     const copy = snapshotSelection(selection);
     selection.timeSeconds.min = 0;
     expect(copy.timeSeconds.min).toBe(1);
@@ -21,7 +26,12 @@ describe('interaction snapshots', () => {
     expect(() => snapshotSelection({ timeSeconds: { min: 1, max: 1 } })).toThrow();
     expect(() => snapshotCursor({ viewId: '', timeSeconds: 0 })).toThrow();
     expect(() => snapshotCursor({ viewId: 'v', timeSeconds: NaN })).toThrow();
-    expect(sameCursor(snapshotCursor({ viewId: 'v', timeSeconds: 1 }), { viewId: 'v', timeSeconds: 1 })).toBe(true);
+    expect(
+      sameCursor(snapshotCursor({ viewId: 'v', timeSeconds: 1 }), {
+        viewId: 'v',
+        timeSeconds: 1,
+      }),
+    ).toBe(true);
     expect(sameSelection(copy, snapshotSelection(copy))).toBe(true);
   });
 
@@ -46,6 +56,8 @@ describe('interaction snapshots', () => {
     expect(playback).toEqual({ timeSeconds: 2, playing: true });
     expect(Object.isFrozen(playback)).toBe(true);
     expect(samePlayback(playback, { timeSeconds: 2, playing: true })).toBe(true);
-    expect(() => snapshotPlayback({ timeSeconds: -1, playing: true }, undefined)).toThrow();
+    expect(() =>
+      snapshotPlayback({ timeSeconds: -1, playing: true }, undefined),
+    ).toThrow();
   });
 });

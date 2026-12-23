@@ -1,3 +1,5 @@
+/** Tracks plot geometry, local display overrides, and scheduled draws. */
+
 import type { ControllerSnapshot, SpectralController } from '@spectral/controller';
 import {
   createLinearScale,
@@ -8,6 +10,7 @@ import {
   type NumericRange,
 } from '@spectral/visualization';
 
+/** Distinguish waveform and spectrogram plots. */
 export type PlotKind = 'waveform' | 'spectrogram';
 
 /** Overrides are local to this plot. Omitted values follow the controller. */
@@ -19,6 +22,7 @@ export interface PlotDisplayOverrides {
   readonly intensity?: IntensityMapper;
 }
 
+/** Describe current geometry, display, and shared controller state for a plot. */
 export interface PlotSnapshot {
   readonly viewId: string;
   readonly kind: PlotKind;
@@ -38,6 +42,7 @@ export interface PlotSnapshot {
   readonly intensity: IntensityMapper | undefined;
 }
 
+/** Expose plot snapshots, display updates, draw scheduling, and disposal. */
 export interface PlotHandle {
   readonly viewId: string;
   getSnapshot(): PlotSnapshot;
@@ -47,6 +52,7 @@ export interface PlotHandle {
   dispose(): void;
 }
 
+/** Configure plot identity, local display, and draw callback. */
 export interface PlotHandleOptions {
   readonly viewId?: string;
   readonly display?: PlotDisplayOverrides;
@@ -94,12 +100,19 @@ export function createPlotHandle(
         ? state.source.channels.length
         : state.source.channelCount
       : undefined;
-    const spectralCount = state.tiled?.model.channelCount ?? state.spectrogram?.channelCount;
-    const count = kind === 'waveform' ? (sourceCount ?? spectralCount) : (spectralCount ?? sourceCount);
+    const spectralCount =
+      state.tiled?.model.channelCount ?? state.spectrogram?.channelCount;
+    const count =
+      kind === 'waveform'
+        ? (sourceCount ?? spectralCount)
+        : (spectralCount ?? sourceCount);
     const requestedChannel = display.channelIndex ?? state.channelIndex;
     const channelIndex =
-      requestedChannel !== undefined && count !== undefined && requestedChannel < count ? requestedChannel : undefined;
-    const amplitudeLimit = display.waveformAmplitudeLimit ?? state.display.waveformAmplitudeLimit;
+      requestedChannel !== undefined && count !== undefined && requestedChannel < count
+        ? requestedChannel
+        : undefined;
+    const amplitudeLimit =
+      display.waveformAmplitudeLimit ?? state.display.waveformAmplitudeLimit;
     const nextScaleKey = [
       state.disposed,
       state.timeRange?.min,
@@ -124,7 +137,10 @@ export function createPlotHandle(
           }
         } else {
           scales = { time: createLinearScale(state.timeRange, { start: 0, end: width }) };
-          amplitudeScale = createLinearScale({ min: -amplitudeLimit, max: amplitudeLimit }, { start: height, end: 0 });
+          amplitudeScale = createLinearScale(
+            { min: -amplitudeLimit, max: amplitudeLimit },
+            { start: height, end: 0 },
+          );
         }
       }
     }
@@ -182,7 +198,9 @@ export function createPlotHandle(
     requestDraw();
   };
   refresh();
-  const unsubscribe = controller.getSnapshot().disposed ? () => {} : controller.subscribe(changed);
+  const unsubscribe = controller.getSnapshot().disposed
+    ? () => {}
+    : controller.subscribe(changed);
   const observer = new ResizeObserver(requestDraw);
   observer.observe(element);
   win.addEventListener('resize', requestDraw);
@@ -216,13 +234,18 @@ export function createPlotHandle(
   };
 }
 
+/** Validate and snapshot local display overrides. */
 export function validateDisplay(display: PlotDisplayOverrides): PlotDisplayOverrides {
-  if (display.channelIndex !== undefined && (!Number.isSafeInteger(display.channelIndex) || display.channelIndex < 0)) {
+  if (
+    display.channelIndex !== undefined &&
+    (!Number.isSafeInteger(display.channelIndex) || display.channelIndex < 0)
+  ) {
     throw new RangeError('channelIndex must be a nonnegative integer');
   }
   if (
     display.waveformAmplitudeLimit !== undefined &&
-    (!Number.isFinite(display.waveformAmplitudeLimit) || display.waveformAmplitudeLimit <= 0)
+    (!Number.isFinite(display.waveformAmplitudeLimit) ||
+      display.waveformAmplitudeLimit <= 0)
   ) {
     throw new RangeError('waveformAmplitudeLimit must be positive and finite');
   }
