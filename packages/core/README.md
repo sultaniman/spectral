@@ -28,8 +28,11 @@ const db = decibelSpectrogram(power, { reference: 1, floorDb: -80 });
 
 `PcmSignal` holds equal-length planar Float32 or Float64 channel arrays. `validatePcm`
 checks format and finite samples. `AudioSource` supplies asynchronous sample-frame reads;
-`readStftBlocks` and `stftChunks` support bounded analysis, optional abort signals, and
-seekable start positions. `waveformEnvelope` reduces PCM to per-channel extrema, and
+`validateAudioSource` checks metadata, `snapshotAudioSource` copies metadata and binds the
+provider's read method, and `hasAudioChunkShape` and `hasAudioChunkChannels` check read
+coordinates and planar buffer layout without scanning sample values. `readStftBlocks` and
+`stftChunks` support bounded analysis, optional abort signals, and seekable start
+positions. `waveformEnvelope` reduces PCM to per-channel extrema, and
 `createWaveformBucketEdges` exposes its bucket geometry.
 
 STFT frames start at hop-spaced sample positions and pad the tail with zeros. Results are
@@ -39,7 +42,8 @@ coordinates, units, and effective settings travel with each result.
 `mfcc` build on these results. `rmsEnergy`, `spectralCentroid`, `spectralBandwidth`,
 `spectralRolloff`, and `spectralFlux` produce per-frame features. Frequency conversion is
 also available through `frequencyToMel` and `melToFrequency`, and `createDecibelConverter`
-creates a scalar converter.
+creates a scalar converter. Centroid, bandwidth, and rolloff preserve absolute STFT block
+times. Flux requires a zero-time origin until cross-block frame state is supported.
 
 Synchronous operations borrow their input buffers during the call and allocate result
 buffers for the caller. Source reads return caller-owned buffers; keep provider data

@@ -49,6 +49,111 @@ export type AudioSource =
   | (AudioSourceData<Float32Array> & { readonly precision: 'float32' })
   | (AudioSourceData<Float64Array> & { readonly precision: 'float64' });
 
+/** Validate range-readable source metadata without reading sample buffers. */
+export function validateAudioSource(source: AudioSource): void {
+  if (
+    !source ||
+    typeof source !== 'object' ||
+    typeof source.read !== 'function' ||
+    typeof source.seekable !== 'boolean'
+  ) {
+    throw new TypeError('Expected an audio source');
+  }
+
+  if (
+    !Number.isFinite(source.sampleRate) ||
+    source.sampleRate <= 0 ||
+    !Number.isSafeInteger(source.channelCount) ||
+    source.channelCount < 1 ||
+    (source.frameCount !== null &&
+      (!Number.isSafeInteger(source.frameCount) || source.frameCount < 0))
+  ) {
+    throw new RangeError('Invalid audio source dimensions');
+  }
+
+  if (
+    (source.precision !== 'float32' && source.precision !== 'float64') ||
+    (source.sampleUnit !== null && typeof source.sampleUnit !== 'string')
+  ) {
+    throw new TypeError('Invalid audio source format');
+  }
+
+  if (
+    source.channelLabels !== undefined &&
+    (!Array.isArray(source.channelLabels) ||
+      source.channelLabels.length !== source.channelCount ||
+      Array.from(source.channelLabels).some((label) => typeof label !== 'string'))
+  ) {
+    throw new TypeError('Invalid audio source channel labels');
+  }
+}
+
+/** Snapshot source metadata and retain the provider as the receiver for reads. */
+export function snapshotAudioSource(source: AudioSource): AudioSource {
+  if (!source || typeof source !== 'object') {
+    throw new TypeError('Expected an audio source');
+  }
+
+  const {
+    sampleRate,
+    sampleUnit,
+    channelCount,
+    frameCount,
+    channelLabels,
+    precision,
+    seekable,
+    read,
+  } = source;
+  const snapshot = {
+    sampleRate,
+    sampleUnit,
+    channelCount,
+    frameCount,
+    channelLabels,
+    precision,
+    seekable,
+    read,
+  } as AudioSource;
+  validateAudioSource(snapshot);
+
+  return {
+    ...snapshot,
+    channelLabels: channelLabels?.slice(),
+    read: read.bind(source),
+  } as AudioSource;
+}
+
+/** Check a read's range and channel count without examining its samples. */
+export function hasAudioChunkShape(
+  chunk: AudioChunk<PcmSamples> | null | undefined,
+  startFrame: number,
+  maxFrameCount: number,
+  channelCount: number,
+): chunk is AudioChunk<PcmSamples> {
+  return (
+    !!chunk &&
+    chunk.startFrame === startFrame &&
+    Number.isSafeInteger(chunk.frameCount) &&
+    chunk.frameCount >= 0 &&
+    chunk.frameCount <= maxFrameCount &&
+    Array.isArray(chunk.channels) &&
+    chunk.channels.length === channelCount
+  );
+}
+
+/** Check planar buffer types and lengths without scanning sample values. */
+export function hasAudioChunkChannels(
+  chunk: AudioChunk<PcmSamples>,
+  precision: Precision,
+): boolean {
+  for (const channel of chunk.channels) {
+    if (!matchesPrecision(channel, precision) || channel.length !== chunk.frameCount)
+      return false;
+  }
+
+  return true;
+}
+
 const typedArrayTag = Object.getOwnPropertyDescriptor(
   Object.getPrototypeOf(Uint8Array.prototype),
   Symbol.toStringTag,

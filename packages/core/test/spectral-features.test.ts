@@ -9,6 +9,7 @@ import {
   spectralFlux,
   spectralRolloff,
   stft,
+  stftBlock,
 } from '../src/index.js';
 import type { SpectrogramResult } from '../src/index.js';
 
@@ -247,6 +248,86 @@ describe('spectral frame feature contracts', () => {
       expect(feature.axes.time).toEqual({ start: 0, step: 0.25, unit: 'seconds' });
     }
     expect(spectralFlux(magnitudes).valueUnit).toBeNull();
+  });
+
+  it('matches batch stateless features for an absolute STFT block and rejects block flux', () => {
+    const samples = new Float64Array([1, 2, 3, 4, 2, 0, -1, 3, 5, -2, 1, 4]);
+    const pcm = {
+      channels: [samples],
+      sampleRate: 8,
+      frameCount: samples.length,
+      precision: 'float64' as const,
+      sampleUnit: null,
+    };
+    const options = {
+      fftSize: 4,
+      windowLength: 4,
+      hopSize: 2,
+      window: 'rectangular' as const,
+      precision: 'float64' as const,
+    };
+    const startFrame = 2;
+    const frameCount = 3;
+    const batch = stft(pcm, options);
+    const blockSamples = samples.slice(startFrame * options.hopSize);
+    const block = stftBlock(
+      {
+        startFrame,
+        frameCount,
+        pcm: { ...pcm, channels: [blockSamples], frameCount: blockSamples.length },
+      },
+      options,
+    );
+    const batchMagnitude = magnitudeSpectrogram(batch);
+    const blockMagnitude = magnitudeSpectrogram(block);
+    const batchPower = powerSpectrogram(batch);
+    const blockPower = powerSpectrogram(block);
+    const results = [
+      [spectralCentroid(batchMagnitude), spectralCentroid(blockMagnitude)],
+      [spectralBandwidth(batchMagnitude), spectralBandwidth(blockMagnitude)],
+      [
+        spectralRolloff(batchPower, { fraction: 0.85 }),
+        spectralRolloff(blockPower, { fraction: 0.85 }),
+      ],
+    ];
+
+    for (const [full, tile] of results) {
+      expect(tile.axes.time).toEqual(block.axes.time);
+      expect([...tile.channels[0]]).toEqual([
+        ...full.channels[0].slice(startFrame, startFrame + frameCount),
+      ]);
+    }
+
+    expect(() => spectralFlux(blockMagnitude)).toThrow(/cross-tile previous-frame state/);
+  });
+
+  it('rejects invalid or unrepresentable absolute time coordinates', () => {
+    const input = magnitude([[1, 2, 3, 4, 5, 6]]);
+
+    for (const start of [-1, NaN, Infinity]) {
+      const invalid = {
+        ...input,
+        axes: {
+          ...input.axes,
+          time: { ...input.axes.time, start },
+        },
+      };
+      expect(() => spectralCentroid(invalid)).toThrow(RangeError);
+      expect(() => spectralBandwidth(invalid)).toThrow(RangeError);
+      expect(() =>
+        spectralRolloff({ ...invalid, quantity: 'power' }, { fraction: 0.85 }),
+      ).toThrow(RangeError);
+    }
+    const sampleRate = 8e-308;
+    const overflow = {
+      ...input,
+      sampleRate,
+      axes: {
+        frequency: { ...input.axes.frequency, step: sampleRate / 4 },
+        time: { ...input.axes.time, start: Number.MAX_VALUE, step: 4 / sampleRate },
+      },
+    };
+    expect(() => spectralCentroid(overflow)).toThrow('Invalid STFT time axis');
   });
 
   it('rejects invalid quantities, coordinates, configuration, shapes and input storage', () => {

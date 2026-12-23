@@ -2,7 +2,9 @@
 
 import { checkOutputSize } from '../buffers.js';
 import {
-  matchesPrecision,
+  hasAudioChunkChannels,
+  hasAudioChunkShape,
+  snapshotAudioSource,
   type AudioSource,
   type PcmSamples,
   type PcmSignal,
@@ -36,62 +38,6 @@ function integer(value: number, name: string, minimum: number): void {
   }
 }
 
-/** Snapshot metadata, including providers whose properties are class getters. */
-function sourceSnapshot(source: AudioSource): AudioSource {
-  if (
-    !source ||
-    typeof source.read !== 'function' ||
-    typeof source.seekable !== 'boolean'
-  ) {
-    throw new TypeError('Expected an audio source');
-  }
-
-  const {
-    sampleRate,
-    sampleUnit,
-    channelCount,
-    frameCount,
-    channelLabels,
-    precision,
-    seekable,
-  } = source;
-  integer(channelCount, 'channelCount', 1);
-  if (frameCount !== null) {
-    integer(frameCount, 'source frameCount', 0);
-  }
-
-  if (!Number.isFinite(sampleRate) || sampleRate <= 0) {
-    throw new RangeError('sampleRate must be a positive finite number');
-  }
-
-  if (
-    (precision !== 'float32' && precision !== 'float64') ||
-    (sampleUnit !== null && typeof sampleUnit !== 'string')
-  ) {
-    throw new TypeError('Invalid audio source format');
-  }
-
-  if (
-    channelLabels !== undefined &&
-    (!Array.isArray(channelLabels) ||
-      channelLabels.length !== channelCount ||
-      Array.from(channelLabels).some((label) => typeof label !== 'string'))
-  ) {
-    throw new TypeError('Invalid audio source channel labels');
-  }
-
-  return {
-    sampleRate,
-    sampleUnit,
-    channelCount,
-    frameCount,
-    channelLabels: channelLabels?.slice(),
-    precision,
-    seekable,
-    read: source.read.bind(source),
-  } as AudioSource;
-}
-
 /** Read bounded, caller-owned PCM blocks with the right-hand window halo. */
 export async function* readStftBlocks(
   source: AudioSource,
@@ -109,7 +55,7 @@ export async function* readStftBlocks(
     endFrame = Number.MAX_SAFE_INTEGER,
   } = execution;
   signal?.throwIfAborted();
-  source = sourceSnapshot(source);
+  source = snapshotAudioSource(source);
   validateStftOptions(options);
   integer(framesPerChunk, 'framesPerChunk', 1);
   integer(maxReadFrames, 'maxReadFrames', 1);
@@ -185,15 +131,7 @@ export async function* readStftBlocks(
       const chunk = await source.read(readStart, requested, signal);
       signal?.throwIfAborted();
 
-      if (
-        !chunk ||
-        chunk.startFrame !== readStart ||
-        !Number.isSafeInteger(chunk.frameCount) ||
-        chunk.frameCount < 0 ||
-        chunk.frameCount > requested ||
-        !Array.isArray(chunk.channels) ||
-        chunk.channels.length !== source.channelCount
-      ) {
+      if (!hasAudioChunkShape(chunk, readStart, requested, source.channelCount)) {
         throw new RangeError('Invalid audio chunk');
       }
 
@@ -201,15 +139,12 @@ export async function* readStftBlocks(
         throw new RangeError('Audio source ended before declared frameCount');
       }
 
+      if (!hasAudioChunkChannels(chunk, source.precision)) {
+        throw new TypeError('Invalid audio chunk channels');
+      }
+
       for (let index = 0; index < buffered.length; index++) {
         const channel = chunk.channels[index];
-        if (
-          !matchesPrecision(channel, source.precision) ||
-          channel.length !== chunk.frameCount
-        ) {
-          throw new TypeError('Invalid audio chunk channels');
-        }
-
         for (const sample of channel) {
           if (!Number.isFinite(sample)) {
             throw new RangeError('PCM samples must be finite');

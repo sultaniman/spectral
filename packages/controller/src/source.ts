@@ -1,6 +1,6 @@
 /** Validates source metadata for controller state. */
 
-import { validatePcm } from '@spectral/core';
+import { validateAudioSource, validatePcm } from '@spectral/core';
 import type { ControllerSource } from './types.js';
 
 /** Read the channel count from either supported source form. */
@@ -26,34 +26,7 @@ export function validateControllerSource(source: ControllerSource): {
   if ('channels' in source) {
     validatePcm(source);
   } else {
-    if (
-      !Number.isFinite(source.sampleRate) ||
-      source.sampleRate <= 0 ||
-      !Number.isSafeInteger(source.channelCount) ||
-      source.channelCount < 1 ||
-      (source.frameCount !== null &&
-        (!Number.isSafeInteger(source.frameCount) || source.frameCount < 0))
-    ) {
-      throw new RangeError('Invalid source dimensions');
-    }
-
-    if (
-      (source.precision !== 'float32' && source.precision !== 'float64') ||
-      (source.sampleUnit !== null && typeof source.sampleUnit !== 'string') ||
-      typeof source.seekable !== 'boolean' ||
-      typeof source.read !== 'function'
-    ) {
-      throw new TypeError('Invalid source metadata');
-    }
-
-    if (
-      source.channelLabels !== undefined &&
-      (!Array.isArray(source.channelLabels) ||
-        source.channelLabels.length !== source.channelCount ||
-        Array.from(source.channelLabels).some((label) => typeof label !== 'string'))
-    ) {
-      throw new TypeError('Invalid source channel labels');
-    }
+    validateAudioSource(source);
   }
 
   const durationSeconds =

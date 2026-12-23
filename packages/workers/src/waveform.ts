@@ -1,7 +1,10 @@
 /** Extracts waveform envelopes through bounded worker reductions. */
 
 import {
+  hasAudioChunkChannels,
+  hasAudioChunkShape,
   matchesPrecision,
+  snapshotAudioSource,
   type AudioSource,
   type PcmSignal,
   type WaveformEnvelopeOptions,
@@ -27,6 +30,10 @@ export async function extractWaveformEnvelope(
   options: WaveformEnvelopeOptions,
   execution: WaveformWorkerOptions = {},
 ): Promise<WaveformEnvelopeResult> {
+  if (!source || typeof source !== 'object') {
+    throw new TypeError('Invalid source');
+  }
+
   const snapshot = (
     'channels' in source
       ? {
@@ -34,16 +41,7 @@ export async function extractWaveformEnvelope(
           channels: [...source.channels],
           channelLabels: source.channelLabels?.slice(),
         }
-      : {
-          sampleRate: source.sampleRate,
-          sampleUnit: source.sampleUnit,
-          channelCount: source.channelCount,
-          frameCount: source.frameCount,
-          precision: source.precision,
-          seekable: source.seekable,
-          channelLabels: source.channelLabels?.slice(),
-          read: source.read.bind(source),
-        }
+      : snapshotAudioSource(source)
   ) as PcmSignal | AudioSource;
   const isPcm = 'channels' in snapshot;
   const channelCount = isPcm ? snapshot.channels.length : snapshot.channelCount;
@@ -101,15 +99,9 @@ export async function extractWaveformEnvelope(
         : await snapshot.read(start, count, execution.signal);
       execution.signal?.throwIfAborted();
       if (
-        !chunk ||
-        chunk.startFrame !== start ||
+        !hasAudioChunkShape(chunk, start, count, channelCount) ||
         chunk.frameCount !== count ||
-        !Array.isArray(chunk.channels) ||
-        chunk.channels.length !== channelCount ||
-        chunk.channels.some(
-          (channel) =>
-            !matchesPrecision(channel, snapshot.precision) || channel.length !== count,
-        )
+        !hasAudioChunkChannels(chunk, snapshot.precision)
       )
         throw new RangeError('Invalid audio chunk');
       const pcm = {

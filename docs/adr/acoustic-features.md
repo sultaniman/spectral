@@ -44,6 +44,9 @@ at most window length. RMS output precision is chosen independently of input pre
 - The frame-major result has one value per channel and frame, with sample rate, channel
   labels, time axis, quantity, unit, and effective settings. Frequency features use hertz;
   flux preserves the magnitude unit and RMS preserves the PCM unit.
+- Centroid, bandwidth, and rolloff accept STFT blocks with absolute time coordinates and
+  preserve their time axis. Flux requires a zero-time origin until the incremental API can
+  supply the preceding frame across block boundaries.
 - Float64 arithmetic rounds once to storage precision, inherited from spectral inputs or
   specified for RMS. The source remains borrowed during computation and results own their
   buffers and metadata under the shared 128 MiB default output budget. Empty input returns

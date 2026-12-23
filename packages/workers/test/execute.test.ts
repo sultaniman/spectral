@@ -17,6 +17,7 @@ import {
   type PcmSignal,
 } from '@spectral/core';
 import { executeAnalysis } from '../src/execute.js';
+import { extractWaveformEnvelope } from '../src/waveform.js';
 import { copyPcmForTransfer, resultTransferables } from '../src/transfer.js';
 import type { WorkerAnalysisPlan } from '../src/protocol.js';
 
@@ -44,6 +45,24 @@ const melOptions = {
 const dbOptions = { reference: 1, floorDb: -80 };
 
 describe('worker execution', () => {
+  it('rejects malformed source metadata before creating a waveform worker', async () => {
+    const source = {
+      sampleRate: 8,
+      sampleUnit: null,
+      channelCount: 1,
+      frameCount: 4,
+      precision: 'float32' as const,
+      seekable: true,
+      channelLabels: new Array(1),
+      read: async () => {
+        throw new Error('unexpected read');
+      },
+    };
+    await expect(extractWaveformEnvelope(source, { bucketCount: 1 })).rejects.toThrow(
+      'channel labels',
+    );
+  });
+
   it('matches core pipelines for every output', () => {
     const complex = stft(pcm, options);
     const magnitude = magnitudeSpectrogram(complex);

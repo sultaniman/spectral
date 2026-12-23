@@ -106,11 +106,12 @@ function validateSource(
     !Number.isSafeInteger(hopSize) ||
     hopSize < 1 ||
     hopSize > fftSize ||
-    time.start !== 0 ||
+    !Number.isFinite(time.start) ||
+    time.start < 0 ||
     !Number.isFinite(time.step) ||
     time.step <= 0 ||
     time.step !== hopSize / result.sampleRate ||
-    !Number.isFinite(Math.max(0, frameCount - 1) * time.step) ||
+    !Number.isFinite(time.start + Math.max(0, frameCount - 1) * time.step) ||
     time.unit !== 'seconds'
   ) {
     throw new RangeError('Invalid STFT time axis');
@@ -282,8 +283,16 @@ function calculateSpectralFeature<Unit extends string | null, Feature>(
     frequencyStep: number,
   ) => number,
   execution?: StftExecutionOptions,
+  requiresOrigin = false,
 ) {
   validateSource(result, sourceQuantity);
+
+  if (requiresOrigin && result.axes.time.start !== 0) {
+    throw new RangeError(
+      'Spectral flux requires a zero time origin until cross-tile previous-frame state is supported',
+    );
+  }
+
   const { frameCount, binCount } = result.shape;
   // Pass the starting offset of each frame and retain the original frame timeline.
   return {
@@ -466,6 +475,7 @@ export function spectralFlux(
       { weighting: 'magnitude', norm: 'l2', firstFrame: 'zero' } as const,
       fluxValue,
       execution,
+      true,
     ),
   };
 }

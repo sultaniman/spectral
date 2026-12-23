@@ -1,6 +1,13 @@
 /** @file Public browser-safe PCM, transforms, and audio feature APIs. */
 
-export { matchesPrecision, validatePcm } from './pcm.js';
+export {
+  hasAudioChunkChannels,
+  hasAudioChunkShape,
+  matchesPrecision,
+  snapshotAudioSource,
+  validateAudioSource,
+  validatePcm,
+} from './pcm.js';
 export type { AudioChunk, AudioSource, PcmSamples, PcmSignal, Precision } from './pcm.js';
 export { stft, stftBlock } from './stft/stft.js';
 export { stftChunks, readStftBlocks } from './stft/chunks.js';
