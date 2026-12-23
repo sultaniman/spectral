@@ -2,6 +2,8 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { powerSpectrogram, stft, type AudioSource } from '@spectral/core';
+import { selectAnalysisResource } from '../src/analysis-resource.js';
+import { createController } from '../src/controller.js';
 import {
   createTiledAnalysisSession,
   type OverviewLoadRequest,
@@ -192,6 +194,77 @@ describe('tiled analysis session', () => {
     expect(loadOverview).toHaveBeenCalledOnce();
     expect(session.getSnapshot().model.overviewActive).toBe(true);
     session.dispose();
+  });
+
+  it('reports an active overview retry after background prefetch fails', async () => {
+    const { source, provider } = setup();
+    let retry!: OverviewLoadRequest;
+    let finish!: (value: { framesPerBucket: number; channels: Float32Array[] }) => void;
+    const loadOverview = vi
+      .fn<
+        (
+          request: OverviewLoadRequest,
+        ) => Promise<{ framesPerBucket: number; channels: Float32Array[] }>
+      >()
+      .mockRejectedValueOnce(new Error('prefetch failed'))
+      .mockImplementationOnce((request) => {
+        retry = request;
+        return new Promise((resolve) => {
+          finish = resolve;
+        });
+      });
+    const change = vi.fn();
+    const session = createTiledAnalysisSession(
+      source,
+      {
+        provider: { ...provider, loadOverview },
+        framesPerTile: 4,
+        maxTiles: 1,
+        overview: { maxBuckets: 5, prefetch: true },
+      },
+      change,
+    );
+    session.request({ start: 0, endExclusive: 4 });
+    await flush();
+    expect(loadOverview).toHaveBeenCalledOnce();
+    expect(session.getSnapshot()).toMatchObject({
+      cachedTiles: 1,
+      overviewPending: false,
+    });
+
+    session.request({ start: 4, endExclusive: 8 });
+    await flush();
+    expect(loadOverview).toHaveBeenCalledOnce();
+    expect(session.getSnapshot().overviewPending).toBe(false);
+
+    session.request({ start: 0, endExclusive: 20 });
+    expect(session.getSnapshot().overviewPending).toBe(true);
+    await flush();
+    expect(loadOverview).toHaveBeenCalledTimes(2);
+    retry.reportProgress(0.5);
+    const analysis = change.mock.lastCall![1];
+    const controller = createController();
+    expect(
+      selectAnalysisResource({
+        ...controller.getSnapshot(),
+        tiled: session.getSnapshot(),
+        analysis,
+      }),
+    ).toMatchObject({
+      overviewPending: true,
+      isRefining: true,
+      progress: 0.5,
+    });
+
+    session.cancel();
+    expect(retry.signal.aborted).toBe(true);
+    expect(session.getSnapshot().overviewPending).toBe(false);
+    finish({ framesPerBucket: retry.framesPerBucket, channels: [new Float32Array(15)] });
+    await flush();
+    expect(session.getSnapshot().overviewBytes).toBe(0);
+    expect(change.mock.lastCall?.[1].status).toBe('cancelled');
+    session.dispose();
+    controller.dispose();
   });
 
   it('starts empty and handles empty requests without loading', async () => {

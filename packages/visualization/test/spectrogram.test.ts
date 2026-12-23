@@ -195,6 +195,7 @@ describe('tiled spectrogram model', () => {
       const model = createTiledSpectrogramModel(metadata, 4, [tile]);
       expect(model.valueAt(0, 0, 0)).toBeUndefined();
       expect(model.displayFrameAt!(0, 0)).toBeUndefined();
+      expect(model.displayValueAt(0, 0, 0)).toBeUndefined();
       expect(model.displayFrameAt!(0, 2)).toEqual({
         values: source.channels[0],
         offset: source.shape.binCount,
@@ -211,6 +212,8 @@ describe('tiled spectrogram model', () => {
       expect(Object.isFrozen(model.tiles)).toBe(true);
       expect(Object.isFrozen(model.tiles[0])).toBe(true);
       expect(() => model.valueAt(0, 4, 0)).toThrow();
+      expect(() => model.displayFrameAt!(0, 4)).toThrow(RangeError);
+      expect(() => model.displayValueAt(0, 4, 0)).toThrow(RangeError);
     },
   );
 
@@ -261,6 +264,8 @@ describe('tiled spectrogram model', () => {
     expect(detail.displayFrameAt!(0, 3)?.offset).toBe(metadata.shape.binCount);
     expect(detail.displayFrameAt!(0, 3)?.values).toBe(overview.channels[0]);
     for (const model of [wide, detail]) {
+      expect(() => model.displayFrameAt!(2, 0)).toThrow(RangeError);
+      expect(() => model.displayValueAt(0, 0, model.frequency.count)).toThrow(RangeError);
       for (let frameIndex = 0; frameIndex < model.time.count; frameIndex++) {
         const frame = model.displayFrameAt!(1, frameIndex)!;
         for (let bin = 0; bin < model.frequency.count; bin++) {

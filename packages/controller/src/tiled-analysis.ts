@@ -196,6 +196,14 @@ export function createTiledAnalysisSession(
   let model: TiledSpectrogramModel | undefined;
   let modelDirty = true;
 
+  const wantsBackgroundOverview = () =>
+    prefetchOverview &&
+    !!loadOverview &&
+    framesPerBucket !== undefined &&
+    !overview &&
+    !overviewPrefetchFailed &&
+    target.start < target.endExclusive;
+
   const makeSnapshot = (state: AnalysisState): TiledAnalysisSnapshot => {
     // Rebuild only when cache membership or overview changes; interaction updates reuse the model.
     if (modelDirty || !model) {
@@ -242,8 +250,7 @@ export function createTiledAnalysisSession(
         !!loadOverview &&
         framesPerBucket !== undefined &&
         !overview &&
-        !overviewPrefetchFailed &&
-        (overviewActive || (prefetchOverview && target.start < target.endExclusive)),
+        (overviewActive || wantsBackgroundOverview()),
       overviewBytes,
     });
   };
@@ -273,14 +280,7 @@ export function createTiledAnalysisSession(
   };
   const detailState = (): AnalysisState => {
     const fraction = progress();
-    if (
-      prefetchOverview &&
-      loadOverview &&
-      framesPerBucket !== undefined &&
-      !overview &&
-      !overviewPrefetchFailed &&
-      target.start < target.endExclusive
-    ) {
+    if (wantsBackgroundOverview()) {
       return { status: 'running', progress: (fraction + overviewProgress) / 2 };
     }
     if (fraction !== 1) return { status: 'running', progress: fraction };
@@ -372,8 +372,7 @@ export function createTiledAnalysisSession(
       pumpOverview();
       return;
     }
-    if (prefetchOverview && !overviewPrefetchFailed && target.start < target.endExclusive)
-      pumpOverview();
+    if (wantsBackgroundOverview()) pumpOverview();
     if (pending) return;
     const count = Math.ceil((target.endExclusive - target.start) / framesPerTile);
     // Load near the center first, so a partially available viewport has useful data quickly.

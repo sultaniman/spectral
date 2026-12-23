@@ -446,6 +446,21 @@ export function createTiledSpectrogramModel(
       (frameIndex - tile.startFrame) * tile.result.shape.binCount + binIndex
     ];
   };
+  // Prefer overview for wide views; otherwise use detail and fill missing frames from overview.
+  const displaySourceAt = (
+    frameIndex: number,
+  ): SpectrogramTile | SpectrogramOverview | undefined =>
+    (overviewActive ? undefined : tileAtFrame(frameIndex)) ?? overview;
+  const displayOffset = (
+    source: SpectrogramTile | SpectrogramOverview,
+    frameIndex: number,
+  ) =>
+    'result' in source
+      ? (frameIndex - source.startFrame) * source.result.shape.binCount
+      : Math.floor(frameIndex / source.framesPerBucket) * base.frequency.count;
+  const displayChannels = (source: SpectrogramTile | SpectrogramOverview) =>
+    'result' in source ? source.result.channels : source.channels;
+
   return Object.freeze<TiledSpectrogramModel>({
     metadata,
     result: metadata,
@@ -459,40 +474,22 @@ export function createTiledSpectrogramModel(
     displayFrameAt(channelIndex, frameIndex) {
       checkIndex(channelIndex, base.channelCount);
       checkIndex(frameIndex, totalFrames);
-      if (!overviewActive) {
-        const tile = tileAtFrame(frameIndex);
-        if (tile) {
-          return {
-            values: tile.result.channels[channelIndex],
-            offset: (frameIndex - tile.startFrame) * tile.result.shape.binCount,
-          };
-        }
-      }
-      if (!overview) return undefined;
+      const source = displaySourceAt(frameIndex);
+      if (!source) return undefined;
       return {
-        values: overview.channels[channelIndex],
-        offset: Math.floor(frameIndex / overview.framesPerBucket) * base.frequency.count,
+        values: displayChannels(source)[channelIndex],
+        offset: displayOffset(source, frameIndex),
       };
     },
     displayValueAt(channelIndex, frameIndex, binIndex) {
-      // Wide views consistently sample the reduced-resolution overview. At detail zoom, the overview
-      // fills only cells that have not yet been loaded. The exact numerical accessors remain sparse.
-      if (!overviewActive) {
-        const detail = valueAt(channelIndex, frameIndex, binIndex);
-        if (detail !== undefined || !overview) {
-          return detail;
-        }
-      } else {
-        checkIndex(channelIndex, base.channelCount);
-        checkIndex(frameIndex, totalFrames);
-        checkIndex(binIndex, base.frequency.count);
-      }
-
-      if (!overview) {
-        return undefined;
-      }
-      const bucket = Math.floor(frameIndex / overview.framesPerBucket);
-      return overview.channels[channelIndex][bucket * base.frequency.count + binIndex];
+      checkIndex(channelIndex, base.channelCount);
+      checkIndex(frameIndex, totalFrames);
+      checkIndex(binIndex, base.frequency.count);
+      const source = displaySourceAt(frameIndex);
+      if (!source) return undefined;
+      return displayChannels(source)[channelIndex][
+        displayOffset(source, frameIndex) + binIndex
+      ];
     },
     query(channelIndex, timeSeconds, frequencyHz) {
       checkIndex(channelIndex, base.channelCount);
