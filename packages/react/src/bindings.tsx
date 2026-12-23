@@ -2,7 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useSyncExter
 import type { CSSProperties, ReactNode } from 'react';
 import type { ControllerSnapshot, SpectralController } from '@spectral/controller';
 import { mountSpectrogram, mountWaveform } from '@spectral/viewer';
-import type { WaveformViewerOptions } from '@spectral/viewer';
+import type { PlotAxisVisibility, PlotDisplayOverrides, WaveformViewerOptions } from '@spectral/viewer';
+import { useExternalSelector } from './selector.js';
 
 const ControllerContext = createContext<SpectralController | undefined>(undefined);
 
@@ -30,6 +31,24 @@ export function useSpectralSnapshot(controller?: SpectralController): Controller
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
 
+/** Subscribe to one controller value; equal selections retain their previous identity. */
+export function useSpectralSelector<Selection>(
+  selector: (snapshot: ControllerSnapshot) => Selection,
+  equals: (previous: Selection, next: Selection) => boolean = Object.is,
+  controller?: SpectralController,
+): Selection {
+  const resolved = useSpectralController(controller);
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      if (resolved.getSnapshot().disposed) return () => {};
+      return resolved.subscribe(listener);
+    },
+    [resolved],
+  );
+  const getSnapshot = useCallback(() => resolved.getSnapshot(), [resolved]);
+  return useExternalSelector(subscribe, getSnapshot, selector, equals);
+}
+
 export interface ViewerProps {
   controller?: SpectralController;
   viewId?: string;
@@ -37,6 +56,8 @@ export interface ViewerProps {
   style?: CSSProperties;
   'aria-label'?: string;
   selectionMode?: 'time' | 'time-frequency';
+  display?: PlotDisplayOverrides;
+  axes?: PlotAxisVisibility;
   onError?: (error: unknown) => void;
   onRender?: WaveformViewerOptions['onRender'];
   envelope?: WaveformViewerOptions['envelope'];
@@ -51,6 +72,8 @@ function Viewer({
   style,
   'aria-label': label,
   selectionMode,
+  display,
+  axes,
   onError,
   onRender,
   envelope,
@@ -58,19 +81,37 @@ function Viewer({
 }: ViewerProps & { kind: 'spectrogram' | 'waveform' }) {
   const resolved = useSpectralController(controller);
   const host = useRef<HTMLDivElement>(null);
+  const current = useRef({ selectionMode, display, axes, onError, onRender, envelope, loadEnvelope });
+  current.current = { selectionMode, display, axes, onError, onRender, envelope, loadEnvelope };
+  const update = useRef<(() => void) | undefined>(undefined);
+
   useEffect(() => {
     if (!host.current) return;
-    if (kind === 'spectrogram')
-      return mountSpectrogram(host.current, resolved, { viewId, selectionMode, onError, onRender });
-    return mountWaveform(host.current, resolved, {
+    if (kind === 'spectrogram') {
+      const mounted = mountSpectrogram(host.current, resolved, { viewId, ...current.current });
+      update.current = () => mounted.setOptions({ viewId, ...current.current });
+      return () => {
+        update.current = undefined;
+        mounted();
+      };
+    }
+
+    const options = () => ({
+      ...current.current,
       viewId,
-      selectionMode: selectionMode === 'time' ? 'time' : undefined,
-      onError,
-      onRender,
-      envelope,
-      loadEnvelope,
+      selectionMode: current.current.selectionMode === 'time' ? ('time' as const) : undefined,
     });
-  }, [kind, resolved, viewId, selectionMode, onError, onRender, envelope, loadEnvelope]);
+    const mounted = mountWaveform(host.current, resolved, options());
+    update.current = () => mounted.setOptions(options());
+    return () => {
+      update.current = undefined;
+      mounted();
+    };
+  }, [kind, resolved, viewId]);
+
+  useEffect(() => {
+    update.current?.();
+  }, [kind, resolved, viewId, selectionMode, display, axes, onError, onRender, envelope, loadEnvelope]);
   return <div ref={host} className={className} style={style} aria-label={label} />;
 }
 

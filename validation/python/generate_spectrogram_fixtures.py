@@ -1,4 +1,5 @@
 """Generate scalar references from the committed, quantized NumPy STFT fixtures."""
+
 import hashlib
 import json
 from pathlib import Path
@@ -20,10 +21,12 @@ for fixture in stft["fixtures"]:
         real = np.asarray(channel["real"], dtype=np.float64)
         imaginary = np.asarray(channel["imaginary"], dtype=np.float64)
         precision = fixture["outputPrecision"]
-        channels.append({
-            "magnitude": np.hypot(real, imaginary).astype(precision).tolist(),
-            "power": (real * real + imaginary * imaginary).astype(precision).tolist(),
-        })
+        channels.append(
+            {
+                "magnitude": np.hypot(real, imaginary).astype(precision).tolist(),
+                "power": (real * real + imaginary * imaginary).astype(precision).tolist(),
+            }
+        )
 
     fixtures.append({"channels": channels})
 

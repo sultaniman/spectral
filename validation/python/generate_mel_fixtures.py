@@ -33,11 +33,13 @@ def dense_stereo_fixture(precision):
     for channel in pcm:
         samples64 = channel.astype(np.float64)
         coefficients = np.fft.rfft(samples64, n=fft_size)
-        outputs.append({
-            "real": coefficients.real.astype(precision).tolist(),
-            "imaginary": coefficients.imag.astype(precision).tolist(),
-            "frameSums": [float(np.abs(samples64).sum())],
-        })
+        outputs.append(
+            {
+                "real": coefficients.real.astype(precision).tolist(),
+                "imaginary": coefficients.imag.astype(precision).tolist(),
+                "frameSums": [float(np.abs(samples64).sum())],
+            }
+        )
 
     return {
         "name": "dense-stereo",
@@ -142,13 +144,15 @@ def generate_fixtures(sources, dense_count):
                         "normalization": normalization,
                     }
                     points, weights = dense_filter_bank(frequencies, options)
-                    fixtures.append({
-                        "sourceIndex": source_index,
-                        "sampleRate": SAMPLE_RATE,
-                        "options": options,
-                        "points": points.tolist(),
-                        "channels": project_power(source, frequencies, weights),
-                    })
+                    fixtures.append(
+                        {
+                            "sourceIndex": source_index,
+                            "sampleRate": SAMPLE_RATE,
+                            "options": options,
+                            "points": points.tolist(),
+                            "channels": project_power(source, frequencies, weights),
+                        }
+                    )
 
     return fixtures
 

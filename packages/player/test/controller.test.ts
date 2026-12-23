@@ -69,6 +69,27 @@ describe('player controller connection', () => {
     controller.dispose();
   });
 
+  it('follows playback in a waveform-only timeline', () => {
+    const { controller, player } = setup();
+    controller.setSource({
+      sampleRate: 16,
+      frameCount: 160,
+      sampleUnit: null,
+      precision: 'float32',
+      channels: [new Float32Array(160)],
+    });
+    controller.setTimeRange({ min: 0, max: 2 });
+    const disconnect = connectPlayer(player, controller, { followPlayback: true });
+    player.seek(7);
+    expect(controller.getSnapshot().timeRange).toEqual({ min: 6, max: 8 });
+    expect(controller.getSnapshot().viewport).toBeUndefined();
+    player.seek(10);
+    expect(controller.getSnapshot().timeRange).toEqual({ min: 8, max: 10 });
+    disconnect();
+    player.dispose();
+    controller.dispose();
+  });
+
   it('stops old playback when the analysis source changes and remains independent on disposal', async () => {
     const { controller, player } = setup();
     connectPlayer(player, controller);

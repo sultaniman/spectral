@@ -1,4 +1,11 @@
-import type { PlaybackSource, PlayerOptions, PlayerSnapshot, PlayerStatus, SpectralPlayer } from './types.js';
+import type {
+  PlaybackRange,
+  PlaybackSource,
+  PlayerOptions,
+  PlayerSnapshot,
+  PlayerStatus,
+  SpectralPlayer,
+} from './types.js';
 
 const mediaEvents = [
   'loadedmetadata',
@@ -42,6 +49,8 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
   let objectUrl: string | undefined;
   let pendingSeek: number | undefined;
   let playbackError: unknown;
+  let playbackRange: PlaybackRange | undefined;
+  let loop = media.loop;
   let disposed = false;
   let replacingSource = false;
   let operation = 0;
@@ -77,7 +86,8 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
       volume: media.volume,
       muted: media.muted,
       playbackRate: media.playbackRate,
-      loop: media.loop,
+      loop,
+      playbackRange,
       error,
       disposed,
     };
@@ -137,6 +147,7 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
     if (animationFrame === undefined && typeof globalThis.requestAnimationFrame === 'function') {
       animationFrame = globalThis.requestAnimationFrame(() => {
         animationFrame = undefined;
+        checkRangeEnd();
         publish();
         syncClock();
       });
@@ -148,11 +159,31 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
     syncClock();
   }
 
+  function clearRange(): void {
+    playbackRange = undefined;
+    media.loop = loop;
+  }
+
+  function checkRangeEnd(): void {
+    const range = playbackRange;
+    if (!range || (media.paused && !media.ended) || media.seeking || media.currentTime < range.max) return;
+
+    if (loop) {
+      media.currentTime = range.min;
+      if (media.paused || media.ended) void play().catch(() => {});
+    } else {
+      clearRange();
+      media.currentTime = range.max;
+      pause();
+    }
+  }
+
   function onMediaEvent(): void {
     if (disposed || replacingSource) return;
 
     if (media.error) {
       pendingSeek = undefined;
+      clearRange();
     } else if (source !== undefined && pendingSeek !== undefined && media.readyState > 0) {
       const target = pendingSeek;
       pendingSeek = undefined;
@@ -163,6 +194,7 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
       }
     }
 
+    checkRangeEnd();
     refresh();
   }
 
@@ -185,6 +217,7 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
       objectUrl = nextUrl;
       pendingSeek = undefined;
       playbackError = undefined;
+      clearRange();
       if (next === undefined) media.removeAttribute('src');
       else media.src = typeof next === 'string' ? next : nextUrl!;
       media.load();
@@ -215,7 +248,7 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
     const request = ++operation;
     playbackError = undefined;
     try {
-      if (media.ended) media.currentTime = 0;
+      if (media.ended) media.currentTime = playbackRange?.min ?? 0;
       // Invoke play synchronously in the input handler so user activation is preserved.
       const started = media.play();
       refresh();
@@ -227,6 +260,24 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
       refresh();
       throw error;
     }
+  }
+
+  async function playRange(range: PlaybackRange): Promise<void> {
+    active();
+    if (source === undefined) throw new Error('A playback source is required');
+    const duration = finiteDuration(media);
+    if (duration === undefined) throw new Error('Playback range requires a known duration');
+    if (!Number.isFinite(range.min) || !Number.isFinite(range.max) || range.min < 0 || range.min >= range.max)
+      throw new RangeError('Invalid playback range');
+
+    const max = Math.min(range.max, duration);
+    if (range.min >= max) throw new RangeError('Playback range is outside the source');
+
+    playbackRange = Object.freeze({ min: range.min, max });
+    media.loop = false;
+    const request = operation;
+    seek(range.min);
+    if (!disposed && operation === request) await play();
   }
 
   function pause(): void {
@@ -242,6 +293,7 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
     if (source === undefined) throw new Error('A playback source is required');
 
     const target = Math.min(timeSeconds, finiteDuration(media) ?? timeSeconds);
+    if (playbackRange && (target < playbackRange.min || target >= playbackRange.max)) clearRange();
     if (media.readyState === 0) {
       pendingSeek = target;
     } else {
@@ -264,9 +316,12 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
     },
     setSource,
     play,
+    playRange,
     pause,
     stop() {
+      active();
       const request = operation + 1;
+      clearRange();
       pause();
       if (!disposed && operation === request && source !== undefined) seek(0);
     },
@@ -291,10 +346,11 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
       media.defaultPlaybackRate = playbackRate;
       refresh();
     },
-    setLoop(loop) {
+    setLoop(next) {
       active();
-      if (typeof loop !== 'boolean') throw new TypeError('loop must be boolean');
-      media.loop = loop;
+      if (typeof next !== 'boolean') throw new TypeError('loop must be boolean');
+      loop = next;
+      media.loop = !playbackRange && loop;
       refresh();
     },
     dispose() {
@@ -313,6 +369,7 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
         source = undefined;
         pendingSeek = undefined;
         playbackError = undefined;
+        playbackRange = undefined;
         publish();
       }
     },

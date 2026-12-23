@@ -3,6 +3,7 @@ import type { Annotation } from '@spectral/annotations';
 import type { AudioSource, PcmSignal } from '@spectral/core';
 import type {
   BuiltinColorMapName,
+  AxisZoom,
   ColorMap,
   ColorStop,
   Cursor,
@@ -89,6 +90,14 @@ export interface SpectralController {
   startTiledAnalysis(options: TiledAnalysisOptions): void;
   refreshTiledAnalysis(): void;
   cancel(): void;
+  /** Set a time window in seconds, within the current timeline bounds. */
+  setTimeRange(range: NumericRange): void;
+  /** Zoom by a positive factor around an optional normalized anchor (default 0.5). */
+  zoomTime(options: AxisZoom): void;
+  /** Pan by a fraction of the current time window. */
+  panTime(fraction: number): void;
+  /** Show the entire current timeline domain. */
+  fitTime(): void;
   setViewportOptions(options: ViewportOptions): void;
   setViewport(viewport: Viewport): void;
   zoom(options: ViewportZoomOptions): void;

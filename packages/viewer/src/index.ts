@@ -1,4 +1,7 @@
 import type { SpectralController } from '@spectral/controller';
+import { createPlotHandle, validateDisplay, type PlotDisplayOverrides, type PlotHandle } from './plot.js';
+export { createPlotHandle } from './plot.js';
+export type { PlotDisplayOverrides, PlotHandle, PlotHandleOptions, PlotKind, PlotSnapshot } from './plot.js';
 import type { WaveformEnvelopeResult } from '@spectral/core';
 import { extractWaveformEnvelope } from '@spectral/workers';
 import {
@@ -19,12 +22,12 @@ import {
 import {
   createAmplitudeTicks,
   createFrequencyTicks,
-  createLinearScale,
   createTimeTicks,
   projectAnnotation,
   projectCursor,
   projectSelection,
   waveformFrameRange,
+  type WaveformBarOptions,
 } from '@spectral/visualization';
 
 export interface ViewRenderSample {
@@ -43,49 +46,92 @@ export interface ViewRenderSample {
   readonly rasterCache?: SpectrogramRasterCacheSnapshot;
 }
 
+/** Axis labels and ticks are visible by default. Hidden axes retain their layout gutters. */
+export interface PlotAxisVisibility {
+  readonly time?: boolean;
+  readonly vertical?: boolean;
+}
+
+/** Local SVG waveform geometry. Omitted values retain the renderer defaults. */
+export type WaveformStyle = Pick<WaveformBarOptions, 'mode' | 'gapRatio' | 'minBarHeight' | 'borderRadius'>;
+
 export interface SpectrogramViewerOptions {
   readonly viewId?: string;
+  /** Local overrides; omitted values follow the shared controller. */
+  readonly display?: PlotDisplayOverrides;
+  readonly axes?: PlotAxisVisibility;
   readonly selectionMode?: 'time' | 'time-frequency';
   readonly onError?: (error: unknown) => void;
   readonly onRender?: (sample: ViewRenderSample) => void;
 }
 export interface WaveformViewerOptions {
   readonly viewId?: string;
+  /** Local overrides; omitted values follow the shared controller. */
+  readonly display?: PlotDisplayOverrides;
+  readonly axes?: PlotAxisVisibility;
+  readonly waveformStyle?: WaveformStyle;
   readonly selectionMode?: 'time';
   readonly onError?: (error: unknown) => void;
   readonly onRender?: (sample: ViewRenderSample) => void;
   readonly envelope?: WaveformEnvelopeResult;
   readonly loadEnvelope?: typeof extractWaveformEnvelope;
 }
-let nextId = 0;
+/**
+ * Callable for backwards-compatible disposal. The plot is borrowed; call this function to dispose the viewer.
+ * Viewer anatomy uses data-spectral-component="waveform-viewer" or "spectrogram-viewer", with parts
+ * root, plot, surface, overlay, axes, time-axis, vertical-axis, selection, selection-preview,
+ * cursor, playhead and annotations. Existing classes and data-layer attributes are retained.
+ */
+export interface MountedViewer<Options> {
+  (): void;
+  readonly plot: PlotHandle;
+  /** Replace the options without remounting. The view ID is fixed for the mount's lifetime. */
+  setOptions(options: Options): void;
+}
 const ns = 'http://www.w3.org/2000/svg';
 
 function mount(
   host: HTMLElement,
   controller: SpectralController,
   kind: 'spectrogram' | 'waveform',
-  options: SpectrogramViewerOptions & {
+  initialOptions: SpectrogramViewerOptions & {
     readonly envelope?: WaveformEnvelopeResult;
     readonly loadEnvelope?: typeof extractWaveformEnvelope;
+    readonly waveformStyle?: WaveformStyle;
   },
-): () => void {
+): MountedViewer<
+  SpectrogramViewerOptions & {
+    readonly envelope?: WaveformEnvelopeResult;
+    readonly loadEnvelope?: typeof extractWaveformEnvelope;
+    readonly waveformStyle?: WaveformStyle;
+  }
+> {
+  validateDisplay(initialOptions.display ?? {});
+  let options = initialOptions;
   const doc = host.ownerDocument;
   const win = doc.defaultView!;
-  const id = options.viewId ?? `spectral-view-${++nextId}`;
   const root = doc.createElement('div');
   root.className = 'spectral-viewer';
+  root.dataset.spectralComponent = `${kind}-viewer`;
+  root.dataset.spectralPart = 'root';
   Object.assign(root.style, { position: 'relative', width: '100%', height: '100%' });
   const plot = doc.createElement('div');
   plot.className = 'spectral-plot';
+  plot.dataset.spectralComponent = `${kind}-viewer`;
+  plot.dataset.spectralPart = 'plot';
   // Keep tick labels outside the interactive data rectangle. Both viewers use the same margins.
   Object.assign(plot.style, { position: 'absolute', inset: '10px 12px 24px 52px', touchAction: 'none' });
   const surface = kind === 'spectrogram' ? doc.createElement('canvas') : doc.createElementNS(ns, 'svg');
   surface.setAttribute('class', kind === 'spectrogram' ? 'spectral-spectrogram-canvas' : 'spectral-waveform-svg');
+  surface.setAttribute('data-spectral-component', `${kind}-viewer`);
+  surface.setAttribute('data-spectral-part', 'surface');
   surface.setAttribute('role', 'img');
   surface.setAttribute('aria-label', kind === 'spectrogram' ? 'Spectrogram' : 'Waveform');
   Object.assign(surface.style, { display: 'block', width: '100%', height: '100%' });
   const overlay = doc.createElementNS(ns, 'svg');
   overlay.setAttribute('class', 'spectral-overlay');
+  overlay.setAttribute('data-spectral-component', `${kind}-viewer`);
+  overlay.setAttribute('data-spectral-part', 'overlay');
   Object.assign(overlay.style, {
     position: 'absolute',
     inset: '0',
@@ -109,17 +155,35 @@ function mount(
   const verticalAxis = doc.createElementNS(ns, 'g');
   verticalAxis.setAttribute('data-layer', 'vertical-axis');
   verticalAxis.setAttribute('font-size', '10');
+  const applyAxisVisibility = () => {
+    timeAxis.style.display = options.axes?.time === false ? 'none' : '';
+    verticalAxis.style.display = options.axes?.vertical === false ? 'none' : '';
+  };
+  applyAxisVisibility();
   const axes = doc.createElementNS(ns, 'svg');
   axes.setAttribute('class', 'spectral-axes');
+  axes.setAttribute('data-spectral-component', `${kind}-viewer`);
+  axes.setAttribute('data-spectral-part', 'axes');
   axes.setAttribute('aria-hidden', 'true');
   Object.assign(axes.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', pointerEvents: 'none' });
+  for (const [part, element] of [
+    ['selection', selections],
+    ['selection-preview', preview],
+    ['cursor', cursor],
+    ['annotations', annotations],
+    ['playhead', playback],
+    ['time-axis', timeAxis],
+    ['vertical-axis', verticalAxis],
+  ] as const) {
+    element.setAttribute('data-spectral-component', `${kind}-viewer`);
+    element.setAttribute('data-spectral-part', part);
+  }
   axes.append(timeAxis, verticalAxis);
   overlay.append(annotations, selections, preview, playback, cursor);
   plot.append(surface, overlay);
   root.append(plot, axes);
   host.append(root);
   let stopped = false;
-  let frame = 0;
   let previous: readonly unknown[] = [];
   let envelopeKey: readonly unknown[] = [];
   let cachedEnvelope: WaveformEnvelopeResult | undefined;
@@ -129,19 +193,14 @@ function mount(
   let rasterAnalysis: unknown;
   let axisKey: readonly unknown[] = [];
   let ownedPreview: ReturnType<SpectralController['getSnapshot']>['selectionPreview'];
-  const scales = () => {
-    const s = controller.getSnapshot();
-    const { width, height } = plot.getBoundingClientRect();
-    if (s.disposed || !s.timeRange || width <= 0 || height <= 0) return undefined;
-    if (kind === 'spectrogram') {
-      if (!s.viewportModel || !s.viewport) return undefined;
-      return s.viewportModel.scales(s.viewport, {
-        time: { start: 0, end: width },
-        frequency: { start: height, end: 0 },
-      });
-    }
-    return { time: createLinearScale(s.timeRange, { start: 0, end: width }) };
-  };
+  const handle = createPlotHandle(plot, controller, kind, {
+    viewId: options.viewId,
+    display: options.display,
+    onDraw: () => draw(),
+  });
+  const id = handle.viewId;
+  const scales = () => handle.getSnapshot().scales;
+  const schedule = () => handle.requestDraw();
   const interaction = {
     element: plot,
     viewId: id,
@@ -163,7 +222,6 @@ function mount(
     ownedPreview = event.type === 'preview' ? controller.getSnapshot().selectionPreview : undefined;
   });
   const draw = () => {
-    frame = 0;
     if (stopped) return;
     const onRender = options.onRender;
     const start = onRender ? win.performance.now() : 0;
@@ -174,9 +232,9 @@ function mount(
     let height = 0;
     let ratio = 1;
     try {
-      const s = controller.getSnapshot();
-      ({ width, height } = plot.getBoundingClientRect());
-      ratio = win.devicePixelRatio || 1;
+      const view = handle.getSnapshot();
+      const s = view.controller;
+      ({ width, height, devicePixelRatio: ratio } = view);
       const tiledModel = s.tiled?.model;
       const spectrogram = tiledModel ?? s.spectrogram;
       if (rasterCache) {
@@ -193,7 +251,7 @@ function mount(
           ? s.tiled
             ? s.tiled.model.tiles.length > 0 || !!s.tiled.model.overview
             : !!s.spectrogram
-          : !!s.timeRange && s.channelIndex !== undefined && !!cachedEnvelope);
+          : !!s.timeRange && view.channelIndex !== undefined && !!cachedEnvelope);
       const key =
         kind === 'spectrogram'
           ? [
@@ -209,9 +267,9 @@ function mount(
                 : []),
               s.viewportModel,
               s.viewport,
-              s.channelIndex,
-              s.display.intensity,
-              s.display.colorMap,
+              view.channelIndex,
+              view.intensity,
+              view.colorMap,
               width,
               height,
               ratio,
@@ -221,9 +279,14 @@ function mount(
               s.source,
               s.timeRange?.min,
               s.timeRange?.max,
-              s.channelIndex,
-              s.display.waveformAmplitudeLimit,
+              view.channelIndex,
+              view.waveformAmplitudeLimit,
+              options.waveformStyle?.mode,
+              options.waveformStyle?.gapRatio,
+              options.waveformStyle?.minBarHeight,
+              options.waveformStyle?.borderRadius,
               options.envelope,
+              options.loadEnvelope,
               cachedEnvelope,
               width,
               height,
@@ -236,14 +299,14 @@ function mount(
           resizeCanvas(canvas, { cssWidth: width, cssHeight: height, devicePixelRatio: ratio });
           const context = canvas.getContext('2d');
           if (context) {
-            if (hasData && spectrogram && s.display.intensity && s.channelIndex !== undefined) {
+            if (hasData && spectrogram && view.intensity && view.channelIndex !== undefined) {
               drawSpectrogram(context, {
                 model: spectrogram,
                 viewportModel: s.viewportModel,
                 viewport: s.viewport,
-                channelIndex: s.channelIndex,
-                intensity: s.display.intensity,
-                colorMap: s.display.colorMap,
+                channelIndex: view.channelIndex,
+                intensity: view.intensity,
+                colorMap: view.colorMap,
                 rasterCache,
               });
               contentDrawn = true;
@@ -254,17 +317,17 @@ function mount(
         } else {
           const svg = surface as SVGSVGElement;
           svg.replaceChildren();
-          if (s.disposed || !s.source || !s.timeRange || s.channelIndex === undefined || width <= 0 || height <= 0) {
+          if (s.disposed || !s.source || !s.timeRange || view.channelIndex === undefined || width <= 0 || height <= 0) {
             envelopeAbort?.abort();
             envelopeAbort = undefined;
             envelopeKey = [];
             cachedEnvelope = undefined;
           }
-          if (!s.disposed && s.timeRange && s.channelIndex !== undefined && width > 0 && height > 0) {
+          if (!s.disposed && s.timeRange && view.channelIndex !== undefined && width > 0 && height > 0) {
             const source = s.source;
             const range = source && 'channels' in source ? waveformFrameRange(source, s.timeRange) : undefined;
             const count = range ? Math.max(1, Math.floor(width / 4)) : 2048;
-            const nextKey = [source, range?.startFrame, range?.endFrame, count, options.envelope];
+            const nextKey = [source, range?.startFrame, range?.endFrame, count, options.envelope, options.loadEnvelope];
             if (nextKey.some((value, i) => value !== envelopeKey[i])) {
               envelopeAbort?.abort();
               envelopeAbort = undefined;
@@ -321,12 +384,13 @@ function mount(
             hasData = !!envelope;
             if (envelope) {
               drawWaveform(svg, {
+                ...options.waveformStyle,
                 envelope,
                 timeSeconds: s.timeRange,
                 width,
                 height,
-                channelIndex: s.channelIndex,
-                amplitudeLimit: s.display.waveformAmplitudeLimit,
+                channelIndex: view.channelIndex,
+                amplitudeLimit: view.waveformAmplitudeLimit,
               });
               contentDrawn = true;
             }
@@ -363,7 +427,7 @@ function mount(
         ? s.annotations.flatMap((annotation) => {
             const projected = projectAnnotation(annotation, {
               source: s.sourceId!,
-              channelIndex: s.channelIndex,
+              channelIndex: view.channelIndex,
               scales: current,
               vertical,
             });
@@ -393,7 +457,7 @@ function mount(
         s.viewport,
         s.timeRange?.min,
         s.timeRange?.max,
-        s.display.waveformAmplitudeLimit,
+        view.waveformAmplitudeLimit,
         s.display.viewportOptions.frequencyScale,
       ];
       if (nextAxisKey.some((value, i) => value !== axisKey[i])) {
@@ -413,12 +477,7 @@ function mount(
           labelGap: 3,
         });
         const frequency = 'frequency' in current ? current.frequency : undefined;
-        const axisScale =
-          frequency ??
-          createLinearScale(
-            { min: -s.display.waveformAmplitudeLimit, max: s.display.waveformAmplitudeLimit },
-            { start: height, end: 0 },
-          );
+        const axisScale = frequency ?? view.amplitudeScale!;
         const ticks = frequency
           ? createFrequencyTicks(frequency, s.display.viewportOptions.frequencyScale)
           : createAmplitudeTicks(axisScale);
@@ -449,15 +508,7 @@ function mount(
       }
     }
   };
-  const schedule = () => {
-    if (!stopped && !frame) frame = win.requestAnimationFrame(draw);
-  };
-  const unsubscribe = controller.getSnapshot().disposed ? () => {} : controller.subscribe(schedule);
-  const observer = new ResizeObserver(schedule);
-  observer.observe(plot);
-  win.addEventListener('resize', schedule);
-  schedule();
-  return () => {
+  const dispose = () => {
     if (stopped) return;
     const snapshot = controller.getSnapshot();
     if (!snapshot.disposed && ownedPreview !== undefined && snapshot.selectionPreview === ownedPreview) {
@@ -468,24 +519,39 @@ function mount(
     envelopeAbort?.abort();
     uncursor();
     unselection();
-    unsubscribe();
-    observer.disconnect();
-    win.removeEventListener('resize', schedule);
-    if (frame) win.cancelAnimationFrame(frame);
+    handle.dispose();
     root.remove();
   };
+  return Object.assign(dispose, {
+    plot: handle,
+    setOptions(next: typeof options) {
+      if (stopped) throw new Error('Viewer is disposed');
+      if (next.viewId !== undefined && next.viewId !== id) throw new Error('A mounted view ID cannot change');
+      validateDisplay(next.display ?? {});
+      if (options.envelope !== next.envelope || options.loadEnvelope !== next.loadEnvelope) {
+        envelopeAbort?.abort();
+        envelopeAbort = undefined;
+        envelopeKey = [];
+        cachedEnvelope = undefined;
+      }
+      options = next;
+      applyAxisVisibility();
+      handle.setDisplay(options.display ?? {});
+      schedule();
+    },
+  });
 }
 export function mountSpectrogram(
   host: HTMLElement,
   controller: SpectralController,
   options: SpectrogramViewerOptions = {},
-): () => void {
+): MountedViewer<SpectrogramViewerOptions> {
   return mount(host, controller, 'spectrogram', options);
 }
 export function mountWaveform(
   host: HTMLElement,
   controller: SpectralController,
   options: WaveformViewerOptions = {},
-): () => void {
+): MountedViewer<WaveformViewerOptions> {
   return mount(host, controller, 'waveform', options);
 }

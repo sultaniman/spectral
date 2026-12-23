@@ -1,5 +1,6 @@
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from 'react';
 import type { PlayerSnapshot, SpectralPlayer } from '@spectral/player';
+import { useExternalSelector } from './selector.js';
 
 const PlayerContext = createContext<SpectralPlayer | undefined>(undefined);
 
@@ -18,4 +19,14 @@ export function usePlayer(player?: SpectralPlayer): SpectralPlayer {
 export function usePlayerSnapshot(player?: SpectralPlayer): PlayerSnapshot {
   const resolved = usePlayer(player);
   return useSyncExternalStore(resolved.subscribe, resolved.getSnapshot, resolved.getSnapshot);
+}
+
+/** Subscribe to one player value; equal selections retain their previous identity. */
+export function usePlayerSelector<Selection>(
+  selector: (snapshot: PlayerSnapshot) => Selection,
+  equals: (previous: Selection, next: Selection) => boolean = Object.is,
+  player?: SpectralPlayer,
+): Selection {
+  const resolved = usePlayer(player);
+  return useExternalSelector(resolved.subscribe, resolved.getSnapshot, selector, equals);
 }

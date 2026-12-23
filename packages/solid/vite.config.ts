@@ -4,6 +4,13 @@ export default defineConfig({
   plugins: [solid()],
   build: {
     lib: { entry: 'src/index.ts', formats: ['es'], fileName: 'index' },
-    rollupOptions: { external: (id) => id === 'solid-js' || id.startsWith('solid-js/') || id.startsWith('@spectral/') },
+    rollupOptions: {
+      external: (id) =>
+        id === 'solid-js' ||
+        id.startsWith('solid-js/') ||
+        id.startsWith('@spectral/') ||
+        id === '@ark-ui/solid' ||
+        id.startsWith('@ark-ui/solid/'),
+    },
   },
 });

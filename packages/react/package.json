@@ -7,22 +7,26 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./styles.css": "./styles.css"
   },
   "dependencies": {
+    "@ark-ui/react": "5.40.3",
     "@spectral/controller": "workspace:*",
-    "@spectral/viewer": "workspace:*",
-    "@spectral/player": "workspace:*"
+    "@spectral/player": "workspace:*",
+    "@spectral/viewer": "workspace:*"
   },
   "peerDependencies": {
-    "react": "^18 || ^19"
+    "react": "^18 || ^19",
+    "react-dom": "^18 || ^19"
   },
   "devDependencies": {
+    "@types/react": "^19.3.4",
     "react": "^19.3.1",
-    "@types/react": "^19.3.4"
+    "react-dom": "^19.3.1"
   },
   "scripts": {
-    "build": "tsup src/index.ts --format esm --target es2022 --platform browser --dts --clean --external react --external react/jsx-runtime",
+    "build": "tsup src/index.ts --format esm --target es2022 --platform browser --dts --clean --external react --external react/jsx-runtime --external react-dom --external @ark-ui/react",
     "typecheck": "tsc --noEmit"
   }
 }

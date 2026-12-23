@@ -1,6 +1,6 @@
 # Architecture decisions
 
-Accepted decisions describe the contracts, numerical conventions, and implementation trade-offs of the current code. The [product specification](../specs/spectral-product-and-technical-spec.md) retains the broader scope and delivery roadmap.
+Accepted decisions describe the contracts, numerical conventions, and implementation trade-offs of the current code and planned implementation. The [product specification](../specs/spectral-product-and-technical-spec.md) retains the broader scope and delivery roadmap.
 
 | Decision                                                                          | Area                                                                                     |
 | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -11,6 +11,7 @@ Accepted decisions describe the contracts, numerical conventions, and implementa
 | [Mel spectrograms](mel-spectrogram.md)                                            | Frequency conventions, triangular filters, and nonuniform coordinates                    |
 | [Mel-frequency cepstral coefficients](mfcc.md)                                    | Orthonormal DCT-II and coefficient metadata                                              |
 | [Frame-wise acoustic features](acoustic-features.md)                              | Centroid, bandwidth, rolloff, flux, and RMS                                              |
+| [Cross-library audio validation](cross-library-and-real-audio-validation.md)      | Reference parity, licensed recording fixtures, and reproducible reports                  |
 | [Visualization coordinate model](visualization-coordinate-model.md)               | Borrowed results, axis cells, display scales, and readouts                               |
 | [Viewport navigation](viewport-navigation.md)                                     | Stateless zoom, pan, clamping, and visible cells                                         |
 | [Intensity and color mapping](intensity-and-color-mapping.md)                     | Dynamic range, color interpolation, palette data, and lookup tables                      |
@@ -21,10 +22,13 @@ Accepted decisions describe the contracts, numerical conventions, and implementa
 | [Time and time-frequency selections](time-and-time-frequency-selections.md)       | Physical ranges, data-cell intersection, synchronized overlays, and drag lifecycle       |
 | [Web Annotation interoperability](web-annotation-interoperability.md)             | Native annotations, compact JSON-LD, collection interchange, and persistent overlays     |
 | [Headless controller](headless-controller.md)                                     | Shared snapshots, source and analysis lifecycle, display state, interaction actions      |
+| [Shared timeline and selectors](shared-timeline-and-selectors.md)                 | Independent time navigation, result reconciliation, and granular framework subscriptions |
 | [Web Worker analysis](web-worker-analysis.md)                                     | Batch processing, transferable buffers, stage progress, and cancellation                 |
 | [Chunked STFT and incremental analysis](chunked-stft-and-incremental-analysis.md) | Bounded source reads, frame continuity, and incremental worker results                   |
 | [Viewport-driven tile cache](viewport-driven-tile-cache.md)                       | Bounded tile scheduling, sparse data access, and shared viewport rendering               |
 | [React and Solid bindings](react-and-solid-bindings.md)                           | Native snapshot subscriptions, shared browser viewer, and framework playgrounds          |
+| [Plot handle and local display](plot-handle-and-local-display.md)                 | Shared geometry and lifecycle, view-local presentation, stable styling parts             |
+| [Component styling and Ark UI](component-styling-and-ark-ui.md)                   | Headless control primitives, shared style hooks, and renderer customization              |
 | [Composable audio player](composable-audio-player.md)                             | Native transport, playback synchronization, framework access, and viewport following     |
 | [Spectrogram overview](spectrogram-overview.md)                                   | Bounded peak aggregation, full-recording fit, and detail fallback                        |
 | [Performance instrumentation](performance-instrumentation.md)                     | Worker and viewer timings, cache accounting, and reproducible browser benchmarks         |

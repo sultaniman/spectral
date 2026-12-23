@@ -19,6 +19,7 @@ import type {
 } from '@spectral/visualization';
 import type { ControllerDisplay, ControllerSnapshot } from './types.js';
 import { sourceChannelCount } from './source.js';
+import { reconcileTimeRange } from './timeline.js';
 
 const range = (value: NumericRange): NumericRange => Object.freeze({ min: value.min, max: value.max });
 const DEFAULT_LINEAR_INTENSITY_RANGE = Object.freeze({ min: 0, max: 1 });
@@ -62,6 +63,7 @@ export function prepareViewport(
   spectrogram: ViewportAxes | undefined,
   options: ViewportOptions,
   previous: Viewport | undefined,
+  previousTime?: NumericRange,
 ): { viewportModel: ViewportModel | undefined; viewport: Viewport | undefined } {
   if (!spectrogram) {
     return { viewportModel: undefined, viewport: undefined };
@@ -84,12 +86,14 @@ export function prepareViewport(
   });
   const inside = (value: NumericRange, limit: NumericRange): boolean =>
     value.min >= limit.min && value.max <= limit.max;
-  const candidate = previous
-    ? {
-        timeSeconds: inside(previous.timeSeconds, bounds.timeSeconds) ? previous.timeSeconds : bounds.timeSeconds,
-        frequencyHz: inside(previous.frequencyHz, bounds.frequencyHz) ? previous.frequencyHz : bounds.frequencyHz,
-      }
-    : bounds;
+  const candidate =
+    previous || previousTime
+      ? {
+          timeSeconds: reconcileTimeRange(previous?.timeSeconds ?? previousTime, bounds.timeSeconds),
+          frequencyHz:
+            previous && inside(previous.frequencyHz, bounds.frequencyHz) ? previous.frequencyHz : bounds.frequencyHz,
+        }
+      : bounds;
 
   let viewport: Viewport;
   try {
@@ -148,12 +152,13 @@ export function prepareResultState(
 > {
   if (!result) {
     const count = sourceChannelCount(previous.source);
+    const bounds = waveTimeRange(undefined, previous.sourceDurationSeconds);
     return {
       result,
       spectrogram: undefined,
       viewportModel: undefined,
       viewport: undefined,
-      timeRange: waveTimeRange(undefined, previous.sourceDurationSeconds),
+      timeRange: bounds ? reconcileTimeRange(previous.timeRange, bounds) : undefined,
       channelIndex:
         count === undefined
           ? undefined
@@ -181,11 +186,19 @@ export function prepareResultState(
   });
   let viewportOptions = previous.display.viewportOptions;
   let prepared: ReturnType<typeof prepareViewport>;
+  const sourceBounds = waveTimeRange(undefined, previous.sourceDurationSeconds);
+  const unchangedSourceRange =
+    !previous.viewport &&
+    sourceBounds &&
+    previous.timeRange &&
+    previous.timeRange.min === sourceBounds.min &&
+    previous.timeRange.max === sourceBounds.max;
+  const previousTime = unchangedSourceRange ? undefined : previous.timeRange;
   try {
-    prepared = prepareViewport(spectrogram, viewportOptions, previous.viewport);
+    prepared = prepareViewport(spectrogram, viewportOptions, previous.viewport, previousTime);
   } catch {
     viewportOptions = snapshotViewportOptions({ frequencyScale: 'linear' });
-    prepared = prepareViewport(spectrogram, viewportOptions, undefined);
+    prepared = prepareViewport(spectrogram, viewportOptions, undefined, previousTime);
   }
 
   let intensity = previous.display.intensity;

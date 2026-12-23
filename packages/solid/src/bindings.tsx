@@ -1,9 +1,11 @@
 import {
   createContext,
+  createMemo,
   createRenderEffect,
   createSignal,
   onCleanup,
   useContext,
+  untrack,
   type Accessor,
   type JSX,
 } from 'solid-js';
@@ -36,11 +38,23 @@ export function createSpectralSnapshot(controller?: Accessor<SpectralController>
   return snapshot;
 }
 
+/** Subscribe to one controller value; equal selections retain their previous identity. */
+export function createSpectralSelector<Selection>(
+  selector: (snapshot: ControllerSnapshot) => Selection,
+  equals: (previous: Selection, next: Selection) => boolean = Object.is,
+  controller?: Accessor<SpectralController>,
+): Accessor<Selection> {
+  const snapshot = createSpectralSnapshot(controller);
+  return createMemo(() => selector(snapshot()), undefined, { equals });
+}
+
 type ViewerOptions = NonNullable<Parameters<typeof mountSpectrogram>[2]>;
 export interface ViewerProps {
   controller?: SpectralController;
   viewId?: ViewerOptions['viewId'];
   selectionMode?: ViewerOptions['selectionMode'];
+  display?: ViewerOptions['display'];
+  axes?: ViewerOptions['axes'];
   onError?: ViewerOptions['onError'];
   onRender?: ViewerOptions['onRender'];
   class?: string;
@@ -48,48 +62,76 @@ export interface ViewerProps {
   'aria-label'?: string;
 }
 
-function Viewer(props: ViewerProps & { mount: typeof mountSpectrogram }): JSX.Element {
+type InternalViewerProps = ViewerProps & {
+  kind: 'spectrogram' | 'waveform';
+  waveformStyle?: WaveformViewerOptions['waveformStyle'];
+  envelope?: WaveformViewerOptions['envelope'];
+  loadEnvelope?: WaveformViewerOptions['loadEnvelope'];
+};
+
+function Viewer(props: InternalViewerProps): JSX.Element {
   const [host, setHost] = createSignal<HTMLDivElement>();
+  const [update, setUpdate] = createSignal<(() => void) | undefined>();
   const context = useContext(ControllerContext);
   const controller = () => {
     const instance = props.controller ?? context?.();
     if (!instance) throw new Error('A SpectralProvider or controller is required');
     return instance;
   };
+  const options = () => ({
+    viewId: props.viewId,
+    selectionMode: props.selectionMode,
+    display: props.display,
+    axes: props.axes,
+    waveformStyle: props.waveformStyle,
+    onError: props.onError,
+    onRender: props.onRender,
+    envelope: props.envelope,
+    loadEnvelope: props.loadEnvelope,
+  });
   createRenderEffect(() => {
     const element = host();
+    const instance = controller();
+    const viewId = props.viewId;
+    const kind = props.kind;
     if (!element) return;
-    const cleanup = props.mount(element, controller(), {
-      viewId: props.viewId,
-      selectionMode: props.selectionMode,
-      onError: props.onError,
-      onRender: props.onRender,
+    if (kind === 'spectrogram') {
+      const mounted = mountSpectrogram(element, instance, untrack(options));
+      setUpdate(() => () => mounted.setOptions({ ...options(), viewId }));
+      onCleanup(() => {
+        setUpdate(undefined);
+        mounted();
+      });
+      return;
+    }
+
+    const waveOptions = () => ({
+      ...options(),
+      viewId,
+      selectionMode: props.selectionMode === 'time' ? ('time' as const) : undefined,
     });
-    onCleanup(cleanup);
+    const mounted = mountWaveform(element, instance, untrack(waveOptions));
+    setUpdate(() => () => mounted.setOptions(waveOptions()));
+    onCleanup(() => {
+      setUpdate(undefined);
+      mounted();
+    });
+  });
+  createRenderEffect(() => {
+    update()?.();
   });
   return <div ref={setHost} class={props.class} style={props.style} aria-label={props['aria-label']} />;
 }
 export function SpectrogramViewer(props: ViewerProps): JSX.Element {
-  return <Viewer {...props} mount={mountSpectrogram} />;
+  return <Viewer {...props} kind="spectrogram" />;
 }
 export function WaveformViewer(
   props: Omit<ViewerProps, 'selectionMode'> & {
     selectionMode?: WaveformViewerOptions['selectionMode'];
+    waveformStyle?: WaveformViewerOptions['waveformStyle'];
     envelope?: WaveformViewerOptions['envelope'];
     loadEnvelope?: WaveformViewerOptions['loadEnvelope'];
   },
 ): JSX.Element {
-  return (
-    <Viewer
-      {...props}
-      mount={(host, controller, options) =>
-        mountWaveform(host, controller, {
-          ...options,
-          selectionMode: props.selectionMode,
-          envelope: props.envelope,
-          loadEnvelope: props.loadEnvelope,
-        })
-      }
-    />
-  );
+  return <Viewer {...props} kind="waveform" />;
 }

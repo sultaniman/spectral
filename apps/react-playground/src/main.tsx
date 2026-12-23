@@ -1,4 +1,4 @@
-import { StrictMode, useCallback, useState } from 'react';
+import { StrictMode, useCallback, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createController } from '@spectral/controller';
 import { createPlayer, connectPlayer } from '@spectral/player';
@@ -9,18 +9,40 @@ import {
   SpectrogramViewer,
   WaveformViewer,
   useSpectralController,
-  useSpectralSnapshot,
+  useSpectralSelector,
 } from '@spectral/react';
-import { createDemoPcm } from '@spectral/playground-shared/demo-audio';
+import { createDemoPcm, defaultSpectrogramPlan } from '@spectral/playground-shared/demo-audio';
 import { createDemoWave } from '@spectral/playground-shared/playback';
-import { PlayerControls } from './PlayerControls.js';
 import { startPlaygroundAnalysis } from '@spectral/playground-shared/analysis';
+import {
+  SAMPLE_NAME,
+  applyWorkspaceTheme,
+  channelLabel,
+  defaultScaleVisibility,
+  displayChannelCount,
+  formatFrequency,
+  paletteGradient,
+  sameWorkspace,
+  scaleVisibilityOptions,
+  selectWorkspace,
+  setDisplayRange,
+  setFrequencyScale,
+  sourceChannelCount,
+  spectrumProfile,
+  workspaceThemeOptions,
+  type ScaleVisibility,
+  type WorkspaceTheme,
+} from '@spectral/playground-shared/workspace';
+import { PlayerControls } from './PlayerControls.js';
+import '@spectral/react/styles.css';
 import '@spectral/playground-shared/playground.css';
 
 const controller = createController();
+controller.setColorMap('grayscale');
 const player = createPlayer();
 const disconnectPlayer = connectPlayer(player, controller, { followPlayback: true });
 let loadRevision = 0;
+
 function loadSample() {
   loadRevision++;
   const pcm = createDemoPcm();
@@ -29,50 +51,141 @@ function loadSample() {
 }
 loadSample();
 
-function CustomSpectrum() {
-  const snapshot = useSpectralSnapshot();
-  const model = snapshot.tiled?.model ?? snapshot.spectrogram;
-  if (!model || model.time.count === 0 || !snapshot.display.intensity)
-    return <p className="empty">No spectrum available.</p>;
-  const timeRange = snapshot.timeRange;
-  const time =
-    snapshot.cursor?.timeSeconds ?? (timeRange ? (timeRange.min + timeRange.max) / 2 : model.time.coordinateAt(0));
-  const frame = model.time.indexAt(time) ?? 0;
-  const values = Array.from({ length: 48 }, (_, i) => {
-    const start = Math.floor((i * model.frequency.count) / 48);
-    const end = Math.max(start + 1, Math.floor(((i + 1) * model.frequency.count) / 48));
-    let peak = 0;
-    for (let bin = start; bin < Math.min(end, model.frequency.count); bin++) {
-      const value = model.displayValueAt
-        ? model.displayValueAt(snapshot.channelIndex ?? 0, frame, bin)
-        : model.valueAt(snapshot.channelIndex ?? 0, frame, bin);
-      if (value !== undefined) peak = Math.max(peak, snapshot.display.intensity!.toIntensity(value));
-    }
-    return peak;
-  });
+function SpectrumInspector({ showFrequencyAxis }: { showFrequencyAxis: boolean }) {
+  const s = useSpectralSelector(selectWorkspace, sameWorkspace);
+  const c = useSpectralController();
+  const { values, time, frequencyMax } = spectrumProfile(s);
+  const range = s.timeRange;
+  const channelCount = displayChannelCount(s);
+
   return (
-    <svg
-      className="custom-chart"
-      data-testid="custom-spectrum"
-      role="img"
-      aria-label="Custom spectrum profile"
-      viewBox="0 0 480 156"
-      preserveAspectRatio="none"
-    >
-      {values.map((value, i) => (
-        <rect key={i} x={i * 10} y={156 - Math.max(2, value * 150)} width="7" height={Math.max(2, value * 150)} />
-      ))}
-    </svg>
+    <section className="inspector-section spectrum-section">
+      <div className="panel-header">
+        <h2>Spectrum</h2>
+        <span className="technical-value">{time.toFixed(2)} s</span>
+      </div>
+      <div className="spectrum-chart">
+        {values.length ? (
+          <svg
+            className="custom-chart"
+            data-testid="custom-spectrum"
+            role="img"
+            aria-label="Custom spectrum profile"
+            viewBox="0 0 480 120"
+            preserveAspectRatio="none"
+          >
+            {[24, 48, 72, 96].map((y) => (
+              <line key={y} x1={0} x2={480} y1={y} y2={y} />
+            ))}
+            {values.map((value, i) => {
+              const step = 480 / values.length;
+              const height = Math.max(1, value * 116);
+              return <rect key={i} x={i * step} y={120 - height} width={Math.max(1, step - 3)} height={height} />;
+            })}
+          </svg>
+        ) : (
+          <p className="empty">Spectrum unavailable</p>
+        )}
+        {showFrequencyAxis && (
+          <div className="spectrum-axis">
+            <span>0 Hz</span>
+            <span>{formatFrequency(frequencyMax / 2)}</span>
+            <span>{formatFrequency(frequencyMax)}</span>
+          </div>
+        )}
+      </div>
+      <div className="range-label">
+        <span>{channelCount ? channelLabel(s.channelIndex ?? 0, channelCount) : 'Channel'}</span>
+        <span>Peak intensity</span>
+      </div>
+      <label className="inspect-time">
+        <span>Inspect time</span>
+        <input
+          type="range"
+          min={range?.min ?? 0}
+          max={range?.max ?? 1}
+          step="any"
+          value={Math.max(range?.min ?? 0, Math.min(range?.max ?? 1, time))}
+          disabled={!range}
+          onChange={(e) => c.setCursor({ viewId: 'custom-spectrum', timeSeconds: Number(e.target.value) })}
+        />
+      </label>
+    </section>
+  );
+}
+
+function PlotPane({
+  channel,
+  count,
+  waveform,
+  spectrogram,
+  scales,
+  onError,
+}: {
+  channel?: number;
+  count: number;
+  waveform: boolean;
+  spectrogram: boolean;
+  scales: ScaleVisibility;
+  onError: (cause: unknown) => void;
+}) {
+  const display = useMemo(() => (channel === undefined ? undefined : { channelIndex: channel }), [channel]);
+  const waveformAxes = useMemo(
+    () => ({ time: scales.time, vertical: scales.amplitude }),
+    [scales.time, scales.amplitude],
+  );
+  const spectrogramAxes = useMemo(
+    () => ({ time: scales.time, vertical: scales.frequency }),
+    [scales.time, scales.frequency],
+  );
+  const label = channel === undefined ? undefined : channelLabel(channel, count);
+
+  return (
+    <div className="plot-stack">
+      {label && (
+        <div className="channel-strip">
+          <span className="channel-marker">{channel === 0 ? 'L' : 'R'}</span>
+          <strong>{label} channel</strong>
+        </div>
+      )}
+      {waveform && (
+        <section className="plot-section waveform-section">
+          <div className="plot-title">
+            <h3>Waveform</h3>
+            <span>Amplitude</span>
+          </div>
+          <WaveformViewer className="plot-host waveform-host" display={display} axes={waveformAxes} onError={onError} />
+        </section>
+      )}
+      {spectrogram && (
+        <section className="plot-section spectrogram-section">
+          <div className="plot-title">
+            <h3>Spectrogram</h3>
+            <span>Power · STFT</span>
+          </div>
+          <SpectrogramViewer
+            className="plot-host spectrogram-host"
+            display={display}
+            axes={spectrogramAxes}
+            onError={onError}
+          />
+        </section>
+      )}
+    </div>
   );
 }
 
 function App() {
   const c = useSpectralController();
-  const s = useSpectralSnapshot();
+  const s = useSpectralSelector(selectWorkspace, sameWorkspace);
+  const [fileName, setFileName] = useState(SAMPLE_NAME);
   const [error, setError] = useState<string>();
   const [waveform, setWaveform] = useState(true);
   const [spectrogram, setSpectrogram] = useState(true);
   const [builtins, setBuiltins] = useState(true);
+  const [compare, setCompare] = useState(false);
+  const [scales, setScales] = useState(defaultScaleVisibility);
+  const [theme, setTheme] = useState<WorkspaceTheme>('dark');
   const onViewerError = useCallback(
     (cause: unknown) => setError(cause instanceof Error ? cause.message : 'Viewer error'),
     [],
@@ -80,7 +193,16 @@ function App() {
   const range = s.timeRange;
   const selection = s.selectionPreview ?? s.selections.at(-1);
   const analysisError = s.analysis.status === 'error' ? s.analysis.error : undefined;
-  const inspectTime = s.cursor?.timeSeconds ?? (range ? (range.min + range.max) / 2 : 0);
+  const channels = displayChannelCount(s);
+  const sourceChannels = sourceChannelCount(s);
+  const comparison = compare && channels >= 2;
+  const intensityRange = s.display.intensity?.options.range;
+  const dynamicRange = intensityRange ? intensityRange.max - intensityRange.min : 80;
+  const palette = typeof s.display.colorMapDefinition === 'string' ? s.display.colorMapDefinition : 'viridis';
+  const scale =
+    typeof s.display.viewportOptions.frequencyScale === 'string' ? s.display.viewportOptions.frequencyScale : 'linear';
+  const sampleRate = s.source?.sampleRate;
+  const ready = s.analysis.status === 'ready';
 
   async function openFile(file: File) {
     setError(undefined);
@@ -92,6 +214,8 @@ function App() {
       if (revision !== loadRevision) return;
       startPlaygroundAnalysis(c, source);
       player.setSource(file);
+      setFileName(file.name);
+      if (source.channels.length < 2) setCompare(false);
     } catch (cause) {
       if (revision === loadRevision) setError(cause instanceof Error ? cause.message : 'Could not open audio file');
     } finally {
@@ -104,112 +228,339 @@ function App() {
   }
 
   return (
-    <main className="playground">
-      <header className="playground-header">
-        <div>
-          <h1>Spectral playground</h1>
-          <p className="subtitle">Explore sound across time and frequency.</p>
+    <main className="studio">
+      <header className="studio-header">
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
+          <h1>Spectral</h1>
         </div>
-        <span className="framework-label">React</span>
-      </header>
-      <section className="toolbar" aria-label="View controls">
-        <button
-          className="primary"
-          onClick={() => {
-            setError(undefined);
-            loadSample();
-          }}
-        >
-          Load sample
-        </button>
-        <label>
-          Open audio{' '}
-          <input
-            type="file"
-            accept="audio/*"
-            onChange={(event) => {
-              const file = event.currentTarget.files?.[0];
-              if (file) void openFile(file);
+        <div className="recording">
+          <span className="recording-icon" aria-hidden="true" />
+          <div className="recording-text">
+            <strong title={fileName}>{fileName}</strong>
+            <span>
+              {sampleRate ? formatFrequency(sampleRate) : '—'} <span className="separator">/</span>{' '}
+              {sourceChannels === 2 ? 'Stereo' : sourceChannels === 1 ? 'Mono' : `${sourceChannels} channels`}{' '}
+              <span className="separator">/</span> {s.sourceDurationSeconds?.toFixed(2) ?? '—'} s
+            </span>
+          </div>
+        </div>
+        <div className="file-actions">
+          <label className="theme-picker">
+            Theme
+            <select
+              value={theme}
+              onChange={(event) => {
+                const next = event.target.value as WorkspaceTheme;
+                setTheme(next);
+                applyWorkspaceTheme(next);
+              }}
+            >
+              {workspaceThemeOptions.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            onClick={() => {
+              setError(undefined);
+              setFileName(SAMPLE_NAME);
+              loadSample();
             }}
-          />
-        </label>
-        <button onClick={() => c.zoom({ time: { factor: 2 } })}>Zoom in</button>
-        <button onClick={() => c.zoom({ time: { factor: 0.5 } })}>Zoom out</button>
-        <button onClick={() => c.pan({ time: -0.5 })}>Pan left</button>
-        <button onClick={() => c.pan({ time: 0.5 })}>Pan right</button>
-        <button onClick={() => c.resetViewport()}>Fit view</button>
-        <label>
-          Palette{' '}
-          <select onChange={(e) => c.setColorMap(e.target.value as 'viridis' | 'magma')}>
-            <option value="viridis">Viridis</option>
-            <option value="magma">Magma</option>
-          </select>
-        </label>
+          >
+            Load sample
+          </button>
+          <label className="file-picker primary">
+            <span className="icon icon-folder" aria-hidden="true" />
+            Open audio
+            <input
+              type="file"
+              accept="audio/*"
+              aria-label="Open audio"
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                if (file) void openFile(file);
+                event.currentTarget.value = '';
+              }}
+            />
+          </label>
+        </div>
+      </header>
+      <section className="studio-toolbar" aria-label="View controls">
+        <div className="view-tabs" aria-label="Workspace layout">
+          <button aria-pressed={!comparison} onClick={() => setCompare(false)}>
+            <span className="icon icon-timeline" aria-hidden="true" />
+            Single view
+          </button>
+          <button aria-pressed={comparison} disabled={channels < 2} onClick={() => setCompare(true)}>
+            <span className="icon icon-compare" aria-hidden="true" />
+            Compare channels
+          </button>
+        </div>
+        <div className="toolbar-navigation" aria-label="Timeline navigation">
+          <div className="tool-group">
+            <button
+              className="icon-button"
+              aria-label="Zoom out"
+              title="Zoom out"
+              disabled={!range}
+              onClick={() => c.zoomTime({ factor: 0.5 })}
+            >
+              <span className="icon icon-minus" aria-hidden="true" />
+            </button>
+            <button
+              className="icon-button"
+              aria-label="Zoom in"
+              title="Zoom in"
+              disabled={!range}
+              onClick={() => c.zoomTime({ factor: 2 })}
+            >
+              <span className="icon icon-plus" aria-hidden="true" />
+            </button>
+          </div>
+          <div className="tool-group">
+            <button
+              className="icon-button"
+              aria-label="Pan left"
+              title="Pan left"
+              disabled={!range}
+              onClick={() => c.panTime(-0.5)}
+            >
+              <span className="icon icon-left" aria-hidden="true" />
+            </button>
+            <button
+              className="icon-button"
+              aria-label="Pan right"
+              title="Pan right"
+              disabled={!range}
+              onClick={() => c.panTime(0.5)}
+            >
+              <span className="icon icon-right" aria-hidden="true" />
+            </button>
+          </div>
+          <button className="fit-button" aria-label="Fit view" disabled={!range} onClick={() => c.fitTime()}>
+            <span className="icon icon-fit" aria-hidden="true" />
+            Fit
+          </button>
+        </div>
+        <span className="toolbar-window">{range ? `${range.min.toFixed(2)} – ${range.max.toFixed(2)} s` : '—'}</span>
+        <span className="analysis-indicator" data-status={s.analysis.status}>
+          <i />
+          {ready
+            ? 'Analysis ready'
+            : s.analysis.status === 'running'
+              ? 'Analyzing audio'
+              : s.analysis.status === 'error'
+                ? 'Analysis failed'
+                : 'Waiting'}
+        </span>
       </section>
       {(error !== undefined || s.analysis.status === 'error') && (
         <p className="error" role="alert">
           {error ?? (analysisError instanceof Error ? analysisError.message : String(analysisError))}
         </p>
       )}
-      <PlayerControls />
       <div className="workspace">
         <div className="main-column">
-          <section className="panel">
-            <div className="panel-header">
-              <h2>Built-in views</h2>
+          <section className="timeline-panel" aria-label="Audio timeline">
+            <div className="timeline-heading">
+              <div>
+                <h2>{comparison ? 'Channel comparison' : 'Timeline'}</h2>
+                <span className="technical-value">
+                  {comparison ? 'Shared time' : channels ? channelLabel(s.channelIndex ?? 0, channels) : '—'}
+                </span>
+              </div>
+              {builtins && spectrogram && scales.legend && intensityRange && (
+                <div className="color-legend">
+                  <span>{intensityRange.min.toFixed(0)} dB</span>
+                  <i style={{ background: paletteGradient(s) }} />
+                  <span>{intensityRange.max.toFixed(0)} dB</span>
+                </div>
+              )}
             </div>
-            <div className="toolbar">
+            {builtins && (waveform || spectrogram) ? (
+              <div className={`plot-layout${comparison ? ' comparison-layout' : ''}`}>
+                {comparison ? (
+                  <>
+                    <PlotPane
+                      key="left"
+                      channel={0}
+                      count={channels}
+                      waveform={waveform}
+                      spectrogram={spectrogram}
+                      scales={scales}
+                      onError={onViewerError}
+                    />
+                    <PlotPane
+                      key="right"
+                      channel={1}
+                      count={channels}
+                      waveform={waveform}
+                      spectrogram={spectrogram}
+                      scales={scales}
+                      onError={onViewerError}
+                    />
+                  </>
+                ) : (
+                  <PlotPane
+                    key="single"
+                    count={channels}
+                    waveform={waveform}
+                    spectrogram={spectrogram}
+                    scales={scales}
+                    onError={onViewerError}
+                  />
+                )}
+              </div>
+            ) : (
+              <div className="timeline-empty">
+                <span className="icon icon-timeline" aria-hidden="true" />
+                <h3>Plots hidden</h3>
+                <button
+                  onClick={() => {
+                    setBuiltins(true);
+                    if (!waveform && !spectrogram) {
+                      setWaveform(true);
+                      setSpectrogram(true);
+                    }
+                  }}
+                >
+                  Show plots
+                </button>
+              </div>
+            )}
+            <div className="timeline-foot">
+              {scales.time && <span>Time in seconds</span>}
+              <div className="layer-key">
+                <span>
+                  <i className="key-playhead" />
+                  Playhead
+                </span>
+                <span>
+                  <i className="key-cursor" />
+                  Cursor
+                </span>
+                <span>
+                  <i className="key-selection" />
+                  Selection
+                </span>
+              </div>
+            </div>
+          </section>
+        </div>
+        <aside className="side-column" aria-label="Analysis inspector">
+          <div className="inspector-heading">
+            <span className="icon icon-inspector" aria-hidden="true" />
+            <h2>Inspector</h2>
+          </div>
+          <section className="inspector-section display-section">
+            <div className="panel-header">
+              <h2>Display</h2>
+            </div>
+            <div className="control-row view-checkboxes">
               <label className="checkbox-row">
-                <input type="checkbox" checked={builtins} onChange={(e) => setBuiltins(e.target.checked)} /> Built-in
-                plots
+                <input
+                  type="checkbox"
+                  aria-label="Built-in plots"
+                  checked={builtins}
+                  onChange={(event) => setBuiltins(event.target.checked)}
+                />
+                Plots
               </label>
               <label className="checkbox-row">
-                <input type="checkbox" checked={waveform} onChange={(e) => setWaveform(e.target.checked)} /> Waveform
+                <input type="checkbox" checked={waveform} onChange={(event) => setWaveform(event.target.checked)} />
+                Waveform
               </label>
               <label className="checkbox-row">
-                <input type="checkbox" checked={spectrogram} onChange={(e) => setSpectrogram(e.target.checked)} />{' '}
+                <input
+                  type="checkbox"
+                  checked={spectrogram}
+                  onChange={(event) => setSpectrogram(event.target.checked)}
+                />
                 Spectrogram
               </label>
             </div>
-            {builtins && waveform && (
-              <>
-                <div className="panel-header">
-                  <h3>Waveform</h3>
-                </div>
-                <WaveformViewer className="plot-host waveform-host" onError={onViewerError} />
-              </>
-            )}
-            {builtins && spectrogram && (
-              <>
-                <div className="panel-header">
-                  <h3>Spectrogram</h3>
-                </div>
-                <SpectrogramViewer className="plot-host spectrogram-host" onError={onViewerError} />
-              </>
-            )}
-          </section>
-        </div>
-        <aside className="side-column">
-          <section className="panel">
-            <div className="panel-header">
-              <h2>Custom spectrum</h2>
-            </div>
-            <CustomSpectrum />
-            <p className="hint">Peak intensity across frequency at the inspected time.</p>
+            <fieldset className="scale-visibility">
+              <legend>Scales</legend>
+              {scaleVisibilityOptions.map(({ key, label }) => (
+                <label key={key} className="checkbox-row">
+                  <input
+                    type="checkbox"
+                    checked={scales[key]}
+                    onChange={(event) => setScales({ ...scales, [key]: event.target.checked })}
+                  />
+                  {label}
+                </label>
+              ))}
+            </fieldset>
             <label className="control-row">
-              Inspect time{' '}
+              <span>{comparison ? 'Inspect channel' : 'Channel'}</span>
+              <select
+                aria-label="Channel"
+                value={s.channelIndex ?? 0}
+                disabled={channels <= 1}
+                onChange={(event) => c.setChannelIndex(Number(event.target.value))}
+              >
+                {Array.from({ length: Math.max(1, channels) }, (_, index) => (
+                  <option key={index} value={index}>
+                    {channelLabel(index, Math.max(1, channels))}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="control-row">
+              <span>Frequency scale</span>
+              <select
+                value={scale}
+                disabled={!s.viewportModel}
+                onChange={(event) => setFrequencyScale(c, event.target.value as 'linear' | 'log')}
+              >
+                <option value="linear">Linear</option>
+                <option value="log">Logarithmic</option>
+              </select>
+            </label>
+            <label className="control-row">
+              <span>Palette</span>
+              <select
+                value={palette}
+                onChange={(event) => c.setColorMap(event.target.value as 'viridis' | 'magma' | 'grayscale')}
+              >
+                <option value="viridis">Viridis</option>
+                <option value="magma">Magma</option>
+                <option value="grayscale">Grayscale</option>
+              </select>
+            </label>
+            <label className="range-field">
+              <span className="range-label">
+                <span>Dynamic range</span>
+                <strong>{dynamicRange.toFixed(0)} dB</strong>
+              </span>
               <input
                 type="range"
-                min={range?.min ?? 0}
-                max={range?.max ?? 1}
-                step="any"
-                value={Math.max(range?.min ?? 0, Math.min(range?.max ?? 1, inspectTime))}
-                disabled={!range}
-                onChange={(e) => c.setCursor({ viewId: 'custom-spectrum', timeSeconds: Number(e.target.value) })}
+                aria-label="Dynamic range"
+                min={20}
+                max={80}
+                step={5}
+                value={Math.min(80, Math.max(20, dynamicRange))}
+                disabled={!intensityRange}
+                onChange={(event) => setDisplayRange(c, Number(event.target.value))}
               />
+              <span className="range-label">
+                <span>20 dB</span>
+                <span>80 dB</span>
+              </span>
             </label>
           </section>
-          <section className="panel">
+          <SpectrumInspector showFrequencyAxis={scales.frequency} />
+          <section className="inspector-section readout-section">
             <div className="panel-header">
               <h2>Readout</h2>
               <span className="status" data-testid="analysis-status" role="status">
@@ -231,7 +582,7 @@ function App() {
               )}
               <div>
                 <dt>Source</dt>
-                <dd>{s.source ? `${s.sourceDurationSeconds?.toFixed(2) ?? '—'} s` : 'None'}</dd>
+                <dd>{s.sourceDurationSeconds?.toFixed(2) ?? '—'} s</dd>
               </div>
               <div>
                 <dt>Viewport</dt>
@@ -256,6 +607,13 @@ function App() {
                 </dd>
               </div>
             </dl>
+            <button
+              className="clear-selection"
+              disabled={!selection}
+              onClick={() => c.updateSelection({ type: 'clear' })}
+            >
+              Clear selection
+            </button>
             {s.tiled?.limited && (
               <p className="hint">
                 {s.tiled.overviewActive
@@ -265,12 +623,19 @@ function App() {
                   : 'This view exceeds the tile cache. Zoom in or pan to inspect another region.'}
               </p>
             )}
+            <div className="transform-meta">
+              <span>FFT {defaultSpectrogramPlan.stft.fftSize}</span>
+              <span>Hop {defaultSpectrogramPlan.stft.hopSize}</span>
+              <span>Hann</span>
+            </div>
           </section>
         </aside>
       </div>
+      <PlayerControls />
     </main>
   );
 }
+
 const root = createRoot(document.getElementById('root')!);
 root.render(
   <StrictMode>

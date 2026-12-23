@@ -445,6 +445,8 @@ Deterministic fixtures include silence, sinusoids, closely spaced tones, chirps,
 
 Cover sample rates of 8, 16, 44.1, 48, and 96 kHz where relevant.
 
+The [cross-library and real-audio validation decision](../adr/cross-library-and-real-audio-validation.md) extends the synthetic fixtures with independent library comparisons and versioned, licensed recording excerpts. The comparison configuration translates reference-library framing, scaling, and feature conventions to the applicable Spectral contract.
+
 Python fixture generation records:
 
 - Input and expected output arrays.

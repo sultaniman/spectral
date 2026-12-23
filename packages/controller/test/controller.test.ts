@@ -22,6 +22,80 @@ function power(source: PcmSignal) {
 }
 
 describe('headless controller', () => {
+  it('navigates a waveform timeline and reconciles it with results and source replacements', () => {
+    const controller = createController();
+    const source = pcm(10);
+    controller.setSource(source, sourceId);
+    controller.zoomTime({ factor: 2, anchor: 0 });
+    expect(controller.getSnapshot().timeRange).toEqual({ min: 0, max: 0.625 });
+    controller.panTime(1);
+    expect(controller.getSnapshot().timeRange).toEqual({ min: 0.625, max: 1.25 });
+    const before = controller.getSnapshot();
+    expect(() => controller.setTimeRange({ min: -1, max: 1 })).toThrow();
+    expect(() => controller.zoomTime({ factor: 0 })).toThrow();
+    expect(controller.getSnapshot()).toBe(before);
+
+    controller.setResult(power(source));
+    expect(controller.getSnapshot().timeRange).toEqual({ min: 0.625, max: 1.25 });
+    expect(controller.getSnapshot().timeRange).toBe(controller.getSnapshot().viewport?.timeSeconds);
+    controller.fitTime();
+    expect(controller.getSnapshot().timeRange).toEqual(controller.getSnapshot().viewportModel?.bounds.timeSeconds);
+    expect(controller.getSnapshot().timeRange!.max).toBeGreaterThan(controller.getSnapshot().sourceDurationSeconds!);
+
+    controller.setTimeRange({ min: 0.75, max: 1.25 });
+    controller.setSource(pcm(8), sourceId);
+    expect(controller.getSnapshot().timeRange).toEqual({ min: 0.5, max: 1 });
+    controller.zoom({ time: { factor: 2 } });
+    controller.pan({ time: -1 });
+    expect(controller.getSnapshot().timeRange).toEqual({ min: 0.375, max: 0.625 });
+    controller.resetViewport();
+    expect(controller.getSnapshot().timeRange).toEqual({ min: 0, max: 1 });
+  });
+
+  it('supports result-only navigation and unknown or empty timelines', () => {
+    const controller = createController();
+    expect(() => controller.setTimeRange({ min: 0, max: 1 })).toThrow('known timeline');
+    controller.fitTime();
+    controller.setSource(pcm(0));
+    expect(controller.getSnapshot().timeRange).toBeUndefined();
+    controller.setSource(undefined);
+    controller.setResult(power(pcm(10)), sourceId);
+    controller.setTimeRange({ min: 0.5, max: 1 });
+    expect(controller.getSnapshot().viewport?.timeSeconds).toEqual({ min: 0.5, max: 1 });
+    controller.panTime(1);
+    expect(controller.getSnapshot().viewport?.timeSeconds).toEqual({ min: 1, max: 1.5 });
+    controller.fitTime();
+    expect(controller.getSnapshot().timeRange).toEqual({ min: 0, max: 1.5 });
+  });
+
+  it('retains the latest waveform window when asynchronous analysis completes', async () => {
+    const controller = createController();
+    const input = pcm(16);
+    const source: AudioSource = {
+      precision: input.precision,
+      sampleRate: input.sampleRate,
+      sampleUnit: input.sampleUnit,
+      frameCount: input.frameCount,
+      channelCount: input.channels.length,
+      seekable: true,
+      read: async () => {
+        throw new Error('not used');
+      },
+    };
+    controller.setSource(source);
+    let finish!: (value: ReturnType<typeof power>) => void;
+    const pending = controller.analyze(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    controller.setTimeRange({ min: 0.5, max: 1 });
+    finish(power(input));
+    await pending;
+    expect(controller.getSnapshot().timeRange).toEqual({ min: 0.5, max: 1 });
+  });
+
   it('exposes stable shared snapshots, borrowed data, and viewport and display actions', () => {
     const controller = createController();
     const { getSnapshot, subscribe } = controller;
@@ -332,6 +406,9 @@ describe('tiled controller', () => {
     controller.zoom({ frequency: { factor: 2 } });
     await Promise.resolve();
     expect(loadTile).toHaveBeenCalledTimes(calls);
+    controller.setTimeRange({ min: 0, max: 0.5 });
+    expect(controller.getSnapshot().tiled?.visibleFrames).toEqual({ start: 0, endExclusive: 1 });
+    await vi.waitFor(() => expect(loadTile.mock.calls.length).toBeGreaterThan(calls));
     controller.setResult(power(signal));
     expect(controller.getSnapshot().tiled).toBeUndefined();
     expect(controller.getSnapshot().result).toBeDefined();

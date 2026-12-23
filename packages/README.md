@@ -172,6 +172,24 @@ pnpm exec oxfmt validation/fixtures/acoustic-features.json
 pnpm validation:acoustic-features:report
 ```
 
+### Cross-library and real-audio validation
+
+The public analysis pipeline is also compared against pinned librosa and SciPy reference values using deterministic signals and [licensed recording excerpts](../validation/audio/README.md). See the [validation decision](../docs/adr/cross-library-and-real-audio-validation.md) for the corresponding numerical conventions and provenance.
+
+Run the comparison tests and regenerate their numerical report from the committed fixtures:
+
+```sh
+pnpm validation:cross-library:report
+```
+
+To regenerate the reference data with the pinned Python environment from above:
+
+```sh
+"$venv_dir/bin/python" validation/python/generate_cross_library_fixtures.py
+pnpm exec oxfmt validation/fixtures/cross-library.json
+pnpm validation:cross-library:report
+```
+
 ## `@spectral/audio-file`
 
 Read WAV and MP3 metadata and decode files to PCM with Web Audio. [Usage and format coverage](./audio-file/README.md)
@@ -687,6 +705,47 @@ function CustomReadout() {
 ```
 
 Each package exports `WaveformViewer` and `useSpectralController` as well. A React consumer can pass an explicit controller to the hook, and a Solid consumer can pass a controller accessor to `createSpectralSnapshot`. Providers are optional for explicit controllers. Viewer elements need a sized host. An optional waveform envelope or custom loader lets integrations provide waveform data; the viewer also requests envelopes asynchronously for supported sources. See the [worker reduction decision](../docs/adr/worker-reductions.md).
+
+### Default styles and customization
+
+Import the optional stylesheet using `@spectral/react/styles.css`, `@spectral/solid/styles.css`, or `@spectral/viewer/styles.css` for the browser viewer. All three expose the same framework-independent monochrome recipe. Components use a light baseline without a theme scope. Wrap any collection of components in an element with `data-spectral-theme="light"` or `data-spectral-theme="dark"` to choose a theme locally.
+
+```tsx
+import { PlayPauseButton, SeekSlider } from '@spectral/react';
+import '@spectral/react/styles.css';
+
+<section data-spectral-theme="dark" className="my-transport">
+  <PlayPauseButton />
+  <SeekSlider />
+</section>;
+```
+
+```css
+.my-transport {
+  --spectral-accent: #d7cdff;
+  --spectral-accent-foreground: #111;
+  --spectral-control-radius: 6px;
+  --spectral-slider-thumb-size: 16px;
+}
+```
+
+The recipe styles documented `data-spectral-component` and `data-spectral-part` attributes inside the `spectral` cascade layer. Normal application CSS and per-instance `--spectral-*` values can customize individual parts. Importing the stylesheet only affects Spectral parts and explicit theme scopes. Components remain usable with completely application-defined styling. Choose spectrogram colors through the controller or plot display API.
+
+The Solid adapter also exports `Button`, `Select`, `Checkbox` and a controlled `RangeSlider`. The range, seek and volume sliders use the same named parts and styling variables. The native controls share the stylesheet's `controlSize` presets (`sm`, `md`, `lg` for buttons and selects).
+
+Common tokens include `--spectral-text-xs` through `--spectral-text-xl`, `--spectral-font-family`, `--spectral-font-mono`, `--spectral-line-height-normal`, `--spectral-space-1` through `--spectral-space-5`, and the `--spectral-control-height*` sizes. Slider controls expose `--spectral-slider-track-height`, `--spectral-slider-track-radius`, `--spectral-slider-track`, `--spectral-slider-fill`, `--spectral-slider-thumb-size`, `--spectral-slider-thumb-radius` and `--spectral-slider-thumb-color`.
+
+Solid's `WaveformViewer` accepts `waveformStyle` for bar geometry. Use CSS for the waveform fill, opacity, stroke and axis presentation.
+
+```tsx
+<WaveformViewer
+  class="compact-waveform"
+  waveformStyle={{ mode: 'signed', gapRatio: 0.1, borderRadius: 0, minBarHeight: 1 }}
+  style={{ height: '120px', '--spectral-waveform': '#aaa', '--spectral-waveform-bar-opacity': '0.8' }}
+/>
+```
+
+`gapRatio` controls the spacing within each envelope bucket, `borderRadius` controls its corner radius, and `mode` selects symmetric peaks or signed extrema. These options update the existing viewer without remounting. The waveform surface exposes each SVG rectangle with `data-spectral-part="bar"` for finer styling.
 
 The framework adapters unsubscribe and remove their view resources on unmount. The caller owns controller disposal and can replace source or analysis results through the controller API independently of the visual components. See the [framework binding decision](../docs/adr/react-and-solid-bindings.md) and [playground instructions](../apps/README.md).
 

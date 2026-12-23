@@ -1,4 +1,5 @@
 """Generate decibel references from committed quantized scalar fixtures."""
+
 import hashlib
 import json
 from pathlib import Path
@@ -33,11 +34,7 @@ for fixture, metadata in zip(scalars["fixtures"], stft["fixtures"], strict=True)
                 with np.errstate(divide="ignore"):
                     db = factor * (np.log10(values) - np.log10(config["reference"]))
 
-                outputs[quantity].append(
-                    np.maximum(db, config["floorDb"])
-                    .astype(metadata["outputPrecision"])
-                    .tolist()
-                )
+                outputs[quantity].append(np.maximum(db, config["floorDb"]).astype(metadata["outputPrecision"]).tolist())
 
         channels.append(outputs)
 

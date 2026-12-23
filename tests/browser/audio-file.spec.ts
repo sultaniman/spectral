@@ -1,7 +1,72 @@
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
+import audioFixtures from '../../validation/audio/manifest.json' with { type: 'json' };
 
 const origin = 'http://spectral.test';
+
+for (const recording of audioFixtures.recordings) {
+  test(`decodes ${recording.id} at its native rate within one PCM16 step`, async ({ page }) => {
+    const url = `/real-audio/${recording.file}`;
+    const path = fileURLToPath(new URL(`../../validation/audio/${recording.file}`, import.meta.url));
+    await page.route(`${origin}${url}`, (route) => route.fulfill({ contentType: 'audio/wav', path }));
+
+    const decoded = await page.evaluate(
+      async ({ url, sampleRate, channelCount }) => {
+        const audioModuleUrl = '/audio-file.js';
+        const { decodeAudio, parseAudioMetadata } = (await import(
+          audioModuleUrl
+        )) as typeof import('../../packages/audio-file/src/index.js');
+        const bytes = await (await fetch(url)).arrayBuffer();
+        const metadata = parseAudioMetadata(bytes);
+        const pcm = await decodeAudio(bytes, new OfflineAudioContext(channelCount, 1, sampleRate));
+
+        // The committed excerpts have a canonical PCM16 WAV header and interleaved sample data.
+        const headerLength = 44;
+        const bytesPerSample = 2;
+        const pcm16Scale = 32768;
+        const view = new DataView(bytes);
+        const matchesCanonicalHeader = String.fromCharCode(...new Uint8Array(bytes, 36, 4)) === 'data';
+        const encodedFrameCount = (bytes.byteLength - headerLength) / (channelCount * bytesPerSample);
+        let maxSampleError = 0;
+
+        for (const [channelIndex, channel] of pcm.channels.entries()) {
+          for (let frame = 0; frame < channel.length; frame++) {
+            const sampleIndex = frame * channelCount + channelIndex;
+            const expected = view.getInt16(headerLength + sampleIndex * bytesPerSample, true) / pcm16Scale;
+            maxSampleError = Math.max(maxSampleError, Math.abs(channel[frame] - expected));
+          }
+        }
+
+        return {
+          metadata,
+          sampleRate: pcm.sampleRate,
+          frameCount: pcm.frameCount,
+          channelCount: pcm.channels.length,
+          matchesCanonicalHeader,
+          encodedFrameCount,
+          maxSampleError,
+        };
+      },
+      { url, sampleRate: recording.sampleRate, channelCount: recording.channelCount },
+    );
+
+    expect(decoded.metadata).toMatchObject({
+      format: 'wav',
+      codec: 'pcm-integer',
+      bitDepth: 16,
+      sampleRate: recording.sampleRate,
+      channelCount: recording.channelCount,
+      durationSeconds: recording.frameCount / recording.sampleRate,
+    });
+    expect(decoded.sampleRate).toBe(recording.sampleRate);
+    expect(decoded.frameCount).toBe(recording.frameCount);
+    expect(decoded.channelCount).toBe(recording.channelCount);
+    expect(decoded.matchesCanonicalHeader).toBe(true);
+    expect(decoded.encodedFrameCount).toBe(recording.frameCount);
+    // Browser PCM-to-float conversion may use a different rounding or scaling convention.
+    expect(decoded.maxSampleError).toBeLessThanOrEqual(1 / 32768);
+  });
+}
 
 function stereoWav(): Buffer {
   const sampleRate = 44_100;

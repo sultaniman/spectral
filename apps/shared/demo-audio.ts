@@ -7,33 +7,51 @@ export const defaultSpectrogramPlan = {
   decibels: { reference: 65536, floorDb: -80 },
 } as const satisfies SpectrogramAnalysisPlan;
 
-/** A short deterministic signal with harmonics, glides, and transients for inspecting frequency and time. */
+/** A short deterministic stereo study with harmonics, glides and transients. */
 export function createDemoPcm(): PcmSignal {
   const sampleRate = 24000;
   const duration = 6;
   const frameCount = sampleRate * duration;
-  const samples = new Float32Array(frameCount);
+  const left = new Float32Array(frameCount);
+  const right = new Float32Array(frameCount);
+  let noiseState = 17;
 
   for (let frame = 0; frame < frameCount; frame++) {
     const time = frame / sampleRate;
+    const note = Math.floor(time / 1.5);
     const noteTime = time % 1.5;
-    const attack = Math.min(1, noteTime / 0.06);
-    const release = Math.min(1, (1.5 - noteTime) / 0.18);
-    const phase = 2 * Math.PI * (180 * time + 55 * time * time);
-    const harmonics = Math.sin(phase) + 0.32 * Math.sin(phase * 2) + 0.15 * Math.sin(phase * 3);
-    const glide = Math.sin(2 * Math.PI * (2200 * time - 110 * time * time));
-    const pulse = Math.exp(-noteTime * 28) * Math.sin(2 * Math.PI * 3100 * time);
-    const modulation = 0.66 + 0.34 * Math.sin(2 * Math.PI * 2 * time);
+    const attack = Math.min(1, noteTime / 0.035);
+    const release = Math.min(1, (1.5 - noteTime) / 0.22);
+    const fundamental = [220, 330, 470, 260][note];
+    const sweep = [135, -72, 90, 180][note];
+    const phase = 2 * Math.PI * (fundamental * noteTime + sweep * noteTime * noteTime);
+    const harmonics =
+      Math.sin(phase) +
+      0.35 * Math.sin(phase * 2) +
+      0.18 * Math.sin(phase * 3) +
+      0.11 * Math.sin(phase * 5) +
+      0.055 * Math.sin(phase * 7);
+    const glide = Math.sin(2 * Math.PI * ((5000 - note * 700) * noteTime - 700 * noteTime * noteTime));
+    const pulse = Math.exp(-noteTime * 42);
+    noiseState = (Math.imul(noiseState, 1664525) + 1013904223) >>> 0;
+    const noise = (noiseState / 0xffffffff) * 2 - 1;
+    const modulation = 0.72 + 0.28 * Math.sin(2 * Math.PI * (1.2 + note * 0.4) * noteTime);
+    const envelope = attack * release * modulation;
 
-    samples[frame] = 0.48 * harmonics * attack * release * modulation + 0.09 * glide * release + 0.12 * pulse;
+    left[frame] = 0.42 * harmonics * envelope + 0.09 * glide * attack * release + 0.12 * noise * pulse;
+    right[frame] =
+      0.33 * harmonics * envelope +
+      0.075 * Math.sin(2 * Math.PI * (1700 * noteTime + 880 * noteTime * noteTime)) * attack * release +
+      0.055 * Math.sin(phase * 4) * envelope +
+      0.08 * noise * pulse;
   }
 
   return {
     sampleRate,
     frameCount,
     sampleUnit: null,
-    channelLabels: ['Mono'],
+    channelLabels: ['Left', 'Right'],
     precision: 'float32',
-    channels: [samples],
+    channels: [left, right],
   };
 }

@@ -1,89 +1,52 @@
-import { usePlayer, usePlayerSnapshot } from '@spectral/react';
-import { formatPlaybackTime } from '@spectral/playground-shared/playback';
+import {
+  CurrentTime,
+  Duration,
+  LoopToggle,
+  MuteButton,
+  PlaybackRateSelect,
+  PlayerStatus,
+  PlayPauseButton,
+  SeekSlider,
+  StopButton,
+  usePlayerSelector,
+  VolumeSlider,
+} from '@spectral/react';
+import { formatClock } from '@spectral/playground-shared/workspace';
 
 export function PlayerControls() {
-  const player = usePlayer();
-  const snapshot = usePlayerSnapshot();
-  const hasSource = snapshot.source !== undefined;
-  const duration = snapshot.durationSeconds ?? 0;
-  const error = snapshot.error;
+  const error = usePlayerSelector((snapshot) => snapshot.error);
 
   return (
-    <section className="panel player-panel" aria-label="Audio player">
-      <div className="panel-header">
-        <h2>Player</h2>
-        <span className="status" data-testid="player-status" role="status">
-          {snapshot.status}
-        </span>
-      </div>
+    <section className="player-panel" aria-label="Audio player">
       <div className="player-transport">
-        <button
-          className="primary"
-          disabled={!hasSource}
-          onClick={() => {
-            if (snapshot.playing) player.pause();
-            else void player.play().catch(() => {});
-          }}
-        >
-          {snapshot.playing ? 'Pause' : 'Play'}
-        </button>
-        <button disabled={!hasSource} onClick={player.stop}>
-          Stop
-        </button>
-        <label className="player-position">
-          <span className="player-time" data-testid="player-time">
-            {formatPlaybackTime(snapshot.timeSeconds)}
-          </span>
-          <input
-            aria-label="Playback position"
-            type="range"
-            min={0}
-            max={duration || 1}
-            step="any"
-            value={Math.min(duration, snapshot.timeSeconds)}
-            disabled={!duration}
-            onChange={(event) => player.seek(Number(event.currentTarget.value))}
-          />
-          <span className="player-time">{formatPlaybackTime(snapshot.durationSeconds)}</span>
-        </label>
+        <div className="transport-buttons">
+          <PlayPauseButton className="primary transport-play">
+            <span className="icon icon-playback" aria-hidden="true" />
+          </PlayPauseButton>
+          <StopButton className="transport-stop" title="Stop">
+            <span className="icon icon-stop" aria-hidden="true" />
+          </StopButton>
+        </div>
+        <div className="player-position">
+          <CurrentTime className="player-time current-time" data-testid="player-time" format={formatClock} />
+          <SeekSlider />
+          <Duration className="player-time duration-time" format={formatClock} />
+        </div>
       </div>
       <div className="player-settings">
-        <button onClick={() => player.setMuted(!snapshot.muted)} aria-pressed={snapshot.muted}>
-          {snapshot.muted ? 'Unmute' : 'Mute'}
-        </button>
+        <div className="volume-control">
+          <MuteButton className="volume-button">
+            <span className="icon icon-volume" aria-hidden="true" />
+          </MuteButton>
+          <VolumeSlider />
+        </div>
         <label className="control-row">
-          Volume{' '}
-          <input
-            type="range"
-            min="0"
-            max="1"
-            step="0.01"
-            value={snapshot.volume}
-            onChange={(event) => player.setVolume(Number(event.currentTarget.value))}
-          />
-        </label>
-        <label className="control-row">
-          Speed{' '}
-          <select
-            value={snapshot.playbackRate}
-            onChange={(event) => player.setPlaybackRate(Number(event.currentTarget.value))}
-          >
-            <option value="0.5">0.5×</option>
-            <option value="0.75">0.75×</option>
-            <option value="1">1×</option>
-            <option value="1.25">1.25×</option>
-            <option value="1.5">1.5×</option>
-            <option value="2">2×</option>
-          </select>
+          Speed <PlaybackRateSelect />
         </label>
         <label className="checkbox-row">
-          <input
-            type="checkbox"
-            checked={snapshot.loop}
-            onChange={(event) => player.setLoop(event.currentTarget.checked)}
-          />{' '}
-          Loop
+          <LoopToggle /> Loop
         </label>
+        <PlayerStatus className="player-status" data-testid="player-status" />
       </div>
       {error !== undefined && (
         <p className="error" role="alert">

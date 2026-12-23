@@ -1,0 +1,38 @@
+import { createSignal } from 'solid-js';
+import { render } from 'solid-js/web';
+import { WaveformViewer } from '../../../packages/solid/src/bindings.js';
+import { state } from '@spectral/viewer';
+
+export async function run() {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const [channel, setChannel] = createSignal(0);
+  const initial = () => {};
+  const callback = () => {};
+  const [observer, setObserver] = createSignal(() => initial);
+  const controller = {} as never;
+  const dispose = render(
+    () => (
+      <WaveformViewer
+        controller={controller}
+        viewId="stable"
+        display={{ channelIndex: channel() }}
+        onRender={observer()}
+      />
+    ),
+    host,
+  );
+  const mounts = state.mounts;
+  const node = host.querySelector('[data-fixture]');
+  setChannel(1);
+  setObserver(() => callback);
+  const result = {
+    mounts,
+    after: state.mounts,
+    sameNode: node === host.querySelector('[data-fixture]'),
+    channel: state.options.display.channelIndex,
+    callback: state.options.onRender === callback,
+  };
+  dispose();
+  return { ...result, cleaned: state.unmounts === state.mounts };
+}

@@ -37,6 +37,7 @@ import {
 } from './interaction.js';
 import { sourceChannelCount, validateControllerSource } from './source.js';
 import { createSnapshotStore } from './store.js';
+import { panTimeRange, reconcileTimeRange, snapshotTimeRange, zoomTimeRange } from './timeline.js';
 import type {
   AnalysisExecutor,
   AnalysisState,
@@ -208,7 +209,12 @@ export function createController(options: ControllerOptions = {}): SpectralContr
       source,
       sourceId,
       sourceDurationSeconds: duration,
-      timeRange: waveTimeRange(undefined, duration),
+      timeRange: (() => {
+        const bounds = waveTimeRange(undefined, duration);
+        return bounds && previous.sourceId !== undefined && sourceId === previous.sourceId
+          ? reconcileTimeRange(previous.timeRange, bounds)
+          : bounds;
+      })(),
       channelIndex: metadata === undefined ? undefined : 0,
     };
 
@@ -335,10 +341,17 @@ export function createController(options: ControllerOptions = {}): SpectralContr
     let viewportOptions = previous.display.viewportOptions;
     let prepared: ReturnType<typeof prepareViewport>;
     try {
-      prepared = prepareViewport(tiled.model, viewportOptions, previous.viewport);
+      const sourceBounds = waveTimeRange(undefined, previous.sourceDurationSeconds);
+      const fullSource = sourceBounds && sameRange(previous.timeRange, sourceBounds);
+      prepared = prepareViewport(
+        tiled.model,
+        viewportOptions,
+        previous.viewport,
+        fullSource ? undefined : previous.timeRange,
+      );
     } catch {
       viewportOptions = snapshotViewportOptions({ frequencyScale: 'linear' });
-      prepared = prepareViewport(tiled.model, viewportOptions, undefined);
+      prepared = prepareViewport(tiled.model, viewportOptions, undefined, previous.timeRange);
     }
     const previousQuantity = previous.tiled?.model.metadata.quantity ?? previous.result?.quantity;
     const existingIntensity = previous.display.intensity;
@@ -358,7 +371,7 @@ export function createController(options: ControllerOptions = {}): SpectralContr
         result: undefined,
         spectrogram: undefined,
         ...prepared,
-        timeRange: waveTimeRange(prepared.viewport, previous.sourceDurationSeconds),
+        timeRange: prepared.viewport?.timeSeconds ?? previous.timeRange,
         display: Object.freeze({ ...previous.display, viewportOptions, intensity }),
         analysis: prepared.viewport ? Object.freeze({ status: 'running', progress: 0 }) : READY,
       });
@@ -398,7 +411,7 @@ export function createController(options: ControllerOptions = {}): SpectralContr
     const revision = analysisRevision;
     patch({
       ...prepared,
-      timeRange: waveTimeRange(prepared.viewport, previous.sourceDurationSeconds),
+      timeRange: prepared.viewport?.timeSeconds ?? previous.timeRange,
       display: Object.freeze({ ...previous.display, viewportOptions }),
     });
     if (analysisRevision === revision) requestTiled();
@@ -421,6 +434,25 @@ export function createController(options: ControllerOptions = {}): SpectralContr
     const revision = analysisRevision;
     patch({ viewport: next, timeRange: next.timeSeconds });
     if (analysisRevision === revision) requestTiled();
+  }
+
+  function timeBounds(snapshot: ControllerSnapshot): NumericRange | undefined {
+    return snapshot.viewportModel?.bounds.timeSeconds ?? waveTimeRange(undefined, snapshot.sourceDurationSeconds);
+  }
+
+  function setTimeRange(value: NumericRange): void {
+    const previous = active();
+    const bounds = timeBounds(previous);
+    if (!bounds) throw new Error('A known timeline range is required');
+
+    const next = snapshotTimeRange(value, bounds);
+    if (sameRange(previous.timeRange, next)) return;
+
+    if (previous.viewport) {
+      setViewport({ ...previous.viewport, timeSeconds: next });
+    } else {
+      patch({ timeRange: next });
+    }
   }
 
   function setSelections(selections: readonly Selection[]): void {
@@ -479,19 +511,51 @@ export function createController(options: ControllerOptions = {}): SpectralContr
       requestTiled();
     },
     cancel,
+    setTimeRange,
+    zoomTime(options) {
+      const snapshot = active();
+      const bounds = timeBounds(snapshot);
+      if (bounds && snapshot.timeRange) setTimeRange(zoomTimeRange(snapshot.timeRange, bounds, options));
+    },
+    panTime(fraction) {
+      const snapshot = active();
+      const bounds = timeBounds(snapshot);
+      if (bounds && snapshot.timeRange) setTimeRange(panTimeRange(snapshot.timeRange, bounds, fraction));
+    },
+    fitTime() {
+      const bounds = timeBounds(active());
+      if (bounds) setTimeRange(bounds);
+    },
     setViewportOptions,
     setViewport,
     zoom(options) {
       const { viewportModel, viewport } = active();
-      if (viewportModel && viewport) setViewport(viewportModel.zoom(viewport, options));
+      if (viewportModel && viewport) {
+        setViewport(viewportModel.zoom(viewport, options));
+      } else if (options?.time) {
+        const snapshot = active();
+        const bounds = timeBounds(snapshot);
+        if (bounds && snapshot.timeRange) setTimeRange(zoomTimeRange(snapshot.timeRange, bounds, options.time));
+      }
     },
     pan(options) {
       const { viewportModel, viewport } = active();
-      if (viewportModel && viewport) setViewport(viewportModel.pan(viewport, options));
+      if (viewportModel && viewport) {
+        setViewport(viewportModel.pan(viewport, options));
+      } else if (options?.time !== undefined) {
+        const snapshot = active();
+        const bounds = timeBounds(snapshot);
+        if (bounds && snapshot.timeRange) setTimeRange(panTimeRange(snapshot.timeRange, bounds, options.time));
+      }
     },
     resetViewport() {
-      const { viewportModel } = active();
+      const snapshot = active();
+      const { viewportModel } = snapshot;
       if (viewportModel) setViewport(viewportModel.bounds);
+      else {
+        const bounds = timeBounds(snapshot);
+        if (bounds) setTimeRange(bounds);
+      }
     },
     setChannelIndex(channelIndex) {
       const previous = active();

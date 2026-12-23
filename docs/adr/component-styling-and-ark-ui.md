@@ -1,0 +1,44 @@
+# Component styling and Ark UI
+
+**Status** Accepted.
+
+## Context
+
+The [React and Solid bindings](react-and-solid-bindings.md) expose the same headless controller and custom visualization capabilities. The [component building blocks plan](../plans/component-building-blocks.md) extends these bindings with independent playback controls, plot surfaces, tracking, selection and annotation components. Applications need control over layout, appearance and individual component parts while preserving interaction behavior across frameworks.
+
+Base UI and Ariakit both provide unstyled React controls. Base UI includes a multipart slider with multiple thumbs, which fits Spectral's transport and range controls. Ark UI provides comparable headless controls through official React and Solid packages built on common Zag.js interaction logic. It also exposes named parts and state attributes that can support shared styling recipes.
+
+## Decision
+
+Use `@ark-ui/react` and `@ark-ui/solid` within the corresponding framework binding packages for complex controls, including sliders, multi-thumb ranges, custom selects, menus and popovers. Use native HTML elements for simple buttons, inputs and readouts. Select compatible Ark UI releases when implementing the components, retaining the existing React 18/19 and Solid 1.x targets.
+
+The Spectral controller and player remain the authoritative sources of playback, analysis, display and interaction values. Bind controlled Ark UI components to their actions and snapshots. Keep the plot geometry, data surfaces, numerical readouts and overlays in the existing visualization, renderer and viewer layers. Headless packages remain independent of UI libraries.
+
+Publish equivalent Spectral styling contracts for both adapters, including native class/style props, documented `data-spectral-component`, `data-spectral-part` and state attributes, and composable parts and custom content. Preserve Ark UI's own functional attributes. Ship one opt-in plain-CSS baseline from `@spectral/viewer/styles.css`, with equivalent `@spectral/react/styles.css` and `@spectral/solid/styles.css` entry points. The baseline uses low-specificity, layered selectors, namespaced custom properties, and optional `data-spectral-theme="light"` or `"dark"` scopes. Applications can override tokens per instance, use local component styles, or omit the baseline entirely. Consumers import the stylesheet explicitly.
+
+Use CSS for HTML and SVG presentation. Use typed rendering/display options for raster pixel appearance and shared geometry. Resolve any theme-derived raster settings at the browser integration boundary, with changes invalidating only the affected render resources. Preserve the existing [intensity and color mapping](intensity-and-color-mapping.md) and [axis](axis-ticks-and-svg-labels.md) contracts.
+
+## Consequences
+
+- The adapters share styling conventions and accessible interactive behavior while retaining framework-native lifecycles and public Spectral contracts.
+- Ark UI is a dependency of the framework bindings. Its supported versions, bundle impact and interaction compatibility must be verified when the component implementations are introduced.
+- The component anatomy and named style hooks become part of the public interface and need compatibility checks. Applications can use the native player and controller APIs for their own components.
+- The React and Solid playgrounds will demonstrate the same component gallery and opt-in recipes, including themes, local overrides and application-defined content.
+
+## Initial implementation
+
+Both binding packages pin Ark UI 5.40.3 and externalize their framework dependency in library builds. They export `PlayPauseButton`, `StopButton`, `SeekSlider`, `CurrentTime`, `Duration`, `VolumeSlider`, `MuteButton`, `PlaybackRateSelect`, `LoopToggle` and `PlayerStatus`. Each control accepts an explicit player or uses `PlayerProvider`. `CurrentTime` and `Duration` accept a formatter, and `PlaybackRateSelect` accepts a list of playback rates. Static controls and frequently updated time values subscribe independently through the selector APIs.
+
+The root styling parts use the kebab-case component name and `data-spectral-part="root"`. Sliders also expose `control`, `track`, `range`, `thumb` and `input` parts. Play/pause, mute and player status expose their current `data-spectral-state`. The seek slider uses a 0.01-second step and a larger keyboard step based on the source duration. The volume slider uses a 0.01 step and a 0.1 large step.
+
+The baseline supports `--spectral-accent`, `--spectral-control-radius`, `--spectral-slider-track-height`, `--spectral-slider-track` and `--spectral-slider-thumb-size` overrides alongside plot and typography tokens. Both playgrounds import the shared recipe, start with the monochrome dark theme and offer monochrome light and Darkroom alternatives. The playgrounds choose the grayscale spectrogram palette at startup independently of the CSS theme. Browser tests verify transport behavior, keyboard seeking and volume, independent theme scopes and style overrides, and synchronized rendering.
+
+The shared recipe defines text sizes, font weights, line heights, spacing, control heights and slider geometry. Solid's `Button`, `Select`, `Checkbox` and controlled `RangeSlider` use these tokens for native and Ark UI controls. The Solid player and inspector sliders compose the same slider parts and expose matching styling hooks. The shared waveform viewer accepts `waveformStyle` geometry options, and Solid forwards them to the existing renderer without remounting or re-extracting the envelope.
+
+## References
+
+- [Ark UI](https://ark-ui.com/)
+- [Ark UI styling](https://ark-ui.com/docs/guides/styling)
+- [Ark UI Slider](https://ark-ui.com/docs/components/slider)
+- [Base UI components](https://base-ui.com/react/overview/about)
+- [Ariakit components](https://ariakit.com/components)

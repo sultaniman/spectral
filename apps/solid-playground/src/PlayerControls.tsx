@@ -1,105 +1,67 @@
 import { Show } from 'solid-js';
-import { usePlayer, createPlayerSnapshot } from '@spectral/solid';
-import { formatPlaybackTime } from '@spectral/playground-shared/playback';
+import {
+  createPlayerSelector,
+  CurrentTime,
+  Duration,
+  LoopToggle,
+  MuteButton,
+  PlaybackRateSelect,
+  PlayerStatus,
+  PlayPauseButton,
+  SeekSlider,
+  StopButton,
+  VolumeSlider,
+} from '@spectral/solid';
+import { formatClock } from '@spectral/playground-shared/workspace';
 
-export function PlayerControls() {
-  const player = usePlayer();
-  const snapshot = createPlayerSnapshot();
-  const duration = () => snapshot().durationSeconds ?? 0;
+export function PlayerControls(props: { embedded?: boolean }) {
+  const error = createPlayerSelector((snapshot) => snapshot.error);
   const errorMessage = () => {
-    const error = snapshot().error;
-    if (error === undefined) return undefined;
-    return error instanceof Error
-      ? error.message
-      : error && typeof error === 'object' && 'message' in error
-        ? String(error.message)
-        : String(error);
+    const value = error();
+    if (value === undefined) return undefined;
+    return value instanceof Error
+      ? value.message
+      : value && typeof value === 'object' && 'message' in value
+        ? String(value.message)
+        : String(value);
   };
 
   return (
-    <section class="panel player-panel" aria-label="Audio player">
-      <div class="panel-header">
-        <h2>Player</h2>
-        <span class="status" data-testid="player-status" role="status">
-          {snapshot().status}
-        </span>
-      </div>
+    <section class={`player-panel${props.embedded ? ' embedded-player' : ''}`} aria-label="Audio player">
       <div class="player-transport">
-        <button
-          class="primary"
-          disabled={snapshot().source === undefined}
-          onClick={() => {
-            if (snapshot().playing) player().pause();
-            else
-              void player()
-                .play()
-                .catch(() => {});
-          }}
-        >
-          {snapshot().playing ? 'Pause' : 'Play'}
-        </button>
-        <button disabled={snapshot().source === undefined} onClick={() => player().stop()}>
-          Stop
-        </button>
-        <label class="player-position">
-          <span class="player-time" data-testid="player-time">
-            {formatPlaybackTime(snapshot().timeSeconds)}
-          </span>
-          <input
-            aria-label="Playback position"
-            type="range"
-            min={0}
-            max={duration() || 1}
-            step="any"
-            value={Math.min(duration(), snapshot().timeSeconds)}
-            disabled={!duration()}
-            onInput={(event) => player().seek(Number(event.currentTarget.value))}
-          />
-          <span class="player-time">{formatPlaybackTime(snapshot().durationSeconds)}</span>
-        </label>
+        <div class="transport-buttons">
+          <PlayPauseButton class="primary transport-play" data-spectral-size="md">
+            <span class="icon icon-playback" aria-hidden="true" />
+          </PlayPauseButton>
+          <StopButton class="transport-stop" title="Stop">
+            <span class="icon icon-stop" aria-hidden="true" />
+          </StopButton>
+        </div>
+        <div class="player-position">
+          <CurrentTime class="player-time current-time" data-testid="player-time" format={formatClock} />
+          <SeekSlider />
+          <Duration class="player-time duration-time" format={formatClock} />
+        </div>
       </div>
       <div class="player-settings">
-        <button onClick={() => player().setMuted(!snapshot().muted)} aria-pressed={snapshot().muted}>
-          {snapshot().muted ? 'Unmute' : 'Mute'}
-        </button>
+        <div class="volume-control">
+          <MuteButton class="volume-button">
+            <span class="icon icon-volume" aria-hidden="true" />
+          </MuteButton>
+          <VolumeSlider />
+        </div>
         <label class="control-row">
-          Volume{' '}
-          <input
-            type="range"
-            min="0"
-            max="1"
-            step="0.01"
-            value={snapshot().volume}
-            onInput={(event) => player().setVolume(Number(event.currentTarget.value))}
-          />
-        </label>
-        <label class="control-row">
-          Speed{' '}
-          <select
-            value={snapshot().playbackRate}
-            onChange={(event) => player().setPlaybackRate(Number(event.currentTarget.value))}
-          >
-            <option value="0.5">0.5×</option>
-            <option value="0.75">0.75×</option>
-            <option value="1">1×</option>
-            <option value="1.25">1.25×</option>
-            <option value="1.5">1.5×</option>
-            <option value="2">2×</option>
-          </select>
+          Speed <PlaybackRateSelect />
         </label>
         <label class="checkbox-row">
-          <input
-            type="checkbox"
-            checked={snapshot().loop}
-            onChange={(event) => player().setLoop(event.currentTarget.checked)}
-          />{' '}
-          Loop
+          <LoopToggle /> Loop
         </label>
+        <PlayerStatus class="player-status" data-testid="player-status" />
       </div>
       <Show when={errorMessage()}>
-        {(error) => (
+        {(message) => (
           <p class="error" role="alert">
-            {error()}
+            {message()}
           </p>
         )}
       </Show>

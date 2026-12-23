@@ -37,19 +37,21 @@ export function connectPlayer(
 
   function reveal(timeSeconds: number): void {
     if (!options.followPlayback || disconnected) return;
-    const { viewport, viewportModel, disposed } = controller.getSnapshot();
-    if (disposed || !viewport || !viewportModel) return;
-
-    const range = viewport.timeSeconds;
+    const { timeRange: range, viewportModel, sourceDurationSeconds, disposed } = controller.getSnapshot();
+    const bounds =
+      viewportModel?.bounds.timeSeconds ??
+      (sourceDurationSeconds !== undefined && sourceDurationSeconds > 0
+        ? { min: 0, max: sourceDurationSeconds }
+        : undefined);
+    if (disposed || !range || !bounds) return;
     if (timeSeconds >= range.min && timeSeconds < range.max) return;
 
-    const bounds = viewportModel.bounds.timeSeconds;
     const width = range.max - range.min;
     const min = Math.max(bounds.min, Math.min(timeSeconds - width / 2, bounds.max - width));
     const max = Math.min(bounds.max, min + width);
 
     if (min < max && (min !== range.min || max !== range.max)) {
-      controller.setViewport({ timeSeconds: { min, max }, frequencyHz: viewport.frequencyHz });
+      controller.setTimeRange({ min, max });
     }
   }
 

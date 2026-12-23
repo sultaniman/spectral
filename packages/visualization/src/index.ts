@@ -22,6 +22,8 @@ export type {
 export { visibleCellRange } from './visible-cells.js';
 export type { IndexRange } from './visible-cells.js';
 export { createViewportModel } from './viewport.js';
+export { createTimeNavigation } from './time-navigation.js';
+export type { TimeNavigation } from './time-navigation.js';
 export type {
   AxisZoom,
   Viewport,

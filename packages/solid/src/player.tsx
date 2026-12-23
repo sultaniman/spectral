@@ -1,5 +1,6 @@
 import {
   createContext,
+  createMemo,
   createRenderEffect,
   createSignal,
   onCleanup,
@@ -16,10 +17,13 @@ export function PlayerProvider(props: { player: SpectralPlayer; children: JSX.El
   return <PlayerContext.Provider value={() => props.player}>{props.children}</PlayerContext.Provider>;
 }
 
-export function usePlayer(player?: Accessor<SpectralPlayer>): Accessor<SpectralPlayer> {
+export function usePlayer(player?: Accessor<SpectralPlayer | undefined>): Accessor<SpectralPlayer> {
   const context = useContext(PlayerContext);
-  if (!player && !context) throw new Error('A SpectralPlayer or PlayerProvider is required');
-  return player ?? context!;
+  return () => {
+    const current = player?.() ?? context?.();
+    if (!current) throw new Error('A SpectralPlayer or PlayerProvider is required');
+    return current;
+  };
 }
 
 export function createPlayerSnapshot(player?: Accessor<SpectralPlayer>): Accessor<PlayerSnapshot> {
@@ -32,4 +36,14 @@ export function createPlayerSnapshot(player?: Accessor<SpectralPlayer>): Accesso
     onCleanup(unsubscribe);
   });
   return snapshot;
+}
+
+/** Subscribe to one player value; equal selections retain their previous identity. */
+export function createPlayerSelector<Selection>(
+  selector: (snapshot: PlayerSnapshot) => Selection,
+  equals: (previous: Selection, next: Selection) => boolean = Object.is,
+  player?: Accessor<SpectralPlayer>,
+): Accessor<Selection> {
+  const snapshot = createPlayerSnapshot(player);
+  return createMemo(() => selector(snapshot()), undefined, { equals });
 }

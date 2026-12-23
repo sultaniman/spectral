@@ -7,7 +7,8 @@
     "./analysis": "./analysis.ts",
     "./demo-audio": "./demo-audio.ts",
     "./playground.css": "./playground.css",
-    "./playback": "./playback.ts"
+    "./playback": "./playback.ts",
+    "./workspace": "./workspace.ts"
   },
   "dependencies": {
     "@spectral/audio-file": "workspace:*",

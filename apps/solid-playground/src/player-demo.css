@@ -1,0 +1,120 @@
+.studio.player-demo {
+  height: auto;
+  min-height: 100dvh;
+}
+
+.player-demo-content {
+  width: min(100%, 1024px);
+  margin-inline: auto;
+  padding: var(--space-5) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.player-demo-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.player-demo-heading h2 {
+  font-size: var(--text-xl);
+}
+
+.waveform-player {
+  min-width: 0;
+  border: 1px solid var(--border-faint);
+  border-radius: var(--radius-md);
+  background: var(--surface-base);
+}
+
+.waveform-player-toolbar,
+.waveform-player-options,
+.waveform-player-options > label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.waveform-player-toolbar {
+  min-height: 42px;
+  padding: var(--space-2) var(--space-3);
+  flex-wrap: wrap;
+}
+
+.waveform-player-options {
+  flex-wrap: wrap;
+  min-width: 0;
+  gap: var(--space-2) var(--space-3);
+}
+
+.waveform-player-options > label {
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.waveform-player-options select {
+  min-width: 90px;
+}
+
+.waveform-player-navigation {
+  margin-left: auto;
+}
+
+.waveform-player-surface {
+  padding: 0 var(--space-3);
+}
+
+.player-demo-waveform {
+  width: 100%;
+  height: clamp(150px, 24vh, 220px);
+  margin: 0;
+}
+
+.waveform-player-readout {
+  min-height: 36px;
+  padding: var(--space-1) var(--space-3);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+
+.waveform-selection-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.waveform-player .embedded-player {
+  position: static;
+  margin: 0;
+  box-shadow: none;
+}
+
+@media (max-width: 520px) {
+  .player-demo-content {
+    padding: var(--space-3) var(--space-2);
+  }
+
+  .waveform-player-toolbar {
+    padding: var(--space-2);
+  }
+
+  .waveform-player-options {
+    flex-basis: 100%;
+  }
+
+  .waveform-player-navigation {
+    margin-left: 0;
+  }
+
+  .waveform-player-readout {
+    padding-inline: var(--space-2);
+  }
+}

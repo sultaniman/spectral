@@ -48,18 +48,17 @@ def generate():
         source = sources[mel_fixture["sourceIndex"]]
         precision = source["outputPrecision"]
         band_count = mel_fixture["options"]["bandCount"]
-        log_channels = [
-            log_mel_channel(channel, band_count, precision)
-            for channel in mel_fixture["channels"]
-        ]
+        log_channels = [log_mel_channel(channel, band_count, precision) for channel in mel_fixture["channels"]]
         log_mel_inputs.append([channel.ravel().tolist() for channel in log_channels])
 
         for count in sorted({1, band_count, min(13, band_count)}):
-            fixtures.append({
-                "melIndex": mel_index,
-                "coefficientCount": count,
-                "channels": [coefficients(channel, count, precision) for channel in log_channels],
-            })
+            fixtures.append(
+                {
+                    "melIndex": mel_index,
+                    "coefficientCount": count,
+                    "channels": [coefficients(channel, count, precision) for channel in log_channels],
+                }
+            )
 
     return {
         "generatorVersion": GENERATOR_VERSION,
@@ -73,6 +72,4 @@ def generate():
 
 
 if __name__ == "__main__":
-    (ROOT / "fixtures/mfcc.json").write_text(
-        json.dumps(generate(), indent=2, allow_nan=False) + "\n", encoding="utf-8"
-    )
+    (ROOT / "fixtures/mfcc.json").write_text(json.dumps(generate(), indent=2, allow_nan=False) + "\n", encoding="utf-8")

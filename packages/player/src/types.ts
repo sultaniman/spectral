@@ -1,6 +1,12 @@
 /** A browser-playable URL or encoded audio blob. The caller retains the original resource. */
 export type PlaybackSource = string | Blob;
 
+/** A source-relative, half-open playback interval in seconds. */
+export interface PlaybackRange {
+  readonly min: number;
+  readonly max: number;
+}
+
 export type PlayerStatus = 'idle' | 'loading' | 'paused' | 'playing' | 'ended' | 'error' | 'disposed';
 
 export interface PlayerSnapshot {
@@ -14,6 +20,7 @@ export interface PlayerSnapshot {
   readonly muted: boolean;
   readonly playbackRate: number;
   readonly loop: boolean;
+  readonly playbackRange: PlaybackRange | undefined;
   readonly error: unknown;
   readonly disposed: boolean;
 }
@@ -29,6 +36,8 @@ export interface SpectralPlayer {
   subscribe(listener: () => void): () => void;
   setSource(source: PlaybackSource | undefined): void;
   play(): Promise<void>;
+  /** Start at the range's beginning. Requires a known media duration. */
+  playRange(range: PlaybackRange): Promise<void>;
   pause(): void;
   stop(): void;
   seek(timeSeconds: number): void;

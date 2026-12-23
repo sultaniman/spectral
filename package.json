@@ -17,6 +17,7 @@
     "validation:mel:report": "pnpm exec vitest run packages/core/test/mel.numerical.test.ts && node --import tsx validation/reports/generate-mel-report.ts && pnpm exec oxfmt validation/reports/mel.md",
     "validation:mfcc:report": "pnpm exec vitest run packages/core/test/mfcc.numerical.test.ts && node --import tsx validation/reports/generate-mfcc-report.ts && pnpm exec oxfmt validation/reports/mfcc.md",
     "validation:acoustic-features:report": "pnpm exec vitest run packages/core/test/acoustic-features.numerical.test.ts && node --import tsx validation/reports/generate-acoustic-feature-report.ts && pnpm exec oxfmt validation/reports/acoustic-features.md",
+    "validation:cross-library:report": "pnpm exec vitest run packages/core/test/cross-library.numerical.test.ts && node --import tsx validation/reports/generate-cross-library-report.ts && pnpm exec oxfmt validation/reports/cross-library.md",
     "benchmark": "pnpm build && node apps/benchmarks/run.mjs"
   },
   "devDependencies": {

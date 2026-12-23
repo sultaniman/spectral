@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "sourceRevision": "d151e0470d92f6bd3c8822e0f255e4376bdf6184",
+  "extraction": {
+    "soundfileVersion": "0.14.0",
+    "libsndfileVersion": "1.2.2",
+    "sampleFormat": "pcm-s16le",
+    "conversion": "soundfile int16 decode; native sample rate and channel order; WAV PCM16 little endian"
+  },
+  "recordings": [
+    {
+      "id": "speech-libri1",
+      "file": "speech-libri1.wav",
+      "title": "The Ashiel Mystery",
+      "sampleRate": 16000,
+      "channelCount": 1,
+      "frameCount": 6400,
+      "sha256": "41d06e80f0f370f8fc108b47ebafc2c36feeb15e76886a91abb47e47bdf4be56",
+      "sourceUrl": "https://raw.githubusercontent.com/librosa/data/d151e0470d92f6bd3c8822e0f255e4376bdf6184/audio/5703-47212-0000.hq.ogg",
+      "sourceSha256": "f09254a0daf4b14b292868d46dc2e3c8e158d19fafff739ad4c3931e2ce7b1b0",
+      "license": "CC-BY-4.0",
+      "attribution": "Marion Bryce (author), Garth Comira (reader)",
+      "originalUrl": "https://www.openslr.org/12/",
+      "sourceMetadataUrl": "https://raw.githubusercontent.com/librosa/data/d151e0470d92f6bd3c8822e0f255e4376bdf6184/audio/5703-47212-0000.toml",
+      "sourceMetadataSha256": "0d3f9a04b764d9474a93959633b560ae3ab65163123773f58c98a21908b67901",
+      "sourceFrameCount": 237440,
+      "sourceStartFrame": 4000,
+      "sourceFormat": "OGG",
+      "sourceSubtype": "VORBIS"
+    },
+    {
+      "id": "solo-trumpet",
+      "file": "solo-trumpet.wav",
+      "title": "solo trumpet 06",
+      "sampleRate": 44100,
+      "channelCount": 2,
+      "frameCount": 17640,
+      "sha256": "449706ff0ce8aaf559f9e3d28076e17d1c94256a68452cdd245a93816db27af9",
+      "sourceUrl": "https://raw.githubusercontent.com/librosa/data/d151e0470d92f6bd3c8822e0f255e4376bdf6184/audio/sorohanro_-_solo-trumpet-06.hq.ogg",
+      "sourceSha256": "beb954ae2c9c16919b5ca6973d6d5196cdcb196b46a3c2a201dd8861e7e324de",
+      "license": "CC-BY-4.0",
+      "attribution": "Mihai Sorohan",
+      "originalUrl": "https://freesound.org/s/77711/",
+      "sourceMetadataUrl": "https://raw.githubusercontent.com/librosa/data/d151e0470d92f6bd3c8822e0f255e4376bdf6184/audio/sorohanro_-_solo-trumpet-06.toml",
+      "sourceMetadataSha256": "c7c622d87ee7459b58bc5b8ceec7fa27aac95a625bbcca48d123aab79f2cb494",
+      "sourceFrameCount": 235201,
+      "sourceStartFrame": 11025,
+      "sourceFormat": "OGG",
+      "sourceSubtype": "VORBIS"
+    }
+  ]
+}

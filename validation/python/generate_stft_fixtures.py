@@ -67,21 +67,20 @@ def generate_fixtures():
             pcm = [np.asarray(channel, dtype=input_precision) for channel in channels]
 
             for output_precision in PRECISIONS:
-                outputs = [
-                    analyze_channel(channel, weights, fft_size, hop_size, output_precision)
-                    for channel in pcm
-                ]
-                fixtures.append({
-                    "name": name,
-                    "inputPrecision": input_precision,
-                    "outputPrecision": output_precision,
-                    "sampleRate": sample_rate,
-                    "channels": [channel.tolist() for channel in pcm],
-                    "options": options,
-                    "frameCount": frame_count,
-                    "binCount": fft_size // 2 + 1,
-                    "outputs": outputs,
-                })
+                outputs = [analyze_channel(channel, weights, fft_size, hop_size, output_precision) for channel in pcm]
+                fixtures.append(
+                    {
+                        "name": name,
+                        "inputPrecision": input_precision,
+                        "outputPrecision": output_precision,
+                        "sampleRate": sample_rate,
+                        "channels": [channel.tolist() for channel in pcm],
+                        "options": options,
+                        "frameCount": frame_count,
+                        "binCount": fft_size // 2 + 1,
+                        "outputs": outputs,
+                    }
+                )
 
     return fixtures
 

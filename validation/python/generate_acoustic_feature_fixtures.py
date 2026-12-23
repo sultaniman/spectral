@@ -18,10 +18,12 @@ def dense_spectrogram(source):
     for channel in source["outputs"]:
         real = np.asarray(channel["real"], dtype=np.float64)
         imaginary = np.asarray(channel["imaginary"], dtype=np.float64)
-        channels.append({
-            "magnitude": np.hypot(real, imaginary).astype(precision).tolist(),
-            "power": (np.square(real) + np.square(imaginary)).astype(precision).tolist(),
-        })
+        channels.append(
+            {
+                "magnitude": np.hypot(real, imaginary).astype(precision).tolist(),
+                "power": (np.square(real) + np.square(imaginary)).astype(precision).tolist(),
+            }
+        )
 
     return {"channels": channels}
 
@@ -91,10 +93,12 @@ def generate():
         channels = []
 
         for pcm, spectral_channel in zip(source["channels"], spectrum["channels"], strict=True):
-            channels.append({
-                **spectral_features(spectral_channel, source),
-                "rms": rms_energy(pcm, source),
-            })
+            channels.append(
+                {
+                    **spectral_features(spectral_channel, source),
+                    "rms": rms_energy(pcm, source),
+                }
+            )
 
         fixtures.append({"sourceIndex": source_index, "channels": channels})
 

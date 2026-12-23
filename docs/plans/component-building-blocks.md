@@ -1,8 +1,8 @@
 # Composable audio visualization components
 
-**Status** Proposed implementation plan.
+**Status** Implementation in progress.
 
-Related decisions: [headless controller](../adr/headless-controller.md), [React and Solid bindings](../adr/react-and-solid-bindings.md), [composable audio player](../adr/composable-audio-player.md), [worker reductions](../adr/worker-reductions.md), [Canvas2D raster cache](../adr/canvas2d-raster-cache.md), and [Web Annotation interoperability](../adr/web-annotation-interoperability.md).
+Related decisions: [headless controller](../adr/headless-controller.md), [React and Solid bindings](../adr/react-and-solid-bindings.md), [shared timeline and selectors](../adr/shared-timeline-and-selectors.md), [plot handle and local display](../adr/plot-handle-and-local-display.md), [component styling and Ark UI](../adr/component-styling-and-ark-ui.md), [composable audio player](../adr/composable-audio-player.md), [worker reductions](../adr/worker-reductions.md), [Canvas2D raster cache](../adr/canvas2d-raster-cache.md), and [Web Annotation interoperability](../adr/web-annotation-interoperability.md).
 
 ## Goal
 
@@ -25,6 +25,8 @@ Both React and Solid receive equivalent capabilities. The existing all-in-one `W
 ## Architecture
 
 Use the existing package boundaries. The browser viewer package owns reusable plot and DOM lifecycles, while `render-canvas` and `render-svg` own their rendering operations. `visualization` owns coordinate transforms and renderer-independent projections. React and Solid bind those building blocks to native component lifecycles. The controller and player continue to be the authoritative state owners.
+
+Use Ark UI for complex interactive controls in the framework bindings. Import individual primitives from `@ark-ui/react` and `@ark-ui/solid` using their component entry points. Keep the controller, player, viewer, visualization and renderer packages independent of Ark UI and framework runtimes. Applications can use the underlying headless APIs with their own control components.
 
 ```mermaid
 flowchart TD
@@ -76,12 +78,83 @@ Names below describe the intended React and Solid exports. The exact component p
 | Timeline navigation | `ZoomInButton`, `ZoomOutButton`, `FitViewButton`, `PanButton`, `TimelineOverview`                                                          | Navigate shared time in seconds, show the full timeline and its visible range, select seek targets and expose enabled states |
 | Status              | `AnalysisStatus`, `WaveformStatus`, `PlayerStatus`                                                                                         | Present local progress, readiness, cancellation and errors, with live feedback where appropriate                             |
 | Selection           | `SelectionLayer`, selection controls, shared tool policy                                                                                   | Preview, commit and clear time or time-frequency regions                                                                     |
-| Playback            | `PlayPauseButton`, `StopButton`, `SeekSlider`, `CurrentTime`, `Duration`, `VolumeSlider`, `MuteButton`, `PlaybackRateSelect`, `LoopToggle` | Accessible native control primitives composed around the player                                                              |
+| Playback            | `PlayPauseButton`, `StopButton`, `SeekSlider`, `CurrentTime`, `Duration`, `VolumeSlider`, `MuteButton`, `PlaybackRateSelect`, `LoopToggle` | Accessible control primitives composed around the player                                                                     |
 | Synchronization     | `PlaybackSync`, follow toggle, follow status                                                                                               | Connect transport and controller with optional tracking and explicit lifecycle                                               |
 | Annotations         | `AnnotationLayer`, `AnnotationMarker`, `AnnotationList`, `AnnotationEditor`, annotation actions                                            | Render or navigate records, create from selections, edit and export by stable identifier                                     |
 | Convenience views   | Existing `WaveformViewer`, `SpectrogramViewer`, optional example `PlayerControls`                                                          | Compose a complete working interface from the primitives with sensible defaults                                              |
 
-Use plain named exports for tree shaking and consistent interfaces across frameworks. Components accept class/style and appropriate native attributes, with named data attributes for parts and states. Default controls use the relevant native HTML element and accessible labels. Styled layouts live in the playgrounds as recipes.
+Use plain named exports for tree shaking and consistent interfaces across frameworks. Provide equivalent component capabilities, style hooks and accessible behavior in React and Solid.
+
+## Styling and customization
+
+### Control implementation
+
+Use native HTML elements for straightforward buttons, text readouts, checkboxes and form inputs. Use Ark UI for controls that benefit from its keyboard, focus, selection and pointer interaction behavior.
+
+| Spectral component or use case                                     | Implementation approach                                                |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| Play/pause, stop, mute, zoom, fit, clear and annotation actions    | Native buttons with accessible names and applicable pressed states     |
+| `SeekSlider`, `VolumeSlider`, `AmplitudeScaleControl`              | Ark UI Slider with separately stylable track, range and thumb          |
+| `DynamicRangeControl` and frequency-range controls                 | Ark UI multi-thumb Slider with labeled bounds and numeric inputs       |
+| Channel, palette, frequency scale, playback rate and follow policy | Native select or Ark UI Select for customizable dropdowns              |
+| Interaction mode and display options                               | Native radio group or Ark UI Radio Group / Toggle Group as appropriate |
+| Annotation menus, popovers and editor fields                       | Ark UI Menu, Popover and Field where the presentation requires them    |
+| Waveform, spectrogram, axes, timeline overview and overlays        | Spectral plot primitives and shared visualization/rendering packages   |
+
+Bind Ark UI's controlled values to the player or plot/controller actions. Ark UI owns transient widget interaction state, including focus, open menus and dragging. The shared player/controller continues to own playback, display and selection values. Define slider bounds and units from the relevant snapshot, preserve validation and clamping, and support pointer and keyboard changes. Separate transient slider previews from committed actions where updates would trigger expensive analysis, keeping readouts and display values consistent throughout the interaction.
+
+### Public styling contract
+
+- Components accept framework-native `className` (React) or `class` (Solid), `style`, refs and applicable HTML/SVG attributes. Forward them to the documented root element. Preserve internal functional styles, event handlers, accessibility attributes and references when composing user-provided elements.
+- Identify independently stylable DOM elements with both `data-spectral-component` and `data-spectral-part`. For example, the `seek-slider` component exposes `root`, `track`, `range` and `thumb`. A plot exposes `surface`, `axis`, `playhead`, `cursor`, `selection` and annotation parts as appropriate. Document the anatomy of each multipart component.
+- Use `data-spectral-state` for mutually exclusive Spectral states such as `idle`, `running`, `ready` and `error`. Expose independently applicable states through appropriate native attributes or namespaced presence attributes, such as `aria-pressed` and `data-spectral-dragging`. Preserve Ark UI's own `data-scope`, `data-part` and state attributes on its underlying elements. The documented Spectral attributes form the shared styling contract across framework adapters.
+- Use scoped, inheritable `--spectral-*` CSS custom properties in the example styles for colors, spacing, typography, borders and control sizes. Allow application and per-instance overrides, including a configurable portal container for dropdowns and popovers so they can inherit the intended theme. Keep the primitives presentation-neutral, with the functional layout and positioning required for their operation. Preserve the existing visual defaults and CSS classes on convenience viewers.
+- Expose multipart controls as independently composable parts where needed, with a default composition for simple use. Accept custom children for labels, icons and content, and use Ark UI's framework-specific `asChild` composition for appropriate custom elements while preserving keyboard and focus behavior. Use the existing headless hooks and actions for completely custom controls or layouts.
+
+Ship a shared opt-in monochrome baseline stylesheet from `@spectral/viewer/styles.css`, also available from the React and Solid adapters' `styles.css` exports. Use low-specificity CSS layers and inheritable `--spectral-*` tokens with light and dark scopes. The playgrounds use the default stylesheet and offer additional application themes, including Darkroom. Applications can use CSS Modules, utility classes or another styling approach with the same components. The examples should cover compact and expanded transport, standalone plots, synchronized overlays and channel views, display settings, annotation tools, and empty/loading/error states. Demonstrate independent per-instance overrides of the same components.
+
+### Plot and renderer customization
+
+SVG and HTML layers support normal CSS styling, including waveform and axis colors, font sizes, tick strokes, playhead and cursor appearance, selection fills and borders, and annotation highlights. Use `currentColor` and documented part attributes where applicable. Use typed options for geometry, including waveform bar spacing and radius, axis margins and tick formatting, and overlay handle dimensions. Apply layout changes through the shared plot geometry so axes, data, hit testing and overlays remain aligned.
+
+Canvas pixel appearance uses typed renderer and display options. Use the existing color-map and intensity-mapping contracts for built-in or custom spectral palettes, explicit intensity ranges and references, and the actual `ColorLegend` values. Canvas background and other pixel-level appearance options should resolve to concrete render inputs. If an application derives those inputs from CSS variables, resolve them at the browser integration boundary and update the view when the effective values change. Keep renderer settings independent of the UI theme and preserve numerical units, source buffers and display/readout semantics.
+
+Scope visual invalidation to the changed layer. CSS-only control and overlay customizations should preserve analysis and data-surface caches. Changes to raster-dependent color maps, intensity ranges or geometry invalidate only the relevant render resources. Verify independent themes, plot sizes and settings within one synchronized workspace.
+
+### Styling example
+
+The following illustrates the proposed component and styling contract. The same CSS applies to an equivalent Solid composition using `class`.
+
+```tsx
+<section className="compact-transport">
+  <PlayPauseButton className="transport-button" />
+  <SeekSlider />
+  <CurrentTime />
+</section>
+```
+
+```css
+.compact-transport {
+  --spectral-accent: #136c5b;
+  --spectral-control-radius: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.transport-button {
+  color: white;
+  background: var(--spectral-accent);
+  border-radius: var(--spectral-control-radius);
+}
+
+.compact-transport [data-spectral-component='seek-slider'][data-spectral-part='thumb'] {
+  background: var(--spectral-accent);
+  border-radius: 50%;
+}
+```
+
+## Component behavior and composition
 
 ### Shared timeline and plot-local settings
 
@@ -213,26 +286,34 @@ The following illustrates the proposed React API, with an equivalent Solid compo
 
 ### 1. Shared timeline contract
 
-- [ ] Implement independent time-range derivation and time-only navigation actions for known PCM, seekable sources and result-only workspaces. Reuse shared range and viewport math.
-- [ ] Preserve the time window when compatible analysis results arrive. Validate and clamp the range when a source changes, and keep tiled scheduling tied to the shared time interval.
-- [ ] Verify waveform-only zoom/pan/fit, spectral compatibility, unknown duration, padded result boundaries, and source replacement using controller and browser tests.
+- [x] Implement independent time-range derivation and time-only navigation actions for known PCM, seekable sources and result-only workspaces. Reuse shared range and viewport math.
+- [x] Preserve the time window when compatible analysis results arrive. Validate and clamp the range when a source changes, and keep tiled scheduling tied to the shared time interval.
+- [x] Verify waveform-only zoom/pan/fit, spectral compatibility, unknown duration, padded result boundaries, and source replacement using controller and visualization tests.
+- [x] Add browser coverage for the independent waveform-only navigation recipe.
 
 ### 2. Granular bindings and reusable plot roots
 
-- [ ] Add cached selector subscriptions for controller and player in React and Solid. Preserve the existing full-snapshot hooks.
-- [ ] Extract the shared browser plot lifecycle (host geometry, view ID, scales, render invalidation, attach/detach) from `packages/viewer` into reusable modules within that package.
-- [ ] Add local display/channel overrides, view-scoped context, and typed React/Solid plot roots. Verify views with different widths and channels, callback updates without remount, and Strict Mode/owner cleanup.
+- [x] Add cached selector subscriptions for controller and player in React and Solid. Preserve the existing full-snapshot hooks.
+- [x] Extract the shared browser plot lifecycle (host geometry, view ID, scales, render invalidation, attach/detach) into a reusable `PlotHandle` in `packages/viewer`, used by the existing viewers.
+- [x] Add local channel, waveform amplitude, color map and intensity overrides to mounted viewers and both framework bindings. Verify independent display settings, callback updates without remount, and Strict Mode/owner cleanup.
+- [ ] Add view-local frequency viewport overrides, view-scoped context and independently mountable typed React/Solid plot roots.
+- [x] Select compatible Ark UI releases for the existing React 18/19 and Solid 1.x targets. Add the framework-specific dependency only within each binding package, using per-component imports. Validate the browser library builds and peer dependency compatibility. Both adapters pin Ark UI 5.40.3.
+- [x] Establish shared component anatomy, namespaced styling attributes, native prop forwarding and opt-in CSS tokens for the first player controls and existing viewer parts.
+- [x] Publish the optional monochrome baseline stylesheet through the browser viewer and both adapters. Demonstrate light and dark scopes, application theme customization, and per-instance overrides.
+- [ ] Extend the styling contract to independent plot surfaces, axes, overlays, range controls, annotations and typed renderer options.
 
 ### 3. Surfaces and independent layers
 
 - [ ] Extract spectrogram and waveform surfaces. Introduce the waveform data resource and keep current worker extraction, cancellation, supplied-envelope and raster-cache behavior.
 - [ ] Separate axis, playhead, cursor, selection and annotation mounts using the existing shared projection and SVG renderer functions.
-- [ ] Add reusable display and status primitives that use the local plot context, with explicit controller defaults for out-of-plot controls.
+- [ ] Add reusable display and status primitives that use the local plot context, with explicit controller defaults for out-of-plot controls. Implement Ark UI-backed sliders, including multi-thumb range controls, and customizable selects where needed. Verify units, bounds, live value text and accessible names.
+- [ ] Add per-view SVG and HTML styling hooks and typed raster presentation options. Verify custom palette/legend parity, independently styled synchronized plots and layer-specific invalidation.
 - [ ] Rebuild the existing combined viewers from the same primitives. Verify pixel/coordinate parity, layer composition and no content redraw from overlay-only state changes. Expose data context for a custom waveform and spectrogram.
 
 ### 4. Player and tracking components
 
-- [ ] Add the native transport control primitives around the existing player API, with keyboard interaction, labels, value text, disabled states and error/status feedback. Use the same components in player-only and synchronized playground layouts.
+- [x] Add native playback buttons, readouts, rate select, loop toggle, player status and the Ark UI-backed seek and volume sliders around the existing player API. Both playgrounds compose these independently usable primitives with shared styles, accessible labels, keyboard interaction, value text and disabled states.
+- [ ] Demonstrate the player primitives in a standalone player-only playground recipe in both frameworks. Solid's `/player` page composes the player and waveform without STFT analysis, supports playback of a selected time interval, and can hide the waveform for a player-only view.
 - [ ] Add a lifecycle-safe playback connection binding and follow controls. Extend follow modes using the shared time navigation contract, manual interaction suspension and explicit resume.
 - [ ] Verify playback-only use, two or more synchronized plots, seek/play/pause/stop, tracking near timeline boundaries and teardown without orphaned subscriptions or feedback loops.
 
@@ -241,13 +322,18 @@ The following illustrates the proposed React API, with an equivalent Solid compo
 - [ ] Introduce the explicit tool policy and reusable timeline navigation controls. Verify click/drag ownership, pointer capture cancellation, keyboard navigation and time-frequency selection in the appropriate plot.
 - [ ] Add an optional full-duration timeline overview with the current viewport window. Verify resetting, dragging and seeking without recomputing the full spectrogram on every interaction.
 - [ ] Implement annotation list, layer and selection-backed creation primitives with source, channel and region semantics. Define controlled collection changes and active annotation focus.
-- [ ] Implement metadata editing, activation/navigation and deletion. Add optional region editing handles once the basic components pass coordinate and keyboard-interaction checks. Verify W3C export/import round trips across the component workflow.
+- [ ] Implement metadata editing, activation/navigation and deletion, using Ark UI for composite menu, popover and field interactions where needed. Add optional region editing handles once the basic components pass coordinate and keyboard-interaction checks. Verify W3C export/import round trips across the component workflow.
 
 ### 6. Integration recipes and compatibility checks
 
+- [x] Adopt the first player control styling recipe in both playgrounds. Verify playback, seek and volume keyboard actions, native controls, CSS variable overrides and synchronized analysis in Chromium.
 - [ ] Demonstrate the same primitive composition in both playgrounds, including standalone waveform, standalone player, linked waveform/spectrogram, two channel views, annotations and data-only custom visuals.
-- [ ] Document public component inputs, controlled state, lifecycle, style hooks, layer geometry and ownership. Retain the convenience viewer APIs.
+- [ ] Build a component gallery in both playgrounds using shared opt-in CSS recipes. Demonstrate compact and expanded controls, alternate themes, per-instance custom styling, custom content and independent component use, including empty/loading/error states.
+- [ ] Document public component inputs, controlled state, lifecycle, part names, state attributes, customization hooks, supported CSS tokens and typed renderer settings. Retain the convenience viewer APIs and their existing styling hooks.
+- [ ] Verify keyboard, pointer and touch interactions, focus and accessible names under customized styles. Check multi-thumb slider labels and constraints, portal styling and focus restoration, custom child composition, equivalent React/Solid part/state attributes and style changes without remount or analysis recomputation.
 - [ ] Run the complete numerical, unit, browser, typecheck and build suites. Compare the same benchmark scenarios for frame gaps, content redraw latency, cache occupancy and repeated analysis requests. Check keyboard navigation and accessible names for the control and annotation workflows.
+
+The initial timeline, selectors, plot handle and player-control implementation passes the workspace build and type checks, all 903 unit and numerical tests, and all 27 Chromium tests. Independent plot roots, separately mounted data surfaces and overlays, configurable frequency viewports, display and annotation controls, follow policies and the full component gallery remain in scope for the following implementation stages.
 
 This sequencing allows player control primitives to proceed in parallel with plot-surface work once their subscription contracts are stable. Shared controller time-range semantics and plot context should be settled first.
 

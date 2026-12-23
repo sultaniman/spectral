@@ -120,6 +120,65 @@ describe('browser player', () => {
     player.dispose();
   });
 
+  it('plays a bounded interval, resumes after pausing, and stops at its end', async () => {
+    const { player, media } = setup();
+    player.setSource('/audio.wav');
+    media.metadata(10);
+    await player.playRange({ min: 2, max: 4 });
+    expect(player.getSnapshot()).toMatchObject({ playing: true, timeSeconds: 2, playbackRange: { min: 2, max: 4 } });
+    player.seek(3);
+    player.pause();
+    await player.play();
+    expect(player.getSnapshot()).toMatchObject({ playing: true, timeSeconds: 3 });
+
+    media.currentTime = 4.1;
+    media.dispatchEvent(new Event('timeupdate'));
+    expect(player.getSnapshot()).toMatchObject({ playing: false, timeSeconds: 4, playbackRange: undefined });
+    await player.play();
+    expect(player.getSnapshot()).toMatchObject({ playing: true, timeSeconds: 4 });
+    player.dispose();
+  });
+
+  it('loops the selected interval and restores ordinary looping when the interval is cleared', async () => {
+    const { player, media } = setup();
+    player.setSource('/audio.wav');
+    media.metadata(10);
+    player.setLoop(true);
+    await player.playRange({ min: 7, max: 12 });
+    expect(media.loop).toBe(false);
+    expect(player.getSnapshot()).toMatchObject({ playbackRange: { min: 7, max: 10 }, loop: true });
+
+    media.currentTime = 10;
+    media.paused = true;
+    media.ended = true;
+    media.dispatchEvent(new Event('ended'));
+    media.ended = false;
+    media.dispatchEvent(new Event('playing'));
+    expect(player.getSnapshot()).toMatchObject({ playing: true, timeSeconds: 7 });
+
+    player.seek(3);
+    expect(player.getSnapshot().playbackRange).toBeUndefined();
+    expect(media.loop).toBe(true);
+    await player.playRange({ min: 2, max: 4 });
+    player.stop();
+    expect(player.getSnapshot()).toMatchObject({ timeSeconds: 0, playbackRange: undefined, playing: false });
+    expect(media.loop).toBe(true);
+    player.dispose();
+  });
+
+  it('validates intervals and clears range playback on source replacement', async () => {
+    const { player, media } = setup();
+    player.setSource('/audio.wav');
+    await expect(player.playRange({ min: 1, max: 2 })).rejects.toThrow('duration');
+    media.metadata(10);
+    await expect(player.playRange({ min: 3, max: 2 })).rejects.toThrow(RangeError);
+    await expect(player.playRange({ min: 10, max: 11 })).rejects.toThrow(RangeError);
+    await player.playRange({ min: 1, max: 2 });
+    player.setSource('/replacement.wav');
+    expect(player.getSnapshot()).toMatchObject({ playing: false, playbackRange: undefined, timeSeconds: 0 });
+    player.dispose();
+  });
+
   it('does not publish identical snapshots and survives reentrant disposal', () => {
     const { player, media } = setup();
     player.setSource('/audio.wav');
