@@ -81,6 +81,7 @@ export interface ViewerProps {
   display?: ViewerOptions['display'];
   axes?: ViewerOptions['axes'];
   wheelZoom?: ViewerOptions['wheelZoom'];
+  annotationInteraction?: ViewerOptions['annotationInteraction'];
   onError?: ViewerOptions['onError'];
   onRender?: ViewerOptions['onRender'];
   class?: string;
@@ -112,6 +113,7 @@ function Viewer(props: InternalViewerProps): JSX.Element {
     display: props.display,
     axes: props.axes,
     wheelZoom: props.wheelZoom,
+    annotationInteraction: props.annotationInteraction,
     waveformStyle: props.waveformStyle,
     onError: props.onError,
     onRender: props.onRender,

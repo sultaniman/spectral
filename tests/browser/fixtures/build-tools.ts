@@ -42,7 +42,13 @@ interface FixtureBuild {
 }
 
 interface FixtureBuildResult {
-  output: { type: string; isEntry?: boolean; code?: string }[];
+  output: {
+    type: string;
+    fileName: string;
+    isEntry?: boolean;
+    code?: string;
+    source?: string | Uint8Array;
+  }[];
 }
 
 const solidApp = fileURLToPath(

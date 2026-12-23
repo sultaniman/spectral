@@ -22,6 +22,8 @@ export type {
   PlotAxisVisibility,
   PlotDisplayOverrides,
   PlotDragMode,
+  AnnotationInteractionOptions,
+  AnnotationResizeUpdate,
   ViewRenderSample,
   WaveformStyle,
 } from '@spectral/viewer';
@@ -78,3 +80,6 @@ export type {
   AnalysisResourceOptions,
   AnalysisResourceSnapshot,
 } from '@spectral/controller';
+export { AnnotationPanel, AnnotationEditor } from './annotations.js';
+export type { AnnotationPanelProps, AnnotationEditorProps } from './annotations.js';
+export type { AnnotationDraft, AnnotationDraftBounds } from '@spectral/viewer';

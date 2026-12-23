@@ -86,6 +86,7 @@ export interface ViewerProps {
   display?: PlotDisplayOverrides;
   axes?: PlotAxisVisibility;
   wheelZoom?: WaveformViewerOptions['wheelZoom'];
+  annotationInteraction?: WaveformViewerOptions['annotationInteraction'];
   onError?: (error: unknown) => void;
   onRender?: WaveformViewerOptions['onRender'];
   envelope?: WaveformViewerOptions['envelope'];
@@ -106,6 +107,7 @@ function Viewer({
   display,
   axes,
   wheelZoom,
+  annotationInteraction,
   onError,
   onRender,
   envelope,
@@ -121,6 +123,7 @@ function Viewer({
     display,
     axes,
     wheelZoom,
+    annotationInteraction,
     onError,
     onRender,
     envelope,
@@ -133,6 +136,7 @@ function Viewer({
     display,
     axes,
     wheelZoom,
+    annotationInteraction,
     onError,
     onRender,
     envelope,
@@ -182,6 +186,7 @@ function Viewer({
     display,
     axes,
     wheelZoom,
+    annotationInteraction,
     onError,
     onRender,
     envelope,

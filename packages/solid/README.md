@@ -53,6 +53,26 @@ controller between roots to synchronize their state; use separate controllers fo
 independent workspaces. `usePlotContext`, `createPlotSnapshot`, and `createPlotSelector`
 provide access to the enclosing root and reactive plot state.
 
+## Annotation controls
+
+`AnnotationPanel` and `AnnotationEditor` accept controlled props and can be mounted
+without a controller, player, or plot provider. Supply the collection and active ID to the
+panel, use `onSelect`, `onAdd`, `onEdit`, and optional import/export callbacks to handle
+actions, and bind the editor's `draft`, `onChange`, `onSave` and `onCancel` props. Use
+`createAnnotationDraft` and `annotationFromDraft` from `@spectral/annotations` to convert
+between draft inputs and committed annotation records. Numeric fields preserve fractional
+coordinates as text in the draft.
+
+Optional `onPlay`, `onStop`, and `onJump` callbacks provide interval playback and marker
+seeking from the annotation panel. The host supplies `playingAnnotationId` and
+`playbackDisabled`. See [annotation playback](../player/README.md#annotation-playback) for
+the reusable player integration.
+
+`AnnotationLayer` displays the controller's committed annotations, draft preview, and
+active focus in linked plots. Pass `annotationInteraction` to a plot root to receive
+selection and resize gestures. See
+[annotation component usage](../README.md#controlled-annotation-panels-and-editors).
+
 ## State and ownership
 
 `createSpectralSnapshot` and `createPlayerSnapshot` return accessors backed by Solid
