@@ -1,3 +1,5 @@
+/** @file Verifies model behavior and contracts. */
+
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { cloneJson, cloneJsonObject } from '../src/json.js';
@@ -33,20 +35,29 @@ describe('annotation model', () => {
       { kind: 'frequency-range', frequencyHz: range, channelIndex: -1 },
       { kind: 'time-range', timeSeconds: range, channelIndex: 0 },
     ]) {
-      expect(() => createAnnotation({ source, region: region as AnnotationRegion })).toThrow();
+      expect(() =>
+        createAnnotation({ source, region: region as AnnotationRegion }),
+      ).toThrow();
     }
     expect(() => validateIri('relative/path')).toThrow();
-    expect(() => createAnnotation({ source: '', region: { kind: 'time-point', timeSeconds: 0 } })).toThrow();
+    expect(() =>
+      createAnnotation({ source: '', region: { kind: 'time-point', timeSeconds: 0 } }),
+    ).toThrow();
   });
 
   it('snapshots data and safely copies special keys', () => {
     const body = JSON.parse('{"__proto__":{"polluted":true},"nested":[1]}');
     const motivation = ['commenting'];
-    const region: AnnotationRegion = { kind: 'time-range', timeSeconds: { min: 0, max: 2 } };
+    const region: AnnotationRegion = {
+      kind: 'time-range',
+      timeSeconds: { min: 0, max: 2 },
+    };
     const result = createAnnotation({ source, region, body, motivation });
     body.nested.push(2);
     motivation.push('tagging');
-    expect(result.body).toEqual(JSON.parse('{"__proto__":{"polluted":true},"nested":[1]}'));
+    expect(result.body).toEqual(
+      JSON.parse('{"__proto__":{"polluted":true},"nested":[1]}'),
+    );
     expect(result.motivation).toEqual(['commenting']);
     expect(Object.getPrototypeOf(cloneJsonObject(body))).toBe(Object.prototype);
     expect(({} as { polluted?: boolean }).polluted).toBeUndefined();
@@ -55,17 +66,33 @@ describe('annotation model', () => {
   it('rejects non-JSON values and cycles', () => {
     const cyclic: { self?: unknown } = {};
     cyclic.self = cyclic;
-    for (const value of [undefined, NaN, Infinity, { x: undefined }, cyclic, new Date(), [, 1]]) {
+    for (const value of [
+      undefined,
+      NaN,
+      Infinity,
+      { x: undefined },
+      cyclic,
+      new Date(),
+      [, 1],
+    ]) {
       expect(() => cloneJson(value)).toThrow();
     }
   });
 
   it('validates IRIs and normalizes optional data', () => {
-    for (const iri of ['https:///path', 'http://', 'https://example.org/%xx', 'urn:test:\u0001']) {
+    for (const iri of [
+      'https:///path',
+      'http://',
+      'https://example.org/%xx',
+      'urn:test:\u0001',
+    ]) {
       expect(() => validateIri(iri)).toThrow();
     }
     for (const iri of ['urn:uuid:abc', 'https://example.org/音']) validateIri(iri);
-    expect(createTextualBody('x', { purpose: undefined })).toEqual({ type: 'TextualBody', value: 'x' });
+    expect(createTextualBody('x', { purpose: undefined })).toEqual({
+      type: 'TextualBody',
+      value: 'x',
+    });
     const result = createAnnotation({
       source,
       region: { kind: 'frequency-range', frequencyHz: range, channelIndex: undefined },
@@ -73,7 +100,9 @@ describe('annotation model', () => {
     } as Parameters<typeof createAnnotation>[0]);
     expect(result.region).toEqual({ kind: 'frequency-range', frequencyHz: range });
     expect(result).not.toHaveProperty('extra');
-    expect(cloneJson(runInNewContext('({ nested: [1, 2] })'))).toEqual({ nested: [1, 2] });
+    expect(cloneJson(runInNewContext('({ nested: [1, 2] })'))).toEqual({
+      nested: [1, 2],
+    });
   });
 
   it('creates textual bodies and selection regions', () => {
@@ -82,8 +111,13 @@ describe('annotation model', () => {
       value: 'hello',
       language: 'en',
     });
-    expect(annotationRegionFromSelection({ timeSeconds: range })).toEqual({ kind: 'time-range', timeSeconds: range });
-    expect(annotationRegionFromSelection({ timeSeconds: range, frequencyHz: range }, 0)).toEqual({
+    expect(annotationRegionFromSelection({ timeSeconds: range })).toEqual({
+      kind: 'time-range',
+      timeSeconds: range,
+    });
+    expect(
+      annotationRegionFromSelection({ timeSeconds: range, frequencyHz: range }, 0),
+    ).toEqual({
       kind: 'time-frequency',
       timeSeconds: range,
       frequencyHz: range,
@@ -96,7 +130,12 @@ describe('annotation model', () => {
     const region: AnnotationRegion = { kind: 'time-point', timeSeconds: 0 };
     const body = [createTextualBody('hello'), 'https://example.org/body'];
     expect(createAnnotation({ source, region, body }).body).toEqual(body);
-    for (const invalid of [42, null, 'untyped body text', { type: 'TextualBody', value: 42 }]) {
+    for (const invalid of [
+      42,
+      null,
+      'untyped body text',
+      { type: 'TextualBody', value: 42 },
+    ]) {
       expect(() => createAnnotation({ source, region, body: invalid })).toThrow();
     }
   });

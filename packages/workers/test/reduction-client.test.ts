@@ -1,6 +1,11 @@
+/** Tests for workers reduction client behavior. */
+
 import { describe, expect, it } from 'vitest';
 import { runReduction } from '../src/reduction-client.js';
-import type { ReductionRequest, WaveformReductionSpec } from '../src/reduction-protocol.js';
+import type {
+  ReductionRequest,
+  WaveformReductionSpec,
+} from '../src/reduction-protocol.js';
 
 const spec: WaveformReductionSpec = {
   kind: 'waveform-envelope',
@@ -41,7 +46,9 @@ class FakeWorker extends EventTarget {
                     sampleUnit: null,
                     precision: 'float32',
                     bucketEdges: this.bucketEdges,
-                    channels: [{ min: new Float32Array([1]), max: new Float32Array([2]) }],
+                    channels: [
+                      { min: new Float32Array([1]), max: new Float32Array([2]) },
+                    ],
                   },
                 }
               : { type: 'reduction-ack' }),
@@ -63,7 +70,13 @@ describe('streaming reduction transport', () => {
       yield {
         startFrame: 0,
         frameCount: 2,
-        pcm: { sampleRate: 1, frameCount: 2, sampleUnit: null, precision: 'float32' as const, channels: [samples] },
+        pcm: {
+          sampleRate: 1,
+          frameCount: 2,
+          sampleUnit: null,
+          precision: 'float32' as const,
+          channels: [samples],
+        },
       };
     }
     let inputBytes = 0;
@@ -85,7 +98,9 @@ describe('streaming reduction transport', () => {
   it('aborts while waiting for a source block', async () => {
     const worker = new FakeWorker();
     const controller = new AbortController();
-    const blocks: AsyncIterable<never> = { [Symbol.asyncIterator]: () => ({ next: () => new Promise(() => {}) }) };
+    const blocks: AsyncIterable<never> = {
+      [Symbol.asyncIterator]: () => ({ next: () => new Promise(() => {}) }),
+    };
     const result = runReduction(spec, blocks, {
       createWorker: () => worker as unknown as Worker,
       signal: controller.signal,
@@ -112,9 +127,9 @@ describe('streaming reduction transport', () => {
         },
       };
     }
-    await expect(runReduction(spec, blocks(), { createWorker: () => worker as unknown as Worker })).rejects.toThrow(
-      'Invalid worker protocol response',
-    );
+    await expect(
+      runReduction(spec, blocks(), { createWorker: () => worker as unknown as Worker }),
+    ).rejects.toThrow('Invalid worker protocol response');
     expect(worker.terminated).toBe(true);
   });
 });

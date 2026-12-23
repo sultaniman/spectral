@@ -1,3 +1,5 @@
+/** @file Batch and block short-time Fourier transforms. */
+
 import { availableFrameSamples, frameGeometry } from '../framing.js';
 import { copyChannelLabels } from '../results/metadata.js';
 import { checkOutputSize } from '../buffers.js';
@@ -15,6 +17,7 @@ import type {
   StftResultMetadata,
 } from './types.js';
 
+/** Validate transform size, window geometry, and output precision. */
 export function validateStftOptions(options: StftOptions): void {
   const { fftSize, windowLength, hopSize, window, precision } = options;
 
@@ -68,7 +71,11 @@ function analyzeChannels<T extends PcmSamples>(
     for (let frameIndex = 0; frameIndex < frameCount; frameIndex++) {
       // Successive windows overlap whenever hopSize is smaller than windowLength.
       const frameStart = frameIndex * hopSize;
-      const availableSamples = availableFrameSamples(input.frameCount, frameStart, windowLength);
+      const availableSamples = availableFrameSamples(
+        input.frameCount,
+        frameStart,
+        windowLength,
+      );
 
       for (let sample = 0; sample < availableSamples; sample++) {
         frame[sample] = samples[frameStart + sample] * weights[sample];
@@ -88,7 +95,9 @@ function analyzeChannels<T extends PcmSamples>(
         imaginary[index] = fft.imaginary[bin];
         // Check after storage because a finite Float64 value can overflow Float32.
         if (!Number.isFinite(real[index]) || !Number.isFinite(imaginary[index])) {
-          throw new RangeError('STFT coefficient is not finite in the requested precision');
+          throw new RangeError(
+            'STFT coefficient is not finite in the requested precision',
+          );
         }
       }
     }
@@ -106,22 +115,41 @@ export function stft(
   options: StftOptions & { readonly precision: 'float32' },
   execution?: StftExecutionOptions,
 ): Float32StftResult;
+/** Compute a left-aligned, zero-padded STFT in Float64 precision. */
 export function stft(
   input: PcmSignal,
   options: StftOptions & { readonly precision: 'float64' },
   execution?: StftExecutionOptions,
 ): Float64StftResult;
-export function stft(input: PcmSignal, options: StftOptions, execution?: StftExecutionOptions): StftResult;
-export function stft(input: PcmSignal, options: StftOptions, execution?: StftExecutionOptions): StftResult {
+/** Compute a left-aligned, zero-padded STFT with the requested precision. */
+export function stft(
+  input: PcmSignal,
+  options: StftOptions,
+  execution?: StftExecutionOptions,
+): StftResult;
+/** Compute a left-aligned, zero-padded STFT with the requested precision. */
+export function stft(
+  input: PcmSignal,
+  options: StftOptions,
+  execution?: StftExecutionOptions,
+): StftResult {
   return stftBlock(
-    { startFrame: 0, frameCount: Math.ceil(input.frameCount / options.hopSize), pcm: input },
+    {
+      startFrame: 0,
+      frameCount: Math.ceil(input.frameCount / options.hopSize),
+      pcm: input,
+    },
     options,
     execution,
   );
 }
 
 /** Analyze explicitly selected frames from a PCM block, including its available right halo. */
-export function stftBlock(block: StftBlock, options: StftOptions, execution?: StftExecutionOptions): StftResult {
+export function stftBlock(
+  block: StftBlock,
+  options: StftOptions,
+  execution?: StftExecutionOptions,
+): StftResult {
   validateStftOptions(options);
   validatePcm(block.pcm);
 
@@ -137,7 +165,9 @@ export function stftBlock(block: StftBlock, options: StftOptions, execution?: St
     frameCount < 0 ||
     frameCount > Math.ceil(input.frameCount / hopSize)
   ) {
-    throw new RangeError('STFT block frame coordinates must be nonnegative safe integers within the PCM block');
+    throw new RangeError(
+      'STFT block frame coordinates must be nonnegative safe integers within the PCM block',
+    );
   }
 
   const lastFrame = startFrame + Math.max(0, frameCount - 1);
@@ -162,7 +192,9 @@ export function stftBlock(block: StftBlock, options: StftOptions, execution?: St
     !Number.isFinite(lastFrameTime) ||
     frequencyStep === 0
   ) {
-    throw new RangeError('sampleRate and STFT settings must produce representable axis coordinates');
+    throw new RangeError(
+      'sampleRate and STFT settings must produce representable axis coordinates',
+    );
   }
 
   const metadata: StftResultMetadata = {
@@ -192,10 +224,22 @@ export function stftBlock(block: StftBlock, options: StftOptions, execution?: St
   };
 
   if (precision === 'float32') {
-    const channels = analyzeChannels(input, options, frameCount, binCount, (length) => new Float32Array(length));
+    const channels = analyzeChannels(
+      input,
+      options,
+      frameCount,
+      binCount,
+      (length) => new Float32Array(length),
+    );
     return { ...metadata, precision, channels };
   }
 
-  const channels = analyzeChannels(input, options, frameCount, binCount, (length) => new Float64Array(length));
+  const channels = analyzeChannels(
+    input,
+    options,
+    frameCount,
+    binCount,
+    (length) => new Float64Array(length),
+  );
   return { ...metadata, precision, channels };
 }

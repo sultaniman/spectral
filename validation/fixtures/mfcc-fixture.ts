@@ -1,6 +1,12 @@
+/** Load committed MFCC reference data and reconstruct Mel inputs for numerical comparisons. */
+
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { decibelSpectrogram, mfcc, type MelDecibelSpectrogramResult } from '../../packages/core/src/index.js';
+import {
+  decibelSpectrogram,
+  mfcc,
+  type MelDecibelSpectrogramResult,
+} from '../../packages/core/src/index.js';
 import { assertMelSource, evaluateMel } from './mel-fixture.js';
 import melReferences from './mel.json';
 import references from './mfcc.json';
@@ -8,6 +14,7 @@ import stftReferences from './stft.json';
 
 const sources = [...stftReferences.fixtures, ...melReferences.denseSources];
 
+/** Check the Mel source hash and dimensions of stored log-Mel and MFCC values. */
 export function assertMfccSource(): void {
   assertMelSource();
   const source = readFileSync(new URL('./mel.json', import.meta.url));
@@ -15,7 +22,8 @@ export function assertMfccSource(): void {
     throw new Error('Mel source changed; regenerate MFCC fixtures');
   }
 
-  if (references.logMelInputs.length !== melReferences.fixtures.length) throw new Error('Invalid log-Mel count');
+  if (references.logMelInputs.length !== melReferences.fixtures.length)
+    throw new Error('Invalid log-Mel count');
 
   let expectedCount = 0;
 
@@ -38,7 +46,9 @@ export function assertMfccSource(): void {
       if (
         matches.length !== 1 ||
         matches[0]!.channels.length !== inputs.length ||
-        matches[0]!.channels.some((channel) => channel.length !== sourceFixture.frameCount * count)
+        matches[0]!.channels.some(
+          (channel) => channel.length !== sourceFixture.frameCount * count,
+        )
       ) {
         throw new Error('Invalid MFCC fixture dimensions or count');
       }
@@ -47,18 +57,26 @@ export function assertMfccSource(): void {
     expectedCount += counts.length;
   }
 
-  if (references.fixtures.length !== expectedCount) throw new Error('Invalid MFCC fixture index or count');
+  if (references.fixtures.length !== expectedCount)
+    throw new Error('Invalid MFCC fixture index or count');
 }
 
+/** Evaluate MFCCs from stored log-Mel values and from the complete PCM pipeline. */
 export function evaluateMfcc(fixture: (typeof references.fixtures)[number]) {
   const melFixture = melReferences.fixtures[fixture.melIndex]!;
   const { endToEnd, sourceFixture } = evaluateMel(melFixture);
   const actualInput = decibelSpectrogram(endToEnd, references.decibel);
   const inputs = references.logMelInputs[fixture.melIndex]!;
+  // Preserve the public result metadata while replacing only the stored log-Mel values.
   const referenceInput: MelDecibelSpectrogramResult =
     actualInput.precision === 'float32'
       ? { ...actualInput, channels: inputs.map((channel) => new Float32Array(channel)) }
       : { ...actualInput, channels: inputs.map((channel) => new Float64Array(channel)) };
   const options = { coefficientCount: fixture.coefficientCount };
-  return { sourceFixture, actualInput, isolated: mfcc(referenceInput, options), endToEnd: mfcc(actualInput, options) };
+  return {
+    sourceFixture,
+    actualInput,
+    isolated: mfcc(referenceInput, options),
+    endToEnd: mfcc(actualInput, options),
+  };
 }

@@ -1,3 +1,5 @@
+/** Draws cursor overlays and binds shared pointer tracking. */
+
 import {
   cursorFromPosition,
   type Cursor,
@@ -8,12 +10,14 @@ import {
 import { createSvgLine } from './svg.js';
 import { plotPosition, validatePlots } from './plot-pointer.js';
 
+/** Cursor projection and bounds for a dedicated SVG overlay. */
 export interface DrawCursorOptions {
   readonly projection: CursorProjection | undefined;
   readonly time: PositionRange;
   readonly vertical: PositionRange;
 }
 
+/** Plot element and live coordinate scales for pointer tracking. */
 export interface CursorPlot {
   readonly element: Element;
   readonly viewId: string;
@@ -32,7 +36,9 @@ export function drawCursor(group: SVGGElement, options: DrawCursorOptions): void
   }
 
   const inside = (value: number, range: PositionRange): boolean =>
-    Number.isFinite(value) && value >= Math.min(range.start, range.end) && value <= Math.max(range.start, range.end);
+    Number.isFinite(value) &&
+    value >= Math.min(range.start, range.end) &&
+    value <= Math.max(range.start, range.end);
   if (
     ![time.start, time.end, vertical.start, vertical.end].every(Number.isFinite) ||
     !inside(projection.x, time) ||
@@ -43,12 +49,24 @@ export function drawCursor(group: SVGGElement, options: DrawCursorOptions): void
 
   const document = group.ownerDocument;
   const fragment = document.createDocumentFragment();
-  const timeLine = createSvgLine(document, projection.x, vertical.start, projection.x, vertical.end);
+  const timeLine = createSvgLine(
+    document,
+    projection.x,
+    vertical.start,
+    projection.x,
+    vertical.end,
+  );
   timeLine.setAttribute('pointer-events', 'none');
   fragment.append(timeLine);
 
   if (projection.y !== undefined) {
-    const frequencyLine = createSvgLine(document, time.start, projection.y, time.end, projection.y);
+    const frequencyLine = createSvgLine(
+      document,
+      time.start,
+      projection.y,
+      time.end,
+      projection.y,
+    );
     frequencyLine.setAttribute('pointer-events', 'none');
     fragment.append(frequencyLine);
   }

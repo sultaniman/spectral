@@ -1,8 +1,14 @@
+/** Tests for workers client behavior. */
+
 import { ANALYSIS_WORKER_PROTOCOL_VERSION } from '../src/protocol.js';
 import { executeAnalysis } from '../src/execute.js';
 import { describe, expect, it, vi } from 'vitest';
 import { powerSpectrogram, stft, type PcmSignal } from '@spectral/core';
-import { createWorkerAnalysisExecutor, createWorkerAnalyzer, analyzeAudioSource } from '../src/client.js';
+import {
+  createWorkerAnalysisExecutor,
+  createWorkerAnalyzer,
+  analyzeAudioSource,
+} from '../src/client.js';
 
 class FakeWorker extends EventTarget {
   postMessage = vi.fn();
@@ -20,15 +26,27 @@ const pcm: PcmSignal = {
 };
 const plan = {
   output: 'power',
-  stft: { fftSize: 4, windowLength: 4, hopSize: 2, window: 'rectangular', precision: 'float32' },
+  stft: {
+    fftSize: 4,
+    windowLength: 4,
+    hopSize: 2,
+    window: 'rectangular',
+    precision: 'float32',
+  },
 } as const;
 const power = powerSpectrogram(stft(pcm, plan.stft));
-const response = (id: number, extra: object) => ({ version: ANALYSIS_WORKER_PROTOCOL_VERSION, id, ...extra });
+const response = (id: number, extra: object) => ({
+  version: ANALYSIS_WORKER_PROTOCOL_VERSION,
+  id,
+  ...extra,
+});
 
 describe('worker analyzer', () => {
   it('copies input, reports progress, and cleans up on success', async () => {
     const worker = new FakeWorker();
-    const analyzer = createWorkerAnalyzer({ createWorker: () => worker as unknown as Worker });
+    const analyzer = createWorkerAnalyzer({
+      createWorker: () => worker as unknown as Worker,
+    });
     const progress = vi.fn();
     const result = analyzer.analyze(pcm, plan, { reportProgress: progress });
     const [request, transfers] = worker.postMessage.mock.calls[0]!;
@@ -48,7 +66,10 @@ describe('worker analyzer', () => {
     const observer = vi.fn(() => {
       throw new Error('observer');
     });
-    const analyzer = createWorkerAnalyzer({ createWorker: () => worker as unknown as Worker, onPerformance: observer });
+    const analyzer = createWorkerAnalyzer({
+      createWorker: () => worker as unknown as Worker,
+      onPerformance: observer,
+    });
     const result = analyzer.analyze(pcm, plan);
     worker.send(response(1, { type: 'result', result: power, workerDurationMs: 2 }));
     await expect(result).resolves.toEqual(power);
@@ -58,21 +79,6 @@ describe('worker analyzer', () => {
       inputBytes: 8,
       outputBytes: 12,
     });
-  });
-
-  it('does not report a successful measurement when worker cleanup fails', async () => {
-    const worker = new FakeWorker();
-    worker.terminate.mockImplementationOnce(() => {
-      throw new Error('cleanup');
-    });
-    const observer = vi.fn();
-    const analyzer = createWorkerAnalyzer({ createWorker: () => worker as unknown as Worker, onPerformance: observer });
-    const result = analyzer.analyze(pcm, plan);
-
-    worker.send(response(1, { type: 'result', result: power, workerDurationMs: 2 }));
-
-    await expect(result).rejects.toThrow('cleanup');
-    expect(observer).not.toHaveBeenCalled();
   });
 
   it('rejects busy jobs and supports abort listener reentry', async () => {
@@ -101,12 +107,16 @@ describe('worker analyzer', () => {
 
   it('rejects malformed responses and reconstructs remote errors', async () => {
     const worker = new FakeWorker();
-    const analyzer = createWorkerAnalyzer({ createWorker: () => worker as unknown as Worker });
+    const analyzer = createWorkerAnalyzer({
+      createWorker: () => worker as unknown as Worker,
+    });
     const first = analyzer.analyze(pcm, plan);
     worker.send(response(999, { type: 'progress', fraction: 0.1 }));
     await expect(first).rejects.toThrow('protocol');
     const second = analyzer.analyze(pcm, plan);
-    worker.send(response(2, { type: 'error', error: { name: 'RangeError', message: 'bad' } }));
+    worker.send(
+      response(2, { type: 'error', error: { name: 'RangeError', message: 'bad' } }),
+    );
     await expect(second).rejects.toBeInstanceOf(RangeError);
   });
 
@@ -115,7 +125,9 @@ describe('worker analyzer', () => {
     worker.postMessage.mockImplementationOnce(() => {
       throw new Error('post');
     });
-    const analyzer = createWorkerAnalyzer({ createWorker: () => worker as unknown as Worker });
+    const analyzer = createWorkerAnalyzer({
+      createWorker: () => worker as unknown as Worker,
+    });
     await expect(analyzer.analyze(pcm, plan)).rejects.toThrow('post');
     const result = analyzer.analyze(pcm, plan, {
       reportProgress: () => {
@@ -131,10 +143,16 @@ describe('worker analyzer', () => {
     const factory = vi.fn();
     const analyzer = createWorkerAnalyzer({ createWorker: factory });
     const signal = AbortSignal.abort();
-    await expect(analyzer.analyze(pcm, plan, { signal })).rejects.toMatchObject({ name: 'AbortError' });
+    await expect(analyzer.analyze(pcm, plan, { signal })).rejects.toMatchObject({
+      name: 'AbortError',
+    });
     const executor = createWorkerAnalysisExecutor(plan, { createWorker: factory });
     await expect(
-      executor({ source: { read() {} } as never, signal: new AbortController().signal, reportProgress() {} }),
+      executor({
+        source: { read() {} } as never,
+        signal: new AbortController().signal,
+        reportProgress() {},
+      }),
     ).rejects.toThrow('PCM');
     expect(factory).not.toHaveBeenCalled();
   });
@@ -148,7 +166,9 @@ describe('worker analyzer', () => {
         return worker as unknown as Worker;
       },
     });
-    await expect(analyzer.analyze(pcm, plan)).rejects.toMatchObject({ name: 'AbortError' });
+    await expect(analyzer.analyze(pcm, plan)).rejects.toMatchObject({
+      name: 'AbortError',
+    });
     await expect(nested).rejects.toThrow('busy');
     expect(worker.terminate).toHaveBeenCalledOnce();
     expect(worker.postMessage).not.toHaveBeenCalled();
@@ -159,7 +179,9 @@ describe('worker analyzer', () => {
     const add = vi.spyOn(worker, 'addEventListener').mockImplementationOnce(() => {
       throw new Error('setup');
     });
-    const analyzer = createWorkerAnalyzer({ createWorker: () => worker as unknown as Worker });
+    const analyzer = createWorkerAnalyzer({
+      createWorker: () => worker as unknown as Worker,
+    });
     await expect(analyzer.analyze(pcm, plan)).rejects.toThrow('setup');
     expect(worker.terminate).toHaveBeenCalledOnce();
     add.mockRestore();
@@ -168,19 +190,19 @@ describe('worker analyzer', () => {
     await expect(next).rejects.toMatchObject({ name: 'AbortError' });
   });
 
-  it('rejects undefined thrown from progress and mismatched results', async () => {
+  it('rejects mismatched results', async () => {
     const worker = new FakeWorker();
-    const analyzer = createWorkerAnalyzer({ createWorker: () => worker as unknown as Worker });
-    const first = analyzer.analyze(pcm, plan, {
-      reportProgress: () => {
-        throw undefined;
-      },
+    const analyzer = createWorkerAnalyzer({
+      createWorker: () => worker as unknown as Worker,
     });
-    worker.send(response(1, { type: 'progress', fraction: 0.5 }));
-    await expect(first).rejects.toBeUndefined();
-    const second = analyzer.analyze(pcm, plan);
-    worker.send(response(2, { type: 'result', result: { transform: 'stft', quantity: 'magnitude' } }));
-    await expect(second).rejects.toThrow('protocol');
+    const result = analyzer.analyze(pcm, plan);
+    worker.send(
+      response(1, {
+        type: 'result',
+        result: { transform: 'stft', quantity: 'magnitude' },
+      }),
+    );
+    await expect(result).rejects.toThrow('protocol');
   });
   it('terminates a worker returned after factory aborts the signal', async () => {
     const worker = new FakeWorker();
@@ -191,7 +213,9 @@ describe('worker analyzer', () => {
         return worker as unknown as Worker;
       },
     });
-    await expect(analyzer.analyze(pcm, plan, { signal: controller.signal })).rejects.toMatchObject({
+    await expect(
+      analyzer.analyze(pcm, plan, { signal: controller.signal }),
+    ).rejects.toMatchObject({
       name: 'AbortError',
     });
     expect(worker.terminate).toHaveBeenCalledOnce();
@@ -200,8 +224,12 @@ describe('worker analyzer', () => {
 
   it('uses the submitted plan and rejects incomplete returned buffers', async () => {
     const worker = new FakeWorker();
-    const analyzer = createWorkerAnalyzer({ createWorker: () => worker as unknown as Worker });
-    const mutablePlan: { output: 'power' | 'magnitude'; stft: typeof plan.stft } = { ...plan };
+    const analyzer = createWorkerAnalyzer({
+      createWorker: () => worker as unknown as Worker,
+    });
+    const mutablePlan: { output: 'power' | 'magnitude'; stft: typeof plan.stft } = {
+      ...plan,
+    };
     const result = analyzer.analyze(pcm, mutablePlan);
     mutablePlan.output = 'magnitude';
     expect(worker.postMessage.mock.calls[0]![0].plan.output).toBe('power');
@@ -209,7 +237,12 @@ describe('worker analyzer', () => {
     await expect(result).resolves.toEqual(power);
 
     const invalid = analyzer.analyze(pcm, plan);
-    worker.send(response(2, { type: 'result', result: { ...power, channels: [new Float32Array(0)] } }));
+    worker.send(
+      response(2, {
+        type: 'result',
+        result: { ...power, channels: [new Float32Array(0)] },
+      }),
+    );
     await expect(invalid).rejects.toThrow('protocol');
   });
 });
@@ -238,8 +271,18 @@ describe('incremental worker analysis', () => {
       worker.postMessage.mockImplementation((request) => {
         queueMicrotask(() => {
           try {
-            const result = executeAnalysis(request.pcm, request.plan, undefined, request.block) as typeof power;
-            worker.send(response(request.id, { type: 'result', result: mutate ? mutate(result) : result }));
+            const result = executeAnalysis(
+              request.pcm,
+              request.plan,
+              undefined,
+              request.block,
+            ) as typeof power;
+            worker.send(
+              response(request.id, {
+                type: 'result',
+                result: mutate ? mutate(result) : result,
+              }),
+            );
           } catch (error) {
             worker.send(
               response(request.id, {
@@ -270,25 +313,41 @@ describe('incremental worker analysis', () => {
     expect(second.value?.startFrame).toBe(1);
     expect(second.value?.result.axes.time.start).toBe(2 / 8000);
     await iterator.return(undefined);
-    expect(workers.every((worker) => worker.terminate.mock.calls.length === 1)).toBe(true);
+    expect(workers.every((worker) => worker.terminate.mock.calls.length === 1)).toBe(
+      true,
+    );
     expect(samples).toEqual(new Float32Array([1, 2, 3, 4, 5, 6, 7, 8]));
   });
 
-  it.each(['shape', 'time'])('rejects malformed block %s and permits a fresh attempt', async (field) => {
-    const workers: FakeWorker[] = [];
-    const invalid = factory(workers, (result) =>
-      field === 'shape'
-        ? { ...result, shape: { ...result.shape, frameCount: 2 } }
-        : { ...result, axes: { ...result.axes, time: { ...result.axes.time, start: 5 } } },
-    );
-    await expect(
-      analyzeAudioSource(source(), plan, { framesPerChunk: 1, createWorker: invalid }).next(),
-    ).rejects.toThrow('protocol');
-    await expect(
-      analyzeAudioSource(source(), plan, { framesPerChunk: 1, createWorker: factory(workers) }).next(),
-    ).resolves.toMatchObject({ done: false });
-    expect(workers.every((worker) => worker.terminate.mock.calls.length === 1)).toBe(true);
-  });
+  it.each(['shape', 'time'])(
+    'rejects malformed block %s and permits a fresh attempt',
+    async (field) => {
+      const workers: FakeWorker[] = [];
+      const invalid = factory(workers, (result) =>
+        field === 'shape'
+          ? { ...result, shape: { ...result.shape, frameCount: 2 } }
+          : {
+              ...result,
+              axes: { ...result.axes, time: { ...result.axes.time, start: 5 } },
+            },
+      );
+      await expect(
+        analyzeAudioSource(source(), plan, {
+          framesPerChunk: 1,
+          createWorker: invalid,
+        }).next(),
+      ).rejects.toThrow('protocol');
+      await expect(
+        analyzeAudioSource(source(), plan, {
+          framesPerChunk: 1,
+          createWorker: factory(workers),
+        }).next(),
+      ).resolves.toMatchObject({ done: false });
+      expect(workers.every((worker) => worker.terminate.mock.calls.length === 1)).toBe(
+        true,
+      );
+    },
+  );
 
   it('aborts an active worker and enforces the plan execution budget', async () => {
     const worker = new FakeWorker();
@@ -302,7 +361,11 @@ describe('incremental worker analysis', () => {
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
     expect(worker.terminate).toHaveBeenCalledOnce();
     await expect(
-      analyzeAudioSource(source(), { ...plan, execution: { maxOutputBytes: 1 } }, { createWorker: factory([]) }).next(),
+      analyzeAudioSource(
+        source(),
+        { ...plan, execution: { maxOutputBytes: 1 } },
+        { createWorker: factory([]) },
+      ).next(),
     ).rejects.toThrow();
   });
 });

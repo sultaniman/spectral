@@ -1,3 +1,5 @@
+/** Draws projected annotation markers and regions as SVG overlays. */
+
 import type { AnnotationProjection } from '@spectral/visualization';
 import { createSvgLine, SVG_NAMESPACE } from './svg.js';
 
@@ -5,7 +7,10 @@ const ANNOTATION_FILL_OPACITY = 0.12;
 const LABEL_INSET = 2;
 
 /** Draw persistent annotation overlays in a dedicated, pointer-transparent SVG group. */
-export function drawAnnotations(group: SVGGElement, annotations: readonly AnnotationProjection[]): void {
+export function drawAnnotations(
+  group: SVGGElement,
+  annotations: readonly AnnotationProjection[],
+): void {
   const document = group.ownerDocument;
   const fragment = document.createDocumentFragment();
 
@@ -21,7 +26,10 @@ export function drawAnnotations(group: SVGGElement, annotations: readonly Annota
       const { vertical } = annotation;
       x = annotation.x;
       y = Math.min(vertical.start, vertical.end);
-      if (![x, vertical.start, vertical.end].every(Number.isFinite) || vertical.start === vertical.end) {
+      if (
+        ![x, vertical.start, vertical.end].every(Number.isFinite) ||
+        vertical.start === vertical.end
+      ) {
         throw new RangeError('Invalid annotation marker geometry');
       }
 
@@ -31,7 +39,11 @@ export function drawAnnotations(group: SVGGElement, annotations: readonly Annota
       const { width, height } = rect;
       x = rect.x;
       y = rect.y;
-      if (![x, y, width, height, x + width, y + height].every(Number.isFinite) || width <= 0 || height <= 0) {
+      if (
+        ![x, y, width, height, x + width, y + height].every(Number.isFinite) ||
+        width <= 0 ||
+        height <= 0
+      ) {
         throw new RangeError('Invalid annotation region geometry');
       }
 

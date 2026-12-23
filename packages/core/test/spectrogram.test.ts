@@ -1,3 +1,5 @@
+/** @file Verifies spectrogram behavior and contracts. */
+
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { magnitudeSpectrogram, powerSpectrogram, stft } from '../src/index.js';
@@ -12,7 +14,13 @@ const source = () =>
       sampleUnit: 'V',
       channelLabels: ['left'],
     },
-    { fftSize: 2, windowLength: 2, hopSize: 2, window: 'rectangular', precision: 'float32' },
+    {
+      fftSize: 2,
+      windowLength: 2,
+      hopSize: 2,
+      window: 'rectangular',
+      precision: 'float32',
+    },
   );
 
 describe('spectrogram conversions', () => {
@@ -38,7 +46,9 @@ describe('spectrogram conversions', () => {
   it('rejects invalid dimensions, overflow, and insufficient budgets', () => {
     const input = source();
     expect(() => magnitudeSpectrogram(input, { maxOutputBytes: 7 })).toThrow(RangeError);
-    expect(() => magnitudeSpectrogram({ ...input, shape: { ...input.shape, binCount: 3 } })).toThrow();
+    expect(() =>
+      magnitudeSpectrogram({ ...input, shape: { ...input.shape, binCount: 3 } }),
+    ).toThrow();
     input.channels[0].real[0] = 3e38;
     expect(() => powerSpectrogram(input)).toThrow(RangeError);
     input.channels[0].imaginary[0] = 3e38;
@@ -52,7 +62,9 @@ describe('spectrogram validation and precision', () => {
     const double = {
       ...input,
       precision: 'float64' as const,
-      channels: [{ real: new Float64Array([-3, 0]), imaginary: new Float64Array([4, 0]) }],
+      channels: [
+        { real: new Float64Array([-3, 0]), imaginary: new Float64Array([4, 0]) },
+      ],
     };
     const magnitude = magnitudeSpectrogram(double);
     const power = powerSpectrogram(double);
@@ -85,7 +97,9 @@ describe('spectrogram validation and precision', () => {
       ...source(),
       precision: 'float64' as const,
       valueUnit: null,
-      channels: [{ real: new Float64Array([1e308, 0]), imaginary: new Float64Array([1e308, 0]) }],
+      channels: [
+        { real: new Float64Array([1e308, 0]), imaginary: new Float64Array([1e308, 0]) },
+      ],
     };
     const magnitude = magnitudeSpectrogram(input);
     expect(magnitude.valueUnit).toBeNull();
@@ -99,7 +113,9 @@ describe('spectrogram validation and precision', () => {
   it('rejects empty or sparse channels and nonfinite coefficients', () => {
     const input = source();
     expect(() => magnitudeSpectrogram({ ...input, channels: [] })).toThrow(TypeError);
-    expect(() => magnitudeSpectrogram({ ...input, channels: new Array(1) })).toThrow(TypeError);
+    expect(() => magnitudeSpectrogram({ ...input, channels: new Array(1) })).toThrow(
+      TypeError,
+    );
     input.channels[0].imaginary[0] = Infinity;
     expect(() => magnitudeSpectrogram(input)).toThrow(RangeError);
     expect(() => powerSpectrogram(input)).toThrow(RangeError);
@@ -112,5 +128,7 @@ it('accepts typed coefficient arrays from another realm', () => {
   const input = source();
   const real: Float32Array = runInNewContext('new Float32Array([-3, 0])');
   const imaginary: Float32Array = runInNewContext('new Float32Array([4, 0])');
-  expect([...magnitudeSpectrogram({ ...input, channels: [{ real, imaginary }] }).channels[0]]).toEqual([5, 0]);
+  expect([
+    ...magnitudeSpectrogram({ ...input, channels: [{ real, imaginary }] }).channels[0],
+  ]).toEqual([5, 0]);
 });

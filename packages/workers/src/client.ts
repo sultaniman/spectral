@@ -1,3 +1,5 @@
+/** Manages analysis worker requests, validation, cancellation, and chunked sources. */
+
 import type { AnalysisExecutor } from '@spectral/controller';
 import {
   matchesPrecision,
@@ -18,6 +20,7 @@ import {
 } from './protocol.js';
 import { copyPcmForTransfer, resultTransferables } from './transfer.js';
 
+/** Report worker job timing and transferred byte counts. */
 export interface WorkerPerformanceSample {
   /** Client-side job duration including preparation, messaging, and cleanup. */
   readonly elapsedMs: number;
@@ -29,16 +32,19 @@ export interface WorkerPerformanceSample {
   readonly outputBytes: number;
 }
 
+/** Configure worker creation and performance observation. */
 export interface WorkerAnalyzerOptions {
   readonly onPerformance?: (sample: WorkerPerformanceSample) => void;
   readonly createWorker?: () => Worker;
 }
 
+/** Configure cancellation and progress for one analysis job. */
 export interface WorkerRunOptions {
   readonly signal?: AbortSignal;
   readonly reportProgress?: (fraction: number) => void;
 }
 
+/** Run worker analysis and release active resources on disposal. */
 export interface WorkerAnalyzer {
   analyze<P extends WorkerAnalysisPlan>(
     pcm: PcmSignal,
@@ -48,10 +54,12 @@ export interface WorkerAnalyzer {
   dispose(): void;
 }
 
+/** Create the standard cancellation error returned to the worker client caller. */
 function abortError(): DOMException {
   return new DOMException('Analysis aborted', 'AbortError');
 }
 
+/** Reconstruct the reported worker error while preserving its name and message. */
 function remoteError(error: { name: string; message: string }): Error {
   const result =
     error.name === 'RangeError'
@@ -63,15 +71,20 @@ function remoteError(error: { name: string; message: string }): Error {
   return result;
 }
 
+/** Recognize object-valued protocol messages before checking their fields. */
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object';
 }
 
+/** Check a returned sample buffer against the expected precision and element count. */
 function hasBuffer(value: unknown, precision: Precision, length: number): boolean {
   return matchesPrecision(value, precision) && value.length === length;
 }
 
-function expectedKind(plan: WorkerAnalysisPlan): readonly [transform: string, quantity: string] | undefined {
+/** Map a plan to the transform and quantity expected in its result metadata. */
+function expectedKind(
+  plan: WorkerAnalysisPlan,
+): readonly [transform: string, quantity: string] | undefined {
   switch (plan.output) {
     case 'stft':
       return ['stft', 'complex-coefficient'];
@@ -96,7 +109,11 @@ function expectedKind(plan: WorkerAnalysisPlan): readonly [transform: string, qu
 }
 
 /** Check returned metadata and buffer shape without scanning numerical values on the main thread. */
-function matchesResult(plan: WorkerAnalysisPlan, value: unknown, source: PcmSignal): boolean {
+function matchesResult(
+  plan: WorkerAnalysisPlan,
+  value: unknown,
+  source: PcmSignal,
+): boolean {
   if (
     !record(plan) ||
     !record(value) ||
@@ -121,13 +138,20 @@ function matchesResult(plan: WorkerAnalysisPlan, value: unknown, source: PcmSign
       hasBuffer(value.bucketEdges, 'float64', count + 1) &&
       Array.from(channels).every(
         (channel) =>
-          record(channel) && hasBuffer(channel.min, precision, count) && hasBuffer(channel.max, precision, count),
+          record(channel) &&
+          hasBuffer(channel.min, precision, count) &&
+          hasBuffer(channel.max, precision, count),
       )
     );
   }
 
   const kind = expectedKind(plan);
-  if (!kind || value.transform !== kind[0] || value.quantity !== kind[1] || !record(shape)) {
+  if (
+    !kind ||
+    value.transform !== kind[0] ||
+    value.quantity !== kind[1] ||
+    !record(shape)
+  ) {
     return false;
   }
 
@@ -135,7 +159,10 @@ function matchesResult(plan: WorkerAnalysisPlan, value: unknown, source: PcmSign
   const bins =
     plan.output === 'mfcc'
       ? shape.coefficientCount
-      : plan.output === 'stft' || plan.output === 'magnitude' || plan.output === 'power' || plan.output === 'mel'
+      : plan.output === 'stft' ||
+          plan.output === 'magnitude' ||
+          plan.output === 'power' ||
+          plan.output === 'mel'
         ? shape.binCount
         : 1;
   if (
@@ -175,6 +202,7 @@ function matchesResult(plan: WorkerAnalysisPlan, value: unknown, source: PcmSign
   return Array.from(channels).every((channel) => hasBuffer(channel, precision, length));
 }
 
+/** Manage one active worker job and validate responses before resolving it. */
 function createInternalWorkerAnalyzer(options: WorkerAnalyzerOptions = {}) {
   let disposed = false;
   let nextId = 0;
@@ -182,9 +210,11 @@ function createInternalWorkerAnalyzer(options: WorkerAnalyzerOptions = {}) {
   // Keep the module URL relative to the published entry, or let the caller supply a bundled asset.
   // https://developer.mozilla.org/en-US/docs/Web/API/Worker/Worker
   const createWorker =
-    options.createWorker ?? (() => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }));
+    options.createWorker ??
+    (() => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }));
   const onPerformance = options.onPerformance;
 
+  /** Run one validated PCM analysis job, settling once and releasing its worker. */
   function analyze<P extends WorkerAnalysisPlan>(
     pcm: PcmSignal,
     plan: P,
@@ -219,13 +249,16 @@ function createInternalWorkerAnalyzer(options: WorkerAnalyzerOptions = {}) {
       let finished = false;
       let lastProgress: number | undefined;
       const id = ++nextId;
-      type Settlement = { type: 'result'; result: WorkerResultFor<P> } | { type: 'error'; error: unknown };
+      type Settlement =
+        | { type: 'result'; result: WorkerResultFor<P> }
+        | { type: 'error'; error: unknown };
 
       const finish = (settlement: Settlement) => {
         if (finished) {
           return false;
         }
 
+        // Clear the active job before cleanup can trigger reentrant abort or message handlers.
         finished = true;
         active = undefined;
 
@@ -255,7 +288,8 @@ function createInternalWorkerAnalyzer(options: WorkerAnalyzerOptions = {}) {
       };
       const fail = (error: unknown) => finish({ type: 'error', error });
       const onAbort = () => fail(abortError());
-      const onError = (event: ErrorEvent) => fail(event.error ?? new Error(event.message || 'Worker error'));
+      const onError = (event: ErrorEvent) =>
+        fail(event.error ?? new Error(event.message || 'Worker error'));
       const onMessageError = () => fail(new Error('Worker message could not be decoded'));
       const onMessage = (event: MessageEvent<WorkerResponse>) => {
         if (finished) {
@@ -299,9 +333,13 @@ function createInternalWorkerAnalyzer(options: WorkerAnalyzerOptions = {}) {
               record(message.result.axes) &&
               record(message.result.axes.time) &&
               message.result.axes.time.start ===
-                runOptions.block.startFrame * (('stft' in job ? job.stft.hopSize : 0) / input.sampleRate)))
+                runOptions.block.startFrame *
+                  (('stft' in job ? job.stft.hopSize : 0) / input.sampleRate)))
         ) {
-          const succeeded = finish({ type: 'result', result: message.result as WorkerResultFor<P> });
+          const succeeded = finish({
+            type: 'result',
+            result: message.result as WorkerResultFor<P>,
+          });
           if (succeeded && onPerformance) {
             try {
               onPerformance({
@@ -313,7 +351,10 @@ function createInternalWorkerAnalyzer(options: WorkerAnalyzerOptions = {}) {
                     ? message.workerDurationMs
                     : undefined,
                 inputBytes,
-                outputBytes: resultTransferables(message.result).reduce((sum, buffer) => sum + buffer.byteLength, 0),
+                outputBytes: resultTransferables(message.result).reduce(
+                  (sum, buffer) => sum + buffer.byteLength,
+                  0,
+                ),
               });
             } catch {
               // Instrumentation cannot affect analysis.
@@ -336,7 +377,11 @@ function createInternalWorkerAnalyzer(options: WorkerAnalyzerOptions = {}) {
         job = structuredClone(plan);
         const snapshot = copyPcmForTransfer(pcm);
         input = snapshot.pcm;
-        if (onPerformance) inputBytes = snapshot.transfer.reduce((sum, buffer) => sum + buffer.byteLength, 0);
+        if (onPerformance)
+          inputBytes = snapshot.transfer.reduce(
+            (sum, buffer) => sum + buffer.byteLength,
+            0,
+          );
         if (finished) {
           return;
         }
@@ -394,15 +439,23 @@ function createInternalWorkerAnalyzer(options: WorkerAnalyzerOptions = {}) {
   };
 }
 
-export function createWorkerAnalyzer(options: WorkerAnalyzerOptions = {}): WorkerAnalyzer {
+/** Create a disposable worker-backed analyzer for PCM input. */
+export function createWorkerAnalyzer(
+  options: WorkerAnalyzerOptions = {},
+): WorkerAnalyzer {
   return createInternalWorkerAnalyzer(options);
 }
 
+/** Adapt a spectrogram plan to the controller analysis executor contract. */
 export function createWorkerAnalysisExecutor(
   plan: SpectrogramAnalysisPlan,
   options?: WorkerAnalyzerOptions,
 ): AnalysisExecutor {
-  if (plan?.output !== 'magnitude' && plan?.output !== 'power' && plan?.output !== 'mel') {
+  if (
+    plan?.output !== 'magnitude' &&
+    plan?.output !== 'power' &&
+    plan?.output !== 'mel'
+  ) {
     throw new TypeError('Expected a spectrogram analysis plan');
   }
 
@@ -417,7 +470,11 @@ export function createWorkerAnalysisExecutor(
   };
 }
 
-export type ChunkedAnalysisPlan = SpectrogramAnalysisPlan | Extract<WorkerAnalysisPlan, { output: 'stft' }>;
+/** Identify plans that support chunked source analysis. */
+export type ChunkedAnalysisPlan =
+  | SpectrogramAnalysisPlan
+  | Extract<WorkerAnalysisPlan, { output: 'stft' }>;
+/** Configure bounded source reads, cancellation, and worker creation. */
 export interface ChunkedWorkerOptions extends Omit<ChunkedStftOptions, 'maxOutputBytes'> {
   readonly onPerformance?: (sample: WorkerPerformanceSample) => void;
   readonly createWorker?: () => Worker;

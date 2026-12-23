@@ -1,6 +1,15 @@
+/** Compare scalar spectrogram outputs against committed reference values and write a validation report. */
+
 import { writeFileSync } from 'node:fs';
-import { magnitudeSpectrogram, powerSpectrogram, stft } from '../../packages/core/src/index.js';
-import { assertSpectrogramFixtureSource, referenceStft } from '../fixtures/spectrogram-fixture.js';
+import {
+  magnitudeSpectrogram,
+  powerSpectrogram,
+  stft,
+} from '../../packages/core/src/index.js';
+import {
+  assertSpectrogramFixtureSource,
+  referenceStft,
+} from '../fixtures/spectrogram-fixture.js';
 import { decodeStftFixture } from '../fixtures/stft-fixture.js';
 import references from '../fixtures/spectrogram.json';
 import stftReferences from '../fixtures/stft.json';
@@ -19,6 +28,7 @@ for (const [fixtureIndex, fixture] of stftReferences.fixtures.entries()) {
     ['magnitude', magnitudeSpectrogram],
     ['power', powerSpectrogram],
   ] as const) {
+    // Separate conversion error from error accumulated by the STFT.
     for (const [path, result] of [
       ['conversion', convert(referenceSource)],
       ['end-to-end', convert(source)],
@@ -27,7 +37,8 @@ for (const [fixtureIndex, fixture] of stftReferences.fixtures.entries()) {
       const maximum = (maxima[key] ??= { absolute: 0, relative: 0 });
 
       for (const [channelIndex, channel] of result.channels.entries()) {
-        const expected = references.fixtures[fixtureIndex]!.channels[channelIndex]![quantity];
+        const expected =
+          references.fixtures[fixtureIndex]!.channels[channelIndex]![quantity];
 
         for (const [index, reference] of expected.entries()) {
           const error = Math.abs(channel[index]! - reference);

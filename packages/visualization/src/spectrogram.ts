@@ -1,3 +1,5 @@
+/** Adapts dense and tiled spectrogram results to shared read models. */
+
 import {
   matchesPrecision,
   type DecibelSpectrogramResult,
@@ -6,14 +8,21 @@ import {
   type PcmSamples,
   type SpectrogramResult,
 } from '@spectral/core';
-import { createLinearFrequencyAxis, createMelFrequencyAxis, createTimeAxis, type AxisModel } from './axes.js';
+import {
+  createLinearFrequencyAxis,
+  createMelFrequencyAxis,
+  createTimeAxis,
+  type AxisModel,
+} from './axes.js';
 
+/** Supported frame-major scalar analysis result types. */
 export type SpectrogramData =
   | SpectrogramResult
   | DecibelSpectrogramResult
   | MelSpectrogramResult
   | MelDecibelSpectrogramResult;
 
+/** An exact spectral cell with source coordinates and value. */
 export interface SpectralValue {
   readonly channelIndex: number;
   readonly frameIndex: number;
@@ -23,11 +32,15 @@ export interface SpectralValue {
   readonly value: number;
 }
 
-export interface SpectrogramModel<Result extends SpectrogramData = SpectrogramData> extends SpectrogramReadModel {
+/** Dense spectrogram read model backed by a borrowed analysis result. */
+export interface SpectrogramModel<
+  Result extends SpectrogramData = SpectrogramData,
+> extends SpectrogramReadModel {
   readonly result: Result;
   valueAt(channelIndex: number, frameIndex: number, binIndex: number): number;
 }
 
+/** Reject indices outside a channel, frame, or frequency-bin dimension. */
 function checkIndex(index: number, count: number): void {
   if (!Number.isSafeInteger(index) || index < 0 || index >= count) {
     throw new RangeError('Index out of bounds');
@@ -35,13 +48,18 @@ function checkIndex(index: number, count: number): void {
 }
 
 /** Borrow the result and its buffers; their metadata and values must remain stable for the model lifetime. */
-export function createSpectrogramModel<Result extends SpectrogramData>(result: Result): SpectrogramModel<Result> {
+export function createSpectrogramModel<Result extends SpectrogramData>(
+  result: Result,
+): SpectrogramModel<Result> {
   if (
     !result ||
     (result.transform !== 'stft' && result.transform !== 'mel-spectrogram') ||
     result.layout !== 'frame-major' ||
-    (result.quantity !== 'magnitude' && result.quantity !== 'power' && result.quantity !== 'decibels') ||
-    (result.transform === 'mel-spectrogram' && (result.quantity as string) === 'magnitude')
+    (result.quantity !== 'magnitude' &&
+      result.quantity !== 'power' &&
+      result.quantity !== 'decibels') ||
+    (result.transform === 'mel-spectrogram' &&
+      (result.quantity as string) === 'magnitude')
   ) {
     throw new TypeError('Expected a frame-major scalar spectrogram');
   }
@@ -83,7 +101,10 @@ export function createSpectrogramModel<Result extends SpectrogramData>(result: R
   }
 
   if (result.channelLabels !== undefined) {
-    if (!Array.isArray(result.channelLabels) || result.channelLabels.length !== result.channels.length) {
+    if (
+      !Array.isArray(result.channelLabels) ||
+      result.channelLabels.length !== result.channels.length
+    ) {
       throw new RangeError('Channel labels must match the channel count');
     }
 
@@ -94,7 +115,11 @@ export function createSpectrogramModel<Result extends SpectrogramData>(result: R
     }
   }
 
-  if (!Number.isFinite(result.sampleRate) || result.sampleRate <= 0 || !result.axes?.time) {
+  if (
+    !Number.isFinite(result.sampleRate) ||
+    result.sampleRate <= 0 ||
+    !result.axes?.time
+  ) {
     throw new RangeError('Invalid sample rate or time axis');
   }
 
@@ -140,7 +165,11 @@ export function createSpectrogramModel<Result extends SpectrogramData>(result: R
   }
 
   const channelCount = result.channels.length;
-  const valueAt = (channelIndex: number, frameIndex: number, binIndex: number): number => {
+  const valueAt = (
+    channelIndex: number,
+    frameIndex: number,
+    binIndex: number,
+  ): number => {
     checkIndex(channelIndex, channelCount);
     checkIndex(frameIndex, frameCount);
     checkIndex(binIndex, binCount);
@@ -192,12 +221,24 @@ export interface SpectrogramReadModel {
   readonly channelCount: number;
   valueAt(channelIndex: number, frameIndex: number, binIndex: number): number | undefined;
   /** Optional reduced-resolution display sample. Exact numerical queries use valueAt. */
-  displayValueAt?(channelIndex: number, frameIndex: number, binIndex: number): number | undefined;
+  displayValueAt?(
+    channelIndex: number,
+    frameIndex: number,
+    binIndex: number,
+  ): number | undefined;
   /** Optional display row with the same values as displayValueAt (or valueAt). Values must remain stable. */
-  displayFrameAt?(channelIndex: number, frameIndex: number): SpectrogramDisplayFrame | undefined;
-  query(channelIndex: number, timeSeconds: number, frequencyHz: number): SpectralValue | undefined;
+  displayFrameAt?(
+    channelIndex: number,
+    frameIndex: number,
+  ): SpectrogramDisplayFrame | undefined;
+  query(
+    channelIndex: number,
+    timeSeconds: number,
+    frequencyHz: number,
+  ): SpectralValue | undefined;
 }
 
+/** A borrowed analysis result and its starting frame in the full timeline. */
 export interface SpectrogramTile {
   readonly startFrame: number;
   readonly result: SpectrogramData;
@@ -209,14 +250,20 @@ export interface SpectrogramOverview {
   readonly channels: readonly PcmSamples[];
 }
 
+/** Sparse exact reads with optional overview values for display. */
 export interface TiledSpectrogramModel extends SpectrogramReadModel {
   readonly metadata: SpectrogramData;
   readonly tiles: readonly SpectrogramTile[];
   readonly overview: SpectrogramOverview | undefined;
   readonly overviewActive: boolean;
-  displayValueAt(channelIndex: number, frameIndex: number, binIndex: number): number | undefined;
+  displayValueAt(
+    channelIndex: number,
+    frameIndex: number,
+    binIndex: number,
+  ): number | undefined;
 }
 
+/** Compare nested metadata and typed-array coordinates when validating tiles. */
 function structurallyEqual(left: unknown, right: unknown): boolean {
   if (Object.is(left, right)) {
     return true;
@@ -249,7 +296,12 @@ function structurallyEqual(left: unknown, right: unknown): boolean {
   );
 }
 
-export function validateSpectrogramTile(metadata: SpectrogramData, totalFrames: number, tile: SpectrogramTile): void {
+/** Validate a tile against global frame geometry and analysis metadata. */
+export function validateSpectrogramTile(
+  metadata: SpectrogramData,
+  totalFrames: number,
+  tile: SpectrogramTile,
+): void {
   const base = createSpectrogramModel(metadata);
   const model = createSpectrogramModel(tile.result);
   createTimeAxis(metadata.axes.time, totalFrames);
@@ -262,7 +314,8 @@ export function validateSpectrogramTile(metadata: SpectrogramData, totalFrames: 
     count <= 0 ||
     !Number.isSafeInteger(tile.startFrame + count) ||
     tile.startFrame + count > totalFrames ||
-    tile.result.axes.time.start !== metadata.axes.time.start + tile.startFrame * metadata.axes.time.step ||
+    tile.result.axes.time.start !==
+      metadata.axes.time.start + tile.startFrame * metadata.axes.time.step ||
     tile.result.axes.time.step !== metadata.axes.time.step ||
     model.channelCount !== base.channelCount
   ) {
@@ -277,7 +330,8 @@ export function validateSpectrogramTile(metadata: SpectrogramData, totalFrames: 
     channelLabels: result.channelLabels,
     configuration: result.configuration,
     frequency: result.axes.frequency,
-    filterPointsHz: result.transform === 'mel-spectrogram' ? result.filterPointsHz : undefined,
+    filterPointsHz:
+      result.transform === 'mel-spectrogram' ? result.filterPointsHz : undefined,
     binCount: result.shape.binCount,
   });
   if (!structurallyEqual(descriptor(metadata), descriptor(tile.result))) {
@@ -320,14 +374,22 @@ export function createTiledSpectrogramModel(
   metadata: SpectrogramData,
   totalFrames: number,
   tiles: readonly SpectrogramTile[],
-  options: { readonly overview?: SpectrogramOverview; readonly preferOverview?: boolean } = {},
+  options: {
+    readonly overview?: SpectrogramOverview;
+    readonly preferOverview?: boolean;
+  } = {},
 ): TiledSpectrogramModel {
   const base = createSpectrogramModel(metadata);
   if (metadata.shape.frameCount !== 0 || metadata.axes.time.start !== 0) {
     throw new RangeError('Invalid metadata geometry');
   }
-  const freezeAxis = <Unit extends 'seconds' | 'hertz'>(axis: AxisModel<Unit>): AxisModel<Unit> =>
-    Object.freeze({ ...axis, extent: axis.extent === null ? null : Object.freeze({ ...axis.extent }) });
+  const freezeAxis = <Unit extends 'seconds' | 'hertz'>(
+    axis: AxisModel<Unit>,
+  ): AxisModel<Unit> =>
+    Object.freeze({
+      ...axis,
+      extent: axis.extent === null ? null : Object.freeze({ ...axis.extent }),
+    });
   const time = freezeAxis(createTimeAxis(metadata.axes.time, totalFrames));
   const frequency = freezeAxis(base.frequency);
   const snapshot = tiles.map((tile) => {
@@ -335,7 +397,10 @@ export function createTiledSpectrogramModel(
     return Object.freeze({ startFrame: tile.startFrame, result: tile.result });
   });
   for (let i = 1; i < snapshot.length; i++) {
-    if (snapshot[i].startFrame < snapshot[i - 1].startFrame + snapshot[i - 1].result.shape.frameCount) {
+    if (
+      snapshot[i].startFrame <
+      snapshot[i - 1].startFrame + snapshot[i - 1].result.shape.frameCount
+    ) {
       throw new RangeError('Spectrogram tiles must be sorted and nonoverlapping');
     }
   }
@@ -349,6 +414,7 @@ export function createTiledSpectrogramModel(
     });
   }
   const overviewActive = overview !== undefined && options.preferOverview === true;
+  // Find the last tile beginning at or before the frame, then reject gaps.
   const tileAtFrame = (frameIndex: number): SpectrogramTile | undefined => {
     let low = 0;
     let high = snapshot.length;
@@ -366,13 +432,19 @@ export function createTiledSpectrogramModel(
     }
     return tile;
   };
-  const valueAt = (channelIndex: number, frameIndex: number, binIndex: number): number | undefined => {
+  const valueAt = (
+    channelIndex: number,
+    frameIndex: number,
+    binIndex: number,
+  ): number | undefined => {
     checkIndex(channelIndex, base.channelCount);
     checkIndex(frameIndex, totalFrames);
     checkIndex(binIndex, base.frequency.count);
     const tile = tileAtFrame(frameIndex);
     if (!tile) return undefined;
-    return tile.result.channels[channelIndex][(frameIndex - tile.startFrame) * tile.result.shape.binCount + binIndex];
+    return tile.result.channels[channelIndex][
+      (frameIndex - tile.startFrame) * tile.result.shape.binCount + binIndex
+    ];
   };
   return Object.freeze<TiledSpectrogramModel>({
     metadata,

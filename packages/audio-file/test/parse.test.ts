@@ -1,3 +1,5 @@
+/** @file Verifies parse behavior and contracts. */
+
 import { describe, expect, it } from 'vitest';
 import { AudioFileError, parseAudioMetadata } from '../src/index.js';
 
@@ -18,7 +20,11 @@ describe('parseAudioMetadata', () => {
     view.setUint16(34, 16, true);
     view.setUint32(36, 0x64617461); // data
 
-    expect(parseAudioMetadata(view)).toMatchObject({ format: 'wav', sampleRate: 8000, durationSeconds: 0 });
+    expect(parseAudioMetadata(view)).toMatchObject({
+      format: 'wav',
+      sampleRate: 8000,
+      durationSeconds: 0,
+    });
     expect(() => parseAudioMetadata(bytes.subarray(8, 51))).toThrowError(
       expect.objectContaining({ code: 'malformed-file' }),
     );

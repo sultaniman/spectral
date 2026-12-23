@@ -1,10 +1,17 @@
-import type { OverviewLoadRequest, TileLoadRequest, TiledAnalysisProvider } from '@spectral/controller';
+/** Adapts worker analysis and reduction to the tiled controller provider. */
+
+import type {
+  OverviewLoadRequest,
+  TileLoadRequest,
+  TiledAnalysisProvider,
+} from '@spectral/controller';
 import { readStftBlocks, type AudioSource, type PcmSignal } from '@spectral/core';
 import { runReduction } from './reduction-client.js';
 import { analyzeAudioSource, type ChunkedWorkerOptions } from './client.js';
 import { executeAnalysis } from './execute.js';
 import type { SpectrogramAnalysisPlan } from './protocol.js';
 
+/** Configure worker creation and bounded input for tiled analysis. */
 export type WorkerTileProviderOptions = Pick<
   ChunkedWorkerOptions,
   'maxInputBytes' | 'maxReadFrames' | 'createWorker' | 'onPerformance'
@@ -13,6 +20,7 @@ export type WorkerTileProviderOptions = Pick<
 // A persistent reduction worker can process smaller blocks without paying worker startup per block.
 const overviewFramesPerChunk = 512;
 
+/** Create empty PCM with source metadata to describe analysis without reading samples. */
 function emptyPcm(source: AudioSource): PcmSignal {
   const metadata = {
     sampleRate: source.sampleRate,
@@ -42,7 +50,11 @@ export function createWorkerTiledAnalysisProvider(
   plan: SpectrogramAnalysisPlan,
   options: WorkerTileProviderOptions = {},
 ): TiledAnalysisProvider {
-  if (plan?.output !== 'magnitude' && plan?.output !== 'power' && plan?.output !== 'mel') {
+  if (
+    plan?.output !== 'magnitude' &&
+    plan?.output !== 'power' &&
+    plan?.output !== 'mel'
+  ) {
     throw new TypeError('Expected a spectrogram analysis plan');
   }
 
@@ -70,7 +82,13 @@ export function createWorkerTiledAnalysisProvider(
 
       throw new RangeError('The requested tile has no frames');
     },
-    async loadOverview({ source, framesPerBucket, maxBytes, signal, reportProgress }: OverviewLoadRequest) {
+    async loadOverview({
+      source,
+      framesPerBucket,
+      maxBytes,
+      signal,
+      reportProgress,
+    }: OverviewLoadRequest) {
       signal.throwIfAborted();
       if (
         source.frameCount === null ||
@@ -81,22 +99,27 @@ export function createWorkerTiledAnalysisProvider(
         !Number.isSafeInteger(maxBytes) ||
         maxBytes < 0
       ) {
-        throw new RangeError('An overview requires a known source length and positive frame stride');
+        throw new RangeError(
+          'An overview requires a known source length and positive frame stride',
+        );
       }
 
       const { hopSize, windowLength, fftSize, precision } = snapshot.stft;
       const totalFrames = Math.ceil(source.frameCount / hopSize);
-      const binCount = snapshot.output === 'mel' ? snapshot.mel.bandCount : fftSize / 2 + 1;
+      const binCount =
+        snapshot.output === 'mel' ? snapshot.mel.bandCount : fftSize / 2 + 1;
       const Samples = precision === 'float32' ? Float32Array : Float64Array;
       const length = Math.ceil(totalFrames / framesPerBucket) * binCount;
       const bytes = length * source.channelCount * Samples.BYTES_PER_ELEMENT;
       if (!Number.isSafeInteger(bytes) || bytes > maxBytes)
         throw new RangeError('Spectrogram overview exceeds its byte budget');
 
-      const outputFrameBytes = Math.max(fftSize + 2, binCount) * source.channelCount * Samples.BYTES_PER_ELEMENT;
+      const outputFrameBytes =
+        Math.max(fftSize + 2, binCount) * source.channelCount * Samples.BYTES_PER_ELEMENT;
       const outputBudget = snapshot.execution?.maxOutputBytes ?? 128 * 1024 * 1024;
       const inputSamples = Math.floor(
-        (settings.maxInputBytes ?? 64 * 1024 * 1024) / (source.channelCount * (source.precision === 'float32' ? 4 : 8)),
+        (settings.maxInputBytes ?? 64 * 1024 * 1024) /
+          (source.channelCount * (source.precision === 'float32' ? 4 : 8)),
       );
       const framesPerChunk = Math.max(
         1,
@@ -116,7 +139,12 @@ export function createWorkerTiledAnalysisProvider(
           channelCount: source.channelCount,
           maxBytes,
         },
-        readStftBlocks(source, snapshot.stft, { ...settings, framesPerChunk, signal, maxOutputBytes: outputBudget }),
+        readStftBlocks(source, snapshot.stft, {
+          ...settings,
+          framesPerChunk,
+          signal,
+          maxOutputBytes: outputBudget,
+        }),
         {
           ...settings,
           signal,

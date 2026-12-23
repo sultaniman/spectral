@@ -1,3 +1,5 @@
+/** @file Public browser-safe PCM, transforms, and audio feature APIs. */
+
 export { matchesPrecision, validatePcm } from './pcm.js';
 export type { AudioChunk, AudioSource, PcmSamples, PcmSignal, Precision } from './pcm.js';
 export { stft, stftBlock } from './stft/stft.js';
@@ -29,7 +31,12 @@ export { mfcc } from './features/mfcc.js';
 export type { MfccOptions, MfccResult } from './features/mfcc.js';
 export { rmsEnergy } from './features/rms.js';
 export type { RmsOptions, RmsEnergyResult } from './features/rms.js';
-export { spectralCentroid, spectralBandwidth, spectralRolloff, spectralFlux } from './features/spectral.js';
+export {
+  spectralCentroid,
+  spectralBandwidth,
+  spectralRolloff,
+  spectralFlux,
+} from './features/spectral.js';
 export type {
   SpectralCentroidResult,
   SpectralBandwidthResult,

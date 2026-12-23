@@ -1,16 +1,26 @@
+/** @file Decibel projection of linear and Mel spectrograms. */
+
 import { hasValidMelCoordinates } from '../results/validation.js';
 import type { RealChannelValues } from '../results/types.js';
 import { validateMelBandCount } from '../mel/filter-bank.js';
 import { copyMelMetadata, type MelSpectrogramResult } from '../mel/spectrogram.js';
 import { matchesPrecision, type PcmSamples } from '../pcm.js';
 import { checkOutputSize, createRealChannelValues } from '../buffers.js';
-import { createDecibelConverter, validateDecibelOptions, type DecibelOptions } from '../dsp/decibel.js';
+import {
+  createDecibelConverter,
+  validateDecibelOptions,
+  type DecibelOptions,
+} from '../dsp/decibel.js';
 import { copySpectrogramMetadata, type SpectrogramResult } from './spectrogram.js';
 import type { StftExecutionOptions } from './types.js';
 
 export type { DecibelOptions } from '../dsp/decibel.js';
 
-export type DecibelSpectrogramResult = Omit<SpectrogramResult, 'quantity' | 'valueUnit' | 'precision' | 'channels'> & {
+/** Linear-frequency spectrogram converted to decibels. */
+export type DecibelSpectrogramResult = Omit<
+  SpectrogramResult,
+  'quantity' | 'valueUnit' | 'precision' | 'channels'
+> & {
   readonly quantity: 'decibels';
   readonly valueUnit: 'dB';
   readonly decibel: {
@@ -21,6 +31,7 @@ export type DecibelSpectrogramResult = Omit<SpectrogramResult, 'quantity' | 'val
   };
 } & RealChannelValues;
 
+/** Mel-frequency spectrogram converted to decibels. */
 export type MelDecibelSpectrogramResult = Omit<
   MelSpectrogramResult,
   'quantity' | 'valueUnit' | 'precision' | 'channels'
@@ -30,6 +41,7 @@ export type MelDecibelSpectrogramResult = Omit<
 
 type Source = SpectrogramResult | MelSpectrogramResult;
 
+/** Allocate and convert each channel while preserving requested precision. */
 function convertChannels<T extends PcmSamples>(
   result: Source,
   options: DecibelOptions,
@@ -48,6 +60,7 @@ function convertChannels<T extends PcmSamples>(
   });
 }
 
+/** Validate options against the supported calculation contract. */
 function validateOptions(options: DecibelOptions, result: Source): void {
   validateDecibelOptions(options);
 
@@ -56,6 +69,7 @@ function validateOptions(options: DecibelOptions, result: Source): void {
   }
 }
 
+/** Validate the input shape, coordinates, and values required by this transform. */
 function validateSource(result: Source): number {
   if (
     (result.transform !== 'stft' && result.transform !== 'mel-spectrogram') ||
@@ -112,36 +126,43 @@ export function decibelSpectrogram(
   options: DecibelOptions,
   execution?: StftExecutionOptions,
 ): Extract<MelDecibelSpectrogramResult, { precision: 'float32' }>;
+/** Convert the spectrogram to decibels relative to the reference preserving Float64 precision. */
 export function decibelSpectrogram(
   result: Extract<MelSpectrogramResult, { precision: 'float64' }>,
   options: DecibelOptions,
   execution?: StftExecutionOptions,
 ): Extract<MelDecibelSpectrogramResult, { precision: 'float64' }>;
+/** Convert the spectrogram to decibels relative to the reference preserving input precision. */
 export function decibelSpectrogram(
   result: MelSpectrogramResult,
   options: DecibelOptions,
   execution?: StftExecutionOptions,
 ): MelDecibelSpectrogramResult;
+/** Convert the spectrogram to decibels relative to the reference preserving input precision. */
 export function decibelSpectrogram(
   result: Extract<SpectrogramResult, { precision: 'float32' }>,
   options: DecibelOptions,
   execution?: StftExecutionOptions,
 ): Extract<DecibelSpectrogramResult, { precision: 'float32' }>;
+/** Convert the spectrogram to decibels relative to the reference preserving Float64 precision. */
 export function decibelSpectrogram(
   result: Extract<SpectrogramResult, { precision: 'float64' }>,
   options: DecibelOptions,
   execution?: StftExecutionOptions,
 ): Extract<DecibelSpectrogramResult, { precision: 'float64' }>;
+/** Convert the spectrogram to decibels relative to the reference preserving input precision. */
 export function decibelSpectrogram(
   result: SpectrogramResult,
   options: DecibelOptions,
   execution?: StftExecutionOptions,
 ): DecibelSpectrogramResult;
+/** Convert the spectrogram to decibels relative to the reference preserving input precision. */
 export function decibelSpectrogram(
   result: Source,
   options: DecibelOptions,
   execution?: StftExecutionOptions,
 ): DecibelSpectrogramResult | MelDecibelSpectrogramResult;
+/** Convert the spectrogram to decibels relative to the reference preserving input precision. */
 export function decibelSpectrogram(
   result: Source,
   options: DecibelOptions,
@@ -151,10 +172,19 @@ export function decibelSpectrogram(
   const coefficientCount = validateSource(result);
   const { frameCount, binCount } = result.shape;
 
-  checkOutputSize(frameCount, binCount, result.channels.length, result.precision, execution, 1);
+  checkOutputSize(
+    frameCount,
+    binCount,
+    result.channels.length,
+    result.precision,
+    execution,
+    1,
+  );
 
   const metadata = {
-    ...(result.transform === 'stft' ? copySpectrogramMetadata(result) : copyMelMetadata(result)),
+    ...(result.transform === 'stft'
+      ? copySpectrogramMetadata(result)
+      : copyMelMetadata(result)),
     quantity: 'decibels' as const,
     valueUnit: 'dB' as const,
     // The reference and original quantity define how each dB value was calculated.

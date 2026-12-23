@@ -1,3 +1,5 @@
+/** Defines versioned analysis worker requests and result types. */
+
 import type {
   PcmSignal,
   StftOptions,
@@ -23,11 +25,22 @@ import type {
 } from '@spectral/core';
 
 type Execution = { readonly execution?: StftExecutionOptions };
+/** Describe an analysis plan producing spectrogram data. */
 export type SpectrogramAnalysisPlan = (
-  | { readonly output: 'magnitude' | 'power'; readonly stft: StftOptions; readonly decibels?: DecibelOptions }
-  | { readonly output: 'mel'; readonly stft: StftOptions; readonly mel: MelOptions; readonly decibels?: DecibelOptions }
+  | {
+      readonly output: 'magnitude' | 'power';
+      readonly stft: StftOptions;
+      readonly decibels?: DecibelOptions;
+    }
+  | {
+      readonly output: 'mel';
+      readonly stft: StftOptions;
+      readonly mel: MelOptions;
+      readonly decibels?: DecibelOptions;
+    }
 ) &
   Execution;
+/** Describe an analysis operation supported by the worker. */
 export type WorkerAnalysisPlan =
   | SpectrogramAnalysisPlan
   | ({ readonly output: 'stft'; readonly stft: StftOptions } & Execution)
@@ -50,14 +63,20 @@ export type WorkerAnalysisPlan =
       readonly stft: StftOptions;
       readonly rolloff: SpectralRolloffOptions;
     } & Execution)
-  | ({ readonly output: 'waveform-envelope'; readonly waveform: WaveformEnvelopeOptions } & Execution);
+  | ({
+      readonly output: 'waveform-envelope';
+      readonly waveform: WaveformEnvelopeOptions;
+    } & Execution);
 
-type OptionalDecibelResult<P, Raw, Decibels> = P extends { readonly decibels: DecibelOptions }
+type OptionalDecibelResult<P, Raw, Decibels> = P extends {
+  readonly decibels: DecibelOptions;
+}
   ? Decibels
   : 'decibels' extends keyof P
     ? Raw | Decibels
     : Raw;
 
+/** Map an analysis plan to its corresponding result type. */
 export type WorkerResultFor<P extends WorkerAnalysisPlan> = P extends unknown
   ? P['output'] extends 'stft'
     ? StftResult
@@ -83,8 +102,11 @@ export type WorkerResultFor<P extends WorkerAnalysisPlan> = P extends unknown
                     ? SpectralRolloffResult
                     : WaveformEnvelopeResult
   : never;
+/** Represent any supported worker analysis result. */
 export type WorkerAnalysisResult = WorkerResultFor<WorkerAnalysisPlan>;
+/** Version the analysis request and response protocol. */
 export const ANALYSIS_WORKER_PROTOCOL_VERSION = 2 as const;
+/** Describe one versioned worker analysis request. */
 export interface WorkerRequest {
   readonly version: typeof ANALYSIS_WORKER_PROTOCOL_VERSION;
   readonly type: 'run';
@@ -93,8 +115,19 @@ export interface WorkerRequest {
   readonly plan: WorkerAnalysisPlan;
   readonly block?: { readonly startFrame: number; readonly frameCount: number };
 }
-export type WorkerResponse = { readonly version: typeof ANALYSIS_WORKER_PROTOCOL_VERSION; readonly id: number } & (
+/** Describe a versioned worker result, progress update, or error. */
+export type WorkerResponse = {
+  readonly version: typeof ANALYSIS_WORKER_PROTOCOL_VERSION;
+  readonly id: number;
+} & (
   | { readonly type: 'progress'; readonly fraction: number }
-  | { readonly type: 'result'; readonly result: WorkerAnalysisResult; readonly workerDurationMs?: number }
-  | { readonly type: 'error'; readonly error: { readonly name: string; readonly message: string } }
+  | {
+      readonly type: 'result';
+      readonly result: WorkerAnalysisResult;
+      readonly workerDurationMs?: number;
+    }
+  | {
+      readonly type: 'error';
+      readonly error: { readonly name: string; readonly message: string };
+    }
 );

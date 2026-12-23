@@ -1,3 +1,5 @@
+/** Builds, clips, and projects source-relative selections and handles. */
+
 import type { CursorScales } from './cursor.js';
 import type { NumericRange, PositionRange } from './ranges.js';
 import type { SpectrogramReadModel } from './spectrogram.js';
@@ -9,18 +11,22 @@ export interface Selection {
   readonly frequencyHz?: NumericRange;
 }
 
+/** Select a time interval alone or a time-frequency region. */
 export type SelectionMode = 'time' | 'time-frequency';
 
+/** A point in source time and optional frequency coordinates. */
 export interface SelectionPoint {
   readonly timeSeconds: number;
   readonly frequencyHz?: number;
 }
 
+/** Optional source-coordinate limits for selection gestures. */
 export interface SelectionBounds {
   readonly timeSeconds?: NumericRange;
   readonly frequencyHz?: NumericRange;
 }
 
+/** A clipped selection rectangle in plot position units. */
 export interface SelectionProjection {
   readonly x: number;
   readonly y: number;
@@ -34,21 +40,32 @@ export interface SelectionResizeHandle {
   readonly frequency?: 'min' | 'max';
 }
 
+/** A visible selection edge or corner and its plot position. */
 export interface SelectionHandleProjection extends SelectionResizeHandle {
   readonly x: number;
   readonly y: number;
 }
 
+/** Require one of the supported time or time-frequency interaction modes. */
 function validateMode(mode: SelectionMode): void {
-  if (mode !== 'time' && mode !== 'time-frequency') throw new RangeError('Invalid selection mode');
+  if (mode !== 'time' && mode !== 'time-frequency')
+    throw new RangeError('Invalid selection mode');
 }
 
+/** Reject empty, nonfinite, or negative physical selection intervals. */
 function validateRange(range: NumericRange): void {
-  if (!range || !Number.isFinite(range.min) || !Number.isFinite(range.max) || range.min < 0 || range.min >= range.max) {
+  if (
+    !range ||
+    !Number.isFinite(range.min) ||
+    !Number.isFinite(range.max) ||
+    range.min < 0 ||
+    range.min >= range.max
+  ) {
     throw new RangeError('Invalid selection range');
   }
 }
 
+/** Validate both time and any optional frequency interval. */
 function validateSelection(selection: Selection): void {
   if (!selection) throw new RangeError('Invalid selection');
 
@@ -56,12 +73,14 @@ function validateSelection(selection: Selection): void {
   if (selection.frequencyHz !== undefined) validateRange(selection.frequencyHz);
 }
 
+/** Return only a nonempty overlap between two half-open intervals. */
 function intersect(a: NumericRange, b: NumericRange): NumericRange | undefined {
   const min = Math.max(a.min, b.min);
   const max = Math.min(a.max, b.max);
   return min < max ? { min, max } : undefined;
 }
 
+/** Clamp a coordinate to endpoints in either orientation. */
 function clamp(value: number, a: number, b: number): number {
   return Math.max(Math.min(a, b), Math.min(Math.max(a, b), value));
 }
@@ -74,20 +93,28 @@ export function selectionPointFromPosition(
 ): SelectionPoint | undefined {
   validateMode(mode);
 
-  if (!Number.isFinite(point.x) || (mode === 'time-frequency' && !Number.isFinite(point.y))) {
+  if (
+    !Number.isFinite(point.x) ||
+    (mode === 'time-frequency' && !Number.isFinite(point.y))
+  ) {
     return undefined;
   }
 
   const timeSeconds = Math.max(
     0,
-    scales.time.fromPosition(clamp(point.x, scales.time.range.start, scales.time.range.end)),
+    scales.time.fromPosition(
+      clamp(point.x, scales.time.range.start, scales.time.range.end),
+    ),
   );
   if (mode === 'time') return { timeSeconds };
 
   const frequency = scales.frequency;
   if (!frequency) return undefined;
 
-  const frequencyHz = Math.max(0, frequency.fromPosition(clamp(point.y, frequency.range.start, frequency.range.end)));
+  const frequencyHz = Math.max(
+    0,
+    frequency.fromPosition(clamp(point.y, frequency.range.start, frequency.range.end)),
+  );
   return { timeSeconds, frequencyHz };
 }
 
@@ -103,8 +130,20 @@ export function createSelection(
   if (bounds?.timeSeconds !== undefined) validateRange(bounds.timeSeconds);
   if (bounds?.frequencyHz !== undefined) validateRange(bounds.frequencyHz);
 
-  const range = (a: number | undefined, b: number | undefined, bound?: NumericRange): NumericRange | undefined => {
-    if (a === undefined || b === undefined || !Number.isFinite(a) || !Number.isFinite(b) || a < 0 || b < 0 || a === b) {
+  const range = (
+    a: number | undefined,
+    b: number | undefined,
+    bound?: NumericRange,
+  ): NumericRange | undefined => {
+    if (
+      a === undefined ||
+      b === undefined ||
+      !Number.isFinite(a) ||
+      !Number.isFinite(b) ||
+      a < 0 ||
+      b < 0 ||
+      a === b
+    ) {
       return undefined;
     }
 
@@ -150,7 +189,8 @@ export function projectSelection(
 
   const width = Math.abs(x2 - x1);
   const height = Math.abs(y2 - y1);
-  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return undefined;
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0)
+    return undefined;
 
   return { x: Math.min(x1, x2), y: Math.min(y1, y2), width, height };
 }
@@ -166,7 +206,8 @@ export function projectSelectionHandles(
 
   const centerX = projection.x + projection.width / 2;
   const centerY = projection.y + projection.height / 2;
-  const visible = (value: number, domain: NumericRange) => value >= domain.min && value <= domain.max;
+  const visible = (value: number, domain: NumericRange) =>
+    value >= domain.min && value <= domain.max;
   const timeHandles: SelectionHandleProjection[] = [];
   const frequencyHandles: SelectionHandleProjection[] = [];
 
@@ -176,8 +217,16 @@ export function projectSelectionHandles(
       timeHandles.push({ time: edge, x: scales.time.toPosition(time), y: centerY });
     }
     const frequency = selection.frequencyHz?.[edge];
-    if (frequency !== undefined && scales.frequency && visible(frequency, scales.frequency.domain)) {
-      frequencyHandles.push({ frequency: edge, x: centerX, y: scales.frequency.toPosition(frequency) });
+    if (
+      frequency !== undefined &&
+      scales.frequency &&
+      visible(frequency, scales.frequency.domain)
+    ) {
+      frequencyHandles.push({
+        frequency: edge,
+        x: centerX,
+        y: scales.frequency.toPosition(frequency),
+      });
     }
   }
 
@@ -209,7 +258,8 @@ export function resizeSelection(
     bound?: NumericRange,
   ): NumericRange | undefined => {
     if (!edge) return range;
-    if (coordinate === undefined || !Number.isFinite(coordinate) || coordinate < 0) return undefined;
+    if (coordinate === undefined || !Number.isFinite(coordinate) || coordinate < 0)
+      return undefined;
     const fixed = range[edge === 'min' ? 'max' : 'min'];
     const moving = bound ? clamp(coordinate, bound.min, bound.max) : coordinate;
     if (fixed === moving) return undefined;
@@ -217,11 +267,21 @@ export function resizeSelection(
     return bound ? intersect(next, bound) : next;
   };
 
-  const timeSeconds = resizeRange(selection.timeSeconds, handle.time, focus.timeSeconds, bounds?.timeSeconds);
+  const timeSeconds = resizeRange(
+    selection.timeSeconds,
+    handle.time,
+    focus.timeSeconds,
+    bounds?.timeSeconds,
+  );
   if (!timeSeconds) return undefined;
   if (!selection.frequencyHz) return { timeSeconds };
 
-  const frequencyHz = resizeRange(selection.frequencyHz, handle.frequency, focus.frequencyHz, bounds?.frequencyHz);
+  const frequencyHz = resizeRange(
+    selection.frequencyHz,
+    handle.frequency,
+    focus.frequencyHz,
+    bounds?.frequencyHz,
+  );
   return frequencyHz ? { timeSeconds, frequencyHz } : undefined;
 }
 

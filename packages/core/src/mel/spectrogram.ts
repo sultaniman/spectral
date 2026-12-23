@@ -1,3 +1,5 @@
+/** @file Projection of power spectra into Mel bands. */
+
 import { copyChannelLabels } from '../results/metadata.js';
 import type { RealChannelValues } from '../results/types.js';
 import {
@@ -9,8 +11,13 @@ import type { PcmSamples } from '../pcm.js';
 import { checkOutputSize, createRealChannelValues } from '../buffers.js';
 import type { SpectrogramResult } from '../stft/spectrogram.js';
 import type { StftExecutionOptions } from '../stft/types.js';
-import { createMelFilterBank, validateMelBandCount, type MelOptions } from './filter-bank.js';
+import {
+  createMelFilterBank,
+  validateMelBandCount,
+  type MelOptions,
+} from './filter-bank.js';
 
+/** Power projected onto Mel bands, with nonuniform frequency coordinates. */
 export type MelSpectrogramResult = Omit<
   SpectrogramResult<'power'>,
   'transform' | 'axes' | 'configuration' | 'precision' | 'channels'
@@ -21,9 +28,13 @@ export type MelSpectrogramResult = Omit<
     readonly frequency: { readonly unit: 'hertz'; readonly values: Float64Array };
   };
   readonly filterPointsHz: Float64Array;
-  readonly configuration: { readonly stft: SpectrogramResult['configuration']; readonly mel: MelOptions };
+  readonly configuration: {
+    readonly stft: SpectrogramResult['configuration'];
+    readonly mel: MelOptions;
+  };
 } & RealChannelValues;
 
+/** Copy Mel coordinates and metadata for a derived result. */
 export function copyMelMetadata(result: MelSpectrogramResult) {
   // Nonuniform frequency coordinates and filter boundaries are mutable typed arrays, so copy both.
   return {
@@ -37,12 +48,20 @@ export function copyMelMetadata(result: MelSpectrogramResult) {
       frequency: { unit: 'hertz' as const, values: result.axes.frequency.values.slice() },
     },
     filterPointsHz: result.filterPointsHz.slice(),
-    configuration: { stft: { ...result.configuration.stft }, mel: { ...result.configuration.mel } },
+    configuration: {
+      stft: { ...result.configuration.stft },
+      mel: { ...result.configuration.mel },
+    },
   };
 }
 
+/** Validate the input shape, coordinates, and values required by this transform. */
 function validateSource(result: SpectrogramResult<'power'>): void {
-  if (result.transform !== 'stft' || result.quantity !== 'power' || result.layout !== 'frame-major') {
+  if (
+    result.transform !== 'stft' ||
+    result.quantity !== 'power' ||
+    result.layout !== 'frame-major'
+  ) {
     throw new TypeError('Expected frame-major power spectrogram');
   }
 
@@ -65,10 +84,15 @@ function validateSource(result: SpectrogramResult<'power'>): void {
   }
 
   for (const channel of result.channels) {
-    validateNonnegativeSpectrogramChannel(channel, result.precision, frameCount * binCount);
+    validateNonnegativeSpectrogramChannel(
+      channel,
+      result.precision,
+      frameCount * binCount,
+    );
   }
 }
 
+/** Apply the filter bank to each frame and channel. */
 function projectChannels<T extends PcmSamples>(
   result: SpectrogramResult<'power'>,
   options: MelOptions,
@@ -87,7 +111,9 @@ function projectChannels<T extends PcmSamples>(
         let sum = 0;
 
         for (let binOffset = 0; binOffset < filter.weights.length; binOffset++) {
-          sum += channel[frameIndex * binCount + filter.firstBin + binOffset] * filter.weights[binOffset];
+          sum +=
+            channel[frameIndex * binCount + filter.firstBin + binOffset] *
+            filter.weights[binOffset];
         }
 
         // Keep frame-major layout after replacing the FFT bin axis with the Mel band axis.
@@ -108,16 +134,19 @@ export function melSpectrogram(
   options: MelOptions,
   execution?: StftExecutionOptions,
 ): Extract<MelSpectrogramResult, { precision: 'float32' }>;
+/** Project one-sided power into Mel bands preserving Float64 precision. */
 export function melSpectrogram(
   result: Extract<SpectrogramResult<'power'>, { precision: 'float64' }>,
   options: MelOptions,
   execution?: StftExecutionOptions,
 ): Extract<MelSpectrogramResult, { precision: 'float64' }>;
+/** Project one-sided power into Mel bands preserving input precision. */
 export function melSpectrogram(
   result: SpectrogramResult<'power'>,
   options: MelOptions,
   execution?: StftExecutionOptions,
 ): MelSpectrogramResult;
+/** Project one-sided power into Mel bands preserving input precision. */
 export function melSpectrogram(
   result: SpectrogramResult<'power'>,
   options: MelOptions,
@@ -131,7 +160,14 @@ export function melSpectrogram(
   }
 
   validateMelBandCount(options.bandCount);
-  checkOutputSize(frameCount, options.bandCount, result.channels.length, result.precision, execution, 1);
+  checkOutputSize(
+    frameCount,
+    options.bandCount,
+    result.channels.length,
+    result.precision,
+    execution,
+    1,
+  );
 
   // Filters depend on sample rate, FFT size, and Mel options. Reuse the bank for every frame and channel.
   const bank = createMelFilterBank(result.sampleRate, fftSize, options);
@@ -142,15 +178,22 @@ export function melSpectrogram(
     sampleRate: result.sampleRate,
     // Area-normalized weights have inverse-hertz units, which carry through to the projected power.
     valueUnit:
-      options.normalization === 'slaney' && result.valueUnit !== null ? `(${result.valueUnit})/Hz` : result.valueUnit,
+      options.normalization === 'slaney' && result.valueUnit !== null
+        ? `(${result.valueUnit})/Hz`
+        : result.valueUnit,
     ...copyChannelLabels(result.channelLabels),
     shape: { frameCount, binCount: options.bandCount },
-    axes: { time: { ...result.axes.time }, frequency: { unit: 'hertz' as const, values: bank.centersHz } },
+    axes: {
+      time: { ...result.axes.time },
+      frequency: { unit: 'hertz' as const, values: bank.centersHz },
+    },
     filterPointsHz: bank.filterPointsHz,
     configuration: { stft: { ...result.configuration }, mel: { ...options } },
   };
   return {
     ...metadata,
-    ...createRealChannelValues(result.precision, (allocate) => projectChannels(result, options, bank, allocate)),
+    ...createRealChannelValues(result.precision, (allocate) =>
+      projectChannels(result, options, bank, allocate),
+    ),
   };
 }

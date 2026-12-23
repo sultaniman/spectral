@@ -1,10 +1,15 @@
+/** @file Validation of numerical result shapes and coordinates. */
+
 import { isSupportedFftSize } from '../dsp/fft.js';
 import { matchesPrecision, type PcmSamples, type Precision } from '../pcm.js';
 import type { UniformAxis } from '../stft/types.js';
 
 /** Validate the one-sided FFT coordinates needed by bin-based calculations. */
 export function hasValidFftCoordinates(
-  result: { readonly sampleRate: number; readonly axes: { readonly frequency: UniformAxis<'hertz'> } },
+  result: {
+    readonly sampleRate: number;
+    readonly axes: { readonly frequency: UniformAxis<'hertz'> };
+  },
   fftSize: number,
   binCount: number,
 ): boolean {
@@ -44,7 +49,11 @@ export function hasValidMelCoordinates(
 
 /** Check the frame dimension and coefficient count. Callers apply their own bin-count rules. */
 export function hasSafeFrameShape(frameCount: number, binCount: number): boolean {
-  return Number.isSafeInteger(frameCount) && frameCount >= 0 && Number.isSafeInteger(frameCount * binCount);
+  return (
+    Number.isSafeInteger(frameCount) &&
+    frameCount >= 0 &&
+    Number.isSafeInteger(frameCount * binCount)
+  );
 }
 
 /** Check one real spectrogram channel, preserving the per-channel error order. */

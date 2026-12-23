@@ -1,3 +1,5 @@
+/** @file Verifies pcm behavior and contracts. */
+
 import { describe, expect, it } from 'vitest';
 import type { PcmSignal } from '../src/pcm.js';
 import { validatePcm } from '../src/pcm.js';

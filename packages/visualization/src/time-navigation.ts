@@ -1,8 +1,11 @@
+/** Provides time-only navigation using shared viewport range math. */
+
 import type { NumericRange } from './ranges.js';
 import { createLinearScale } from './scales.js';
 import type { AxisZoom } from './viewport.js';
 import { normalizedViewportRange, panRange, zoomRange } from './viewport-range.js';
 
+/** Time-only bounded range validation, zoom, and pan. */
 export interface TimeNavigation {
   readonly bounds: NumericRange;
   validate(range: NumericRange): void;
@@ -21,7 +24,12 @@ export function createTimeNavigation(bounds: NumericRange): TimeNavigation {
       normalizedViewportRange(range, scale);
     },
     zoom(range, options) {
-      return zoomRange(range, scale, options.factor, options.anchor === undefined ? 0.5 : options.anchor);
+      return zoomRange(
+        range,
+        scale,
+        options.factor,
+        options.anchor === undefined ? 0.5 : options.anchor,
+      );
     },
     pan(range, fraction) {
       return panRange(range, scale, fraction);

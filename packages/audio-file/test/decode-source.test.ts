@@ -1,3 +1,5 @@
+/** @file Verifies decode source behavior and contracts. */
+
 import { validatePcm, type PcmSignal } from '@spectral/core';
 import { describe, expect, it, vi } from 'vitest';
 import { decodeAudio, getBrowserAudioCapabilities } from '../src/decode.js';
@@ -20,7 +22,12 @@ describe('decodeAudio', () => {
     };
     const pcm = await decodeAudio(input, context);
     expect(new Uint8Array(input)[0]).toBe(1);
-    expect(pcm).toMatchObject({ frameCount: 2, precision: 'float32', sampleRate: 48000, sampleUnit: null });
+    expect(pcm).toMatchObject({
+      frameCount: 2,
+      precision: 'float32',
+      sampleRate: 48000,
+      sampleUnit: null,
+    });
     expect(pcm.channels.map((channel) => Array.from(channel))).toEqual([
       [1, 2],
       [3, 4],
@@ -30,7 +37,9 @@ describe('decodeAudio', () => {
   });
 
   it('maps unavailable and failed decoders to structured errors', async () => {
-    await expect(decodeAudio(new ArrayBuffer(0), {} as BaseAudioContext)).rejects.toMatchObject({
+    await expect(
+      decodeAudio(new ArrayBuffer(0), {} as BaseAudioContext),
+    ).rejects.toMatchObject({
       code: 'decoder-unavailable',
     });
     const cause = new Error('bad data');
@@ -51,10 +60,16 @@ describe('capability detection', () => {
   it('reports browser codec hints independently of Web Audio availability', () => {
     vi.stubGlobal('AudioContext', class {});
     vi.stubGlobal('document', {
-      createElement: () => ({ canPlayType: (type: string) => (type === 'audio/wav' ? 'probably' : 'maybe') }),
+      createElement: () => ({
+        canPlayType: (type: string) => (type === 'audio/wav' ? 'probably' : 'maybe'),
+      }),
     });
     try {
-      expect(getBrowserAudioCapabilities()).toEqual({ webAudio: true, wav: 'probably', mp3: 'maybe' });
+      expect(getBrowserAudioCapabilities()).toEqual({
+        webAudio: true,
+        wav: 'probably',
+        mp3: 'maybe',
+      });
     } finally {
       vi.unstubAllGlobals();
     }
@@ -71,7 +86,11 @@ describe('createPcmSource', () => {
   };
   it('returns independent channel copies for ranges and EOF', async () => {
     const source = createPcmSource(pcm);
-    expect(source).toMatchObject({ seekable: true, channelCount: 2, precision: 'float64' });
+    expect(source).toMatchObject({
+      seekable: true,
+      channelCount: 2,
+      precision: 'float64',
+    });
     const chunk = await source.read(1, 3);
     expect(chunk).toMatchObject({ startFrame: 1, frameCount: 2 });
     expect(chunk.channels.map((channel) => Array.from(channel))).toEqual([
@@ -94,11 +113,15 @@ describe('createPcmSource', () => {
     }
     const abort = new AbortController();
     abort.abort();
-    await expect(source.read(0, 1, abort.signal)).rejects.toMatchObject({ name: 'AbortError' });
+    await expect(source.read(0, 1, abort.signal)).rejects.toMatchObject({
+      name: 'AbortError',
+    });
     expect((await source.read(0, 1)).frameCount).toBe(1);
   });
   it('rejects sparse channel labels', () => {
-    expect(() => createPcmSource({ ...pcm, channelLabels: new Array<string>(2) })).toThrow();
+    expect(() =>
+      createPcmSource({ ...pcm, channelLabels: new Array<string>(2) }),
+    ).toThrow();
   });
   it('uses core PCM validation and diagnostics', () => {
     const invalid = [

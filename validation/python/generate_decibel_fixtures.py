@@ -31,6 +31,7 @@ for fixture, metadata in zip(scalars["fixtures"], stft["fixtures"], strict=True)
             outputs[quantity] = []
 
             for config in CONFIGS:
+                # Zero maps to negative infinity before applying the configured floor.
                 with np.errstate(divide="ignore"):
                     db = factor * (np.log10(values) - np.log10(config["reference"]))
 

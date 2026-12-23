@@ -1,6 +1,17 @@
-import type { PcmSignal, PcmSamples, Precision, WaveformEnvelopeResult } from '@spectral/core';
-import type { ANALYSIS_WORKER_PROTOCOL_VERSION, SpectrogramAnalysisPlan } from './protocol.js';
+/** Defines messages and result types for incremental worker reductions. */
 
+import type {
+  PcmSignal,
+  PcmSamples,
+  Precision,
+  WaveformEnvelopeResult,
+} from '@spectral/core';
+import type {
+  ANALYSIS_WORKER_PROTOCOL_VERSION,
+  SpectrogramAnalysisPlan,
+} from './protocol.js';
+
+/** Describe a bounded spectrogram overview reduction. */
 export interface OverviewReductionSpec {
   readonly kind: 'spectrogram-overview';
   readonly plan: SpectrogramAnalysisPlan;
@@ -9,6 +20,7 @@ export interface OverviewReductionSpec {
   readonly channelCount: number;
   readonly maxBytes: number;
 }
+/** Describe a bounded waveform envelope reduction. */
 export interface WaveformReductionSpec {
   readonly kind: 'waveform-envelope';
   readonly sourceFrameCount: number;
@@ -22,12 +34,15 @@ export interface WaveformReductionSpec {
   readonly channelLabels?: readonly string[];
   readonly maxBytes: number;
 }
+/** Select the reduction performed by a worker. */
 export type ReductionSpec = OverviewReductionSpec | WaveformReductionSpec;
+/** Describe one source block passed to a reduction. */
 export interface ReductionBlock {
   readonly startFrame: number;
   readonly frameCount: number;
   readonly pcm: PcmSignal;
 }
+/** Map a reduction specification to its result type. */
 export type ReductionResultFor<S extends ReductionSpec> = S extends OverviewReductionSpec
   ? { readonly framesPerBucket: number; readonly channels: readonly PcmSamples[] }
   : WaveformEnvelopeResult;
@@ -36,12 +51,14 @@ type ReductionMessage = {
   readonly id: number;
   readonly sequence: number;
 };
+/** Describe a sequenced reduction worker request. */
 export type ReductionRequest = ReductionMessage &
   (
     | { readonly type: 'reduction-start'; readonly spec: ReductionSpec }
     | { readonly type: 'reduction-block'; readonly block: ReductionBlock }
     | { readonly type: 'reduction-finish' }
   );
+/** Describe a sequenced reduction worker response. */
 export type ReductionResponse = ReductionMessage &
   (
     | { readonly type: 'reduction-ack'; readonly workerDurationMs: number }
@@ -50,5 +67,8 @@ export type ReductionResponse = ReductionMessage &
         readonly result: ReductionResultFor<ReductionSpec>;
         readonly workerDurationMs: number;
       }
-    | { readonly type: 'reduction-error'; readonly error: { readonly name: string; readonly message: string } }
+    | {
+        readonly type: 'reduction-error';
+        readonly error: { readonly name: string; readonly message: string };
+      }
   );

@@ -1,28 +1,53 @@
-import { createWaveformBucketEdges, validatePcm, type WaveformEnvelopeResult } from '@spectral/core';
-import { executeAnalysis } from './execute.js';
-import type { ReductionBlock, ReductionResultFor, ReductionSpec } from './reduction-protocol.js';
+/** Accumulates overview and waveform reductions from input blocks. */
 
+import {
+  createWaveformBucketEdges,
+  validatePcm,
+  type WaveformEnvelopeResult,
+} from '@spectral/core';
+import { executeAnalysis } from './execute.js';
+import type {
+  ReductionBlock,
+  ReductionResultFor,
+  ReductionSpec,
+} from './reduction-protocol.js';
+
+/** Create an incremental accumulator for the requested reduction. */
 export function createReductionKernel<S extends ReductionSpec>(
   spec: S,
 ): {
   push(block: ReductionBlock): void;
   finish(): ReductionResultFor<S>;
 } {
-  const integer = (value: number, min: number) => Number.isSafeInteger(value) && value >= min;
-  if (!integer(spec.channelCount, 1) || !integer(spec.maxBytes, 0)) throw new RangeError('Invalid reduction limits');
+  const integer = (value: number, min: number) =>
+    Number.isSafeInteger(value) && value >= min;
+  if (!integer(spec.channelCount, 1) || !integer(spec.maxBytes, 0))
+    throw new RangeError('Invalid reduction limits');
   let next = spec.kind === 'waveform-envelope' ? spec.startFrame : 0;
   if (spec.kind === 'spectrogram-overview') {
     if (!integer(spec.totalFrames, 0) || !integer(spec.framesPerBucket, 1))
       throw new RangeError('Invalid overview dimensions');
-    const bins = spec.plan.output === 'mel' ? spec.plan.mel.bandCount : spec.plan.stft.fftSize / 2 + 1;
+    const bins =
+      spec.plan.output === 'mel'
+        ? spec.plan.mel.bandCount
+        : spec.plan.stft.fftSize / 2 + 1;
     const Samples = spec.plan.stft.precision === 'float32' ? Float32Array : Float64Array;
     const length = Math.ceil(spec.totalFrames / spec.framesPerBucket) * bins;
-    if (!integer(length, 0) || length * spec.channelCount * Samples.BYTES_PER_ELEMENT > spec.maxBytes)
+    if (
+      !integer(length, 0) ||
+      length * spec.channelCount * Samples.BYTES_PER_ELEMENT > spec.maxBytes
+    )
       throw new RangeError('Spectrogram overview exceeds its byte budget');
-    const channels = Array.from({ length: spec.channelCount }, () => new Samples(length).fill(-Infinity));
+    const channels = Array.from({ length: spec.channelCount }, () =>
+      new Samples(length).fill(-Infinity),
+    );
     return {
       push(block) {
-        if (block.startFrame !== next || !integer(block.frameCount, 1) || next + block.frameCount > spec.totalFrames)
+        if (
+          block.startFrame !== next ||
+          !integer(block.frameCount, 1) ||
+          next + block.frameCount > spec.totalFrames
+        )
           throw new RangeError('Invalid overview block');
         const result = executeAnalysis(block.pcm, spec.plan, undefined, block);
         if (
@@ -35,20 +60,28 @@ export function createReductionKernel<S extends ReductionSpec>(
         for (let channelIndex = 0; channelIndex < channels.length; channelIndex++) {
           const input = result.channels[channelIndex];
           const output = channels[channelIndex];
-          if (input.length !== block.frameCount * bins) throw new RangeError('Invalid overview tile shape');
+          if (input.length !== block.frameCount * bins)
+            throw new RangeError('Invalid overview tile shape');
           for (let frame = 0; frame < block.frameCount; frame++) {
             const bucketOffset = Math.floor((next + frame) / spec.framesPerBucket) * bins;
             const inputOffset = frame * bins;
             for (let bin = 0; bin < bins; bin++) {
-              output[bucketOffset + bin] = Math.max(output[bucketOffset + bin], input[inputOffset + bin]);
+              output[bucketOffset + bin] = Math.max(
+                output[bucketOffset + bin],
+                input[inputOffset + bin],
+              );
             }
           }
         }
         next += block.frameCount;
       },
       finish() {
-        if (next !== spec.totalFrames) throw new RangeError('Incomplete spectrogram overview');
-        return { framesPerBucket: spec.framesPerBucket, channels } as unknown as ReductionResultFor<S>;
+        if (next !== spec.totalFrames)
+          throw new RangeError('Incomplete spectrogram overview');
+        return {
+          framesPerBucket: spec.framesPerBucket,
+          channels,
+        } as unknown as ReductionResultFor<S>;
       },
     };
   }
@@ -73,8 +106,10 @@ export function createReductionKernel<S extends ReductionSpec>(
 
   const count = Math.min(spec.bucketCount, spec.endFrame - spec.startFrame);
   const Samples = spec.precision === 'float32' ? Float32Array : Float64Array;
-  const bytes = (count + 1) * 8 + count * spec.channelCount * 2 * Samples.BYTES_PER_ELEMENT;
-  if (!integer(bytes, 0) || bytes > spec.maxBytes) throw new RangeError('Waveform output exceeds its byte budget');
+  const bytes =
+    (count + 1) * 8 + count * spec.channelCount * 2 * Samples.BYTES_PER_ELEMENT;
+  if (!integer(bytes, 0) || bytes > spec.maxBytes)
+    throw new RangeError('Waveform output exceeds its byte budget');
   const edges = createWaveformBucketEdges(spec.startFrame, spec.endFrame, count);
   const channels = Array.from({ length: spec.channelCount }, () => ({
     min: new Samples(count),
@@ -105,7 +140,11 @@ export function createReductionKernel<S extends ReductionSpec>(
           // Initialize from the first actual sample; resume retained extrema for split buckets.
           let minimum = startsBucket ? input[offset] : min[bucket];
           let maximum = startsBucket ? input[offset] : max[bucket];
-          for (let sampleIndex = startsBucket ? offset + 1 : offset; sampleIndex < end; sampleIndex++) {
+          for (
+            let sampleIndex = startsBucket ? offset + 1 : offset;
+            sampleIndex < end;
+            sampleIndex++
+          ) {
             minimum = Math.min(minimum, input[sampleIndex]);
             maximum = Math.max(maximum, input[sampleIndex]);
           }
@@ -122,7 +161,9 @@ export function createReductionKernel<S extends ReductionSpec>(
       return {
         sampleRate: spec.sampleRate,
         sampleUnit: spec.sampleUnit,
-        ...(spec.channelLabels === undefined ? {} : { channelLabels: spec.channelLabels.slice() }),
+        ...(spec.channelLabels === undefined
+          ? {}
+          : { channelLabels: spec.channelLabels.slice() }),
         sourceFrameCount: spec.sourceFrameCount,
         startFrame: spec.startFrame,
         endFrame: spec.endFrame,

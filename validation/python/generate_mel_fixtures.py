@@ -60,6 +60,7 @@ def dense_stereo_fixture(precision):
 
 
 def hz_to_mel(hz, scale):
+    """Convert a frequency in Hz to the selected Mel scale."""
     if scale == "htk":
         return 2595 * np.log10(1 + hz / 700)
 
@@ -70,6 +71,7 @@ def hz_to_mel(hz, scale):
 
 
 def mel_to_hz(mel, scale):
+    """Convert Mel coordinates back to Hz."""
     if scale == "htk":
         return 700 * (10 ** (mel / 2595) - 1)
 
@@ -81,12 +83,14 @@ def mel_to_hz(mel, scale):
 
 
 def dense_filter_bank(frequencies, options):
+    """Evaluate triangular Mel filters at the supplied FFT bin frequencies."""
     low = options["minFrequency"]
     high = options["maxFrequency"]
     scale = options["scale"]
     band_count = options["bandCount"]
     mel_points = np.linspace(hz_to_mel(low, scale), hz_to_mel(high, scale), band_count + 2)
     points = mel_to_hz(mel_points, scale)
+    # Preserve the requested endpoints exactly after the inverse scale conversion.
     points[0], points[-1] = low, high
 
     left = points[:-2]
@@ -94,6 +98,7 @@ def dense_filter_bank(frequencies, options):
     right = points[2:]
     rising = (frequencies[None, :] - left[:, None]) / (centers - left)[:, None]
     falling = (right[:, None] - frequencies[None, :]) / (right - centers)[:, None]
+    # The intersection of the rising and falling slopes defines each triangular band.
     weights = np.maximum(0, np.minimum(rising, falling))
 
     if options["normalization"] == "slaney":
@@ -103,6 +108,7 @@ def dense_filter_bank(frequencies, options):
 
 
 def project_power(source, frequencies, weights):
+    """Project quantized STFT power through the dense filter bank."""
     precision = source["outputPrecision"]
     channels = []
 
@@ -110,6 +116,7 @@ def project_power(source, frequencies, weights):
         real = np.asarray(channel["real"], dtype=np.float64)
         imaginary = np.asarray(channel["imaginary"], dtype=np.float64)
         power = (real * real + imaginary * imaginary).astype(precision)
+        # Accumulate from quantized power in Float64 before rounding each Mel output.
         frames = power.astype(np.float64).reshape((-1, len(frequencies)))
         values = frames @ weights.T
         channels.append(values.astype(precision).ravel().tolist())
@@ -118,6 +125,7 @@ def project_power(source, frequencies, weights):
 
 
 def generate_fixtures(sources, dense_count):
+    """Build reference cases across frequency ranges, scales, and normalizations."""
     fixtures = []
 
     for source_index, source in enumerate(sources):

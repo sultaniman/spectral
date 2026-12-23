@@ -1,3 +1,5 @@
+/** Tests for workers execute behavior. */
+
 import { describe, expect, it } from 'vitest';
 import {
   stft,
@@ -25,8 +27,20 @@ const pcm: PcmSignal = {
   sampleUnit: null,
   channels: [new Float32Array([1, 0, -1, 0])],
 };
-const options = { fftSize: 4, windowLength: 4, hopSize: 4, window: 'rectangular', precision: 'float32' } as const;
-const melOptions = { bandCount: 2, minFrequency: 0, maxFrequency: 4, scale: 'slaney', normalization: 'none' } as const;
+const options = {
+  fftSize: 4,
+  windowLength: 4,
+  hopSize: 4,
+  window: 'rectangular',
+  precision: 'float32',
+} as const;
+const melOptions = {
+  bandCount: 2,
+  minFrequency: 0,
+  maxFrequency: 4,
+  scale: 'slaney',
+  normalization: 'none',
+} as const;
 const dbOptions = { reference: 1, floorDb: -80 };
 
 describe('worker execution', () => {
@@ -41,10 +55,19 @@ describe('worker execution', () => {
     const cases: [WorkerAnalysisPlan, unknown][] = [
       [{ output: 'stft', stft: options }, complex],
       [{ output: 'magnitude', stft: options }, magnitude],
-      [{ output: 'power', stft: options, decibels: dbOptions }, decibelSpectrogram(power, dbOptions)],
+      [
+        { output: 'power', stft: options, decibels: dbOptions },
+        decibelSpectrogram(power, dbOptions),
+      ],
       [{ output: 'mel', stft: options, mel: melOptions }, mel],
       [
-        { output: 'mfcc', stft: options, mel: melOptions, decibels: dbOptions, mfcc: { coefficientCount: 2 } },
+        {
+          output: 'mfcc',
+          stft: options,
+          mel: melOptions,
+          decibels: dbOptions,
+          mfcc: { coefficientCount: 2 },
+        },
         mfcc(db, { coefficientCount: 2 }),
       ],
       [{ output: 'rms', rms }, rmsEnergy(pcm, rms)],
@@ -59,18 +82,28 @@ describe('worker execution', () => {
     ];
     for (const [plan, expected] of cases) {
       const progress: number[] = [];
-      expect(executeAnalysis(pcm, plan, (value) => progress.push(value))).toEqual(expected);
+      expect(executeAnalysis(pcm, plan, (value) => progress.push(value))).toEqual(
+        expected,
+      );
       expect(progress[0]).toBe(0);
       expect(progress.at(-1)).toBe(1);
     }
   });
   it('copies views and transfers every Mel array without touching the caller', () => {
     const backing = new Float32Array([9, 1, 2, 9]);
-    const source: PcmSignal = { ...pcm, frameCount: 2, channels: [backing.subarray(1, 3)] };
+    const source: PcmSignal = {
+      ...pcm,
+      frameCount: 2,
+      channels: [backing.subarray(1, 3)],
+    };
     const copy = copyPcmForTransfer(source);
     expect([...copy.pcm.channels[0]]).toEqual([1, 2]);
     expect(copy.transfer[0]).not.toBe(backing.buffer);
-    const result = executeAnalysis(pcm, { output: 'mel', stft: options, mel: melOptions });
+    const result = executeAnalysis(pcm, {
+      output: 'mel',
+      stft: options,
+      mel: melOptions,
+    });
     expect(resultTransferables(result)).toEqual(
       expect.arrayContaining([
         result.channels[0].buffer,
@@ -85,11 +118,23 @@ describe('worker execution', () => {
     expect(() => copyPcmForTransfer(sparse)).toThrow();
     const sparseLabels = { ...pcm, channelLabels: new Array(1) } as PcmSignal;
     expect(() => copyPcmForTransfer(sparseLabels)).toThrow();
-    const plan = { output: 'power', stft: options, decibels: null } as unknown as WorkerAnalysisPlan;
+    const plan = {
+      output: 'power',
+      stft: options,
+      decibels: null,
+    } as unknown as WorkerAnalysisPlan;
     expect(() => executeAnalysis(pcm, plan)).toThrow();
   });
   it('rejects invalid output and execution limits', () => {
-    expect(() => executeAnalysis(pcm, { output: 'bad' } as unknown as WorkerAnalysisPlan)).toThrow();
-    expect(() => executeAnalysis(pcm, { output: 'stft', stft: options, execution: { maxOutputBytes: 0 } })).toThrow();
+    expect(() =>
+      executeAnalysis(pcm, { output: 'bad' } as unknown as WorkerAnalysisPlan),
+    ).toThrow();
+    expect(() =>
+      executeAnalysis(pcm, {
+        output: 'stft',
+        stft: options,
+        execution: { maxOutputBytes: 0 },
+      }),
+    ).toThrow();
   });
 });

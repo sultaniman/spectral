@@ -1,3 +1,5 @@
+/** Extracts waveform envelopes through bounded worker reductions. */
+
 import {
   matchesPrecision,
   type AudioSource,
@@ -8,6 +10,7 @@ import {
 import type { WorkerPerformanceSample } from './client.js';
 import { runReduction } from './reduction-client.js';
 
+/** Configure cancellation, memory limits, progress, and worker creation for envelope extraction. */
 export interface WaveformWorkerOptions {
   readonly signal?: AbortSignal;
   readonly maxInputBytes?: number;
@@ -26,7 +29,11 @@ export async function extractWaveformEnvelope(
 ): Promise<WaveformEnvelopeResult> {
   const snapshot = (
     'channels' in source
-      ? { ...source, channels: [...source.channels], channelLabels: source.channelLabels?.slice() }
+      ? {
+          ...source,
+          channels: [...source.channels],
+          channelLabels: source.channelLabels?.slice(),
+        }
       : {
           sampleRate: source.sampleRate,
           sampleUnit: source.sampleUnit,
@@ -63,17 +70,22 @@ export async function extractWaveformEnvelope(
     throw new RangeError('Invalid waveform limits');
   const framesPerRead = Math.min(
     maxReadFrames,
-    Math.floor(maxInputBytes / (channelCount * (snapshot.precision === 'float32' ? 4 : 8))),
+    Math.floor(
+      maxInputBytes / (channelCount * (snapshot.precision === 'float32' ? 4 : 8)),
+    ),
   );
   if (framesPerRead < 1) throw new RangeError('Input budget is too small');
   if (
     isPcm &&
     snapshot.channels.some(
-      (channel) => !matchesPrecision(channel, snapshot.precision) || channel.length !== sourceFrameCount,
+      (channel) =>
+        !matchesPrecision(channel, snapshot.precision) ||
+        channel.length !== sourceFrameCount,
     )
   )
     throw new TypeError('Invalid PCM channels');
   const rangeEnd: number = endFrame;
+  /** Yield validated bounded PCM blocks while honoring cancellation. */
   async function* blocks() {
     for (let start = startFrame; start < rangeEnd;) {
       execution.signal?.throwIfAborted();
@@ -82,7 +94,9 @@ export async function extractWaveformEnvelope(
         ? {
             startFrame: start,
             frameCount: count,
-            channels: snapshot.channels.map((channel) => channel.subarray(start, start + count)),
+            channels: snapshot.channels.map((channel) =>
+              channel.subarray(start, start + count),
+            ),
           }
         : await snapshot.read(start, count, execution.signal);
       execution.signal?.throwIfAborted();
@@ -92,7 +106,10 @@ export async function extractWaveformEnvelope(
         chunk.frameCount !== count ||
         !Array.isArray(chunk.channels) ||
         chunk.channels.length !== channelCount ||
-        chunk.channels.some((channel) => !matchesPrecision(channel, snapshot.precision) || channel.length !== count)
+        chunk.channels.some(
+          (channel) =>
+            !matchesPrecision(channel, snapshot.precision) || channel.length !== count,
+        )
       )
         throw new RangeError('Invalid audio chunk');
       const pcm = {
@@ -125,7 +142,9 @@ export async function extractWaveformEnvelope(
     {
       ...execution,
       onBlock(block) {
-        execution.reportProgress?.((block.startFrame + block.frameCount - startFrame) / (endFrame - startFrame));
+        execution.reportProgress?.(
+          (block.startFrame + block.frameCount - startFrame) / (endFrame - startFrame),
+        );
       },
     },
   );

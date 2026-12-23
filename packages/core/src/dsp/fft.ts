@@ -1,9 +1,16 @@
+/** @file Radix-2 real-input FFT plan and workspace. */
+
 export const MAX_FFT_SIZE = 2 ** 20;
 
 /** Supported radix-2 transform sizes, from 2 through 2^20. */
 export function isSupportedFftSize(size: number): boolean {
   // A power of two has exactly one set bit. Clearing that bit yields zero.
-  return Number.isInteger(size) && size >= 2 && size <= MAX_FFT_SIZE && (size & (size - 1)) === 0;
+  return (
+    Number.isInteger(size) &&
+    size >= 2 &&
+    size <= MAX_FFT_SIZE &&
+    (size & (size - 1)) === 0
+  );
 }
 
 /**

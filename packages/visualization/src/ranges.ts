@@ -1,3 +1,5 @@
+/** Defines numeric domains and directed position ranges. */
+
 /** A coordinate extent with increasing numerical endpoints. */
 export interface NumericRange {
   readonly min: number;

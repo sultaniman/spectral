@@ -1,10 +1,15 @@
+/** Measure STFT agreement with NumPy references and write an auditable numerical validation report. */
+
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { stft } from '../../packages/core/src/index.js';
 import { decodeStftFixture } from '../fixtures/stft-fixture.js';
 import references from '../fixtures/stft.json';
 
-const maxima = { float32: { absolute: 0, relative: 0 }, float64: { absolute: 0, relative: 0 } };
+const maxima = {
+  float32: { absolute: 0, relative: 0 },
+  float64: { absolute: 0, relative: 0 },
+};
 
 for (const fixture of references.fixtures) {
   const { input, options } = decodeStftFixture(fixture);
@@ -17,18 +22,24 @@ for (const fixture of references.fixtures) {
     for (const component of ['real', 'imaginary'] as const) {
       const actual = actualChannel[component];
 
+      // Relative error is undefined for zero reference coefficients.
       for (const [index, reference] of expectedChannel[component].entries()) {
         const error = Math.abs(actual[index]! - reference);
         maxima[precision].absolute = Math.max(maxima[precision].absolute, error);
         if (reference !== 0) {
-          maxima[precision].relative = Math.max(maxima[precision].relative, error / Math.abs(reference));
+          maxima[precision].relative = Math.max(
+            maxima[precision].relative,
+            error / Math.abs(reference),
+          );
         }
       }
     }
   }
 }
 
-const source = readFileSync(new URL('../../packages/core/src/dsp/fft.ts', import.meta.url));
+const source = readFileSync(
+  new URL('../../packages/core/src/dsp/fft.ts', import.meta.url),
+);
 const hash = createHash('sha256').update(source).digest('hex');
 const report = `# STFT numerical validation
 

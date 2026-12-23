@@ -1,7 +1,20 @@
-import { describe, expect, it } from 'vitest';
-import { decibelSpectrogram, melSpectrogram, powerSpectrogram, stft } from '../src/index.js';
+/** @file Verifies mel spectrogram behavior and contracts. */
 
-const options = { bandCount: 2, minFrequency: 0, maxFrequency: 4, scale: 'slaney', normalization: 'none' } as const;
+import { describe, expect, it } from 'vitest';
+import {
+  decibelSpectrogram,
+  melSpectrogram,
+  powerSpectrogram,
+  stft,
+} from '../src/index.js';
+
+const options = {
+  bandCount: 2,
+  minFrequency: 0,
+  maxFrequency: 4,
+  scale: 'slaney',
+  normalization: 'none',
+} as const;
 
 function source() {
   const input = stft(
@@ -13,7 +26,13 @@ function source() {
       sampleUnit: 'V',
       channelLabels: ['L', 'R'],
     },
-    { fftSize: 4, windowLength: 4, hopSize: 4, window: 'rectangular', precision: 'float32' },
+    {
+      fftSize: 4,
+      windowLength: 4,
+      hopSize: 4,
+      window: 'rectangular',
+      precision: 'float32',
+    },
   );
   return powerSpectrogram(input);
 }
@@ -40,18 +59,33 @@ describe('Mel spectrogram', () => {
     result.channels[0][0] = 100;
     expect(input.channels[0][1]).toBe(2);
     expect(result.channels[1][0]).toBe(2.5);
-    expect(melSpectrogram(input, { ...options, normalization: 'slaney' }).valueUnit).toBe('((V)^2)/Hz');
+    expect(melSpectrogram(input, { ...options, normalization: 'slaney' }).valueUnit).toBe(
+      '((V)^2)/Hz',
+    );
   });
   it('checks budgets, shape, inputs and options', () => {
     const input = source();
-    expect(melSpectrogram(input, options, { maxOutputBytes: 16 }).channels[0]).toHaveLength(2);
+    expect(
+      melSpectrogram(input, options, { maxOutputBytes: 16 }).channels[0],
+    ).toHaveLength(2);
     expect(() => melSpectrogram(input, options, { maxOutputBytes: 15 })).toThrow();
-    expect(() => melSpectrogram(input, options, { maxOutputBytes: null as unknown as number })).toThrow();
     expect(() =>
-      melSpectrogram({ ...input, configuration: { ...input.configuration, fftSize: 6 } }, options),
+      melSpectrogram(input, options, { maxOutputBytes: null as unknown as number }),
     ).toThrow();
     expect(() =>
-      melSpectrogram({ ...input, axes: { ...input.axes, frequency: { ...input.axes.frequency, step: 0 } } }, options),
+      melSpectrogram(
+        { ...input, configuration: { ...input.configuration, fftSize: 6 } },
+        options,
+      ),
+    ).toThrow();
+    expect(() =>
+      melSpectrogram(
+        {
+          ...input,
+          axes: { ...input.axes, frequency: { ...input.axes.frequency, step: 0 } },
+        },
+        options,
+      ),
     ).toThrow();
     expect(() => melSpectrogram(input, { ...options, bandCount: 0 })).toThrow();
     expect(() => melSpectrogram(input, { ...options, maxFrequency: 9 })).toThrow();
@@ -62,7 +96,9 @@ describe('Mel spectrogram', () => {
       shape: { ...input.shape, frameCount: 0 },
       channels: [new Float32Array(0), new Float32Array(0)],
     };
-    expect(melSpectrogram(empty, options, { maxOutputBytes: 0 }).channels[0]).toHaveLength(0);
+    expect(
+      melSpectrogram(empty, options, { maxOutputBytes: 0 }).channels[0],
+    ).toHaveLength(0);
   });
   it('supports double precision and rejects overflow', () => {
     const input = source();
@@ -79,7 +115,9 @@ describe('Mel spectrogram', () => {
       axes: { ...double.axes, frequency: { ...double.axes.frequency, step: 1 } },
       channels: [new Float64Array(5).fill(Number.MAX_VALUE), new Float64Array(5)],
     };
-    expect(() => melSpectrogram(overflow, { ...options, bandCount: 1 })).toThrow(RangeError);
+    expect(() => melSpectrogram(overflow, { ...options, bandCount: 1 })).toThrow(
+      RangeError,
+    );
 
     input.channels[0].set([0, 3e38, 0]);
     expect(() =>
@@ -105,10 +143,16 @@ describe('Mel spectrogram', () => {
     db.axes.frequency.values[0] = 0;
     expect(mel.axes.frequency.values[0]).toBeGreaterThan(0);
     expect(() =>
-      decibelSpectrogram({ ...mel, quantity: 'magnitude' } as unknown as typeof mel, { reference: 1, floorDb: -80 }),
+      decibelSpectrogram({ ...mel, quantity: 'magnitude' } as unknown as typeof mel, {
+        reference: 1,
+        floorDb: -80,
+      }),
     ).toThrow();
     expect(() =>
-      decibelSpectrogram({ ...mel, filterPointsHz: new Float64Array(1) }, { reference: 1, floorDb: -80 }),
+      decibelSpectrogram(
+        { ...mel, filterPointsHz: new Float64Array(1) },
+        { reference: 1, floorDb: -80 },
+      ),
     ).toThrow(RangeError);
   });
 });

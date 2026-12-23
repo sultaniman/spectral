@@ -1,3 +1,5 @@
+/** @file Verifies collection behavior and contracts. */
+
 import { describe, expect, it } from 'vitest';
 import {
   exportWebAnnotationCollection,
@@ -15,7 +17,12 @@ const annotation: Annotation = {
 
 describe('Web Annotation collections', () => {
   it('creates a page and a collection with caller-provided identifiers', () => {
-    const page = exportWebAnnotationPage({ id: 'urn:page:1', items: [annotation], next: 'urn:page:2', startIndex: 0 });
+    const page = exportWebAnnotationPage({
+      id: 'urn:page:1',
+      items: [annotation],
+      next: 'urn:page:2',
+      startIndex: 0,
+    });
     expect(page).toMatchObject({
       id: 'urn:page:1',
       type: 'AnnotationPage',
@@ -36,14 +43,23 @@ describe('Web Annotation collections', () => {
       first: { id: 'urn:page:1', partOf: 'urn:collection:1', startIndex: 0 },
     });
     expect(collection.first).not.toHaveProperty('@context');
-    expect(importWebAnnotationCollection(collection).firstPage?.annotations[0]?.annotation).toEqual(annotation);
-    expect(exportWebAnnotationCollection({ id: 'urn:collection:1', items: [] })).toMatchObject({ total: 0 });
-    expect(exportWebAnnotationCollection({ id: 'urn:collection:1', items: [] })).not.toHaveProperty('first');
+    expect(
+      importWebAnnotationCollection(collection).firstPage?.annotations[0]?.annotation,
+    ).toEqual(annotation);
+    expect(
+      exportWebAnnotationCollection({ id: 'urn:collection:1', items: [] }),
+    ).toMatchObject({ total: 0 });
+    expect(
+      exportWebAnnotationCollection({ id: 'urn:collection:1', items: [] }),
+    ).not.toHaveProperty('first');
   });
 
   it('retains opaque items, links and metadata while inheriting contexts', () => {
     const original = {
-      '@context': ['http://www.w3.org/ns/anno.jsonld', { custom: 'https://example.com/custom' }],
+      '@context': [
+        'http://www.w3.org/ns/anno.jsonld',
+        { custom: 'https://example.com/custom' },
+      ],
       id: 'urn:collection:1',
       type: 'AnnotationCollection',
       extra: { custom: true },
@@ -55,7 +71,10 @@ describe('Web Annotation collections', () => {
           {
             type: 'Annotation',
             id: 'urn:annotation:1',
-            target: { source: 'https://example.com/audio', selector: { type: 'CustomSelector', custom: 1 } },
+            target: {
+              source: 'https://example.com/audio',
+              selector: { type: 'CustomSelector', custom: 1 },
+            },
           },
           { type: 'Other' },
         ],
@@ -70,18 +89,31 @@ describe('Web Annotation collections', () => {
       items: original.first.items,
     });
     original.extra.custom = false;
-    expect(exportWebAnnotationCollection(imported)).toMatchObject({ extra: { custom: true } });
+    expect(exportWebAnnotationCollection(imported)).toMatchObject({
+      extra: { custom: true },
+    });
     expect(
-      importWebAnnotationCollection({ type: 'AnnotationCollection', first: 'urn:page:1' }).firstPage,
+      importWebAnnotationCollection({ type: 'AnnotationCollection', first: 'urn:page:1' })
+        .firstPage,
     ).toBeUndefined();
   });
 
   it('validates options and copies imported documents', () => {
-    expect(() => exportWebAnnotationPage({ id: 'invalid', items: [annotation] })).toThrow();
+    expect(() =>
+      exportWebAnnotationPage({ id: 'invalid', items: [annotation] }),
+    ).toThrow();
     expect(() => exportWebAnnotationPage({ id: 'urn:page:1', items: [] })).toThrow();
-    expect(() => exportWebAnnotationPage({ id: 'urn:page:1', items: [annotation], startIndex: -1 })).toThrow();
-    expect(() => exportWebAnnotationCollection({ id: 'urn:collection:1', items: [annotation] })).toThrow();
-    const page = importWebAnnotationPage({ type: 'AnnotationPage', items: [], extra: { value: 1 } });
+    expect(() =>
+      exportWebAnnotationPage({ id: 'urn:page:1', items: [annotation], startIndex: -1 }),
+    ).toThrow();
+    expect(() =>
+      exportWebAnnotationCollection({ id: 'urn:collection:1', items: [annotation] }),
+    ).toThrow();
+    const page = importWebAnnotationPage({
+      type: 'AnnotationPage',
+      items: [],
+      extra: { value: 1 },
+    });
     const copy = exportWebAnnotationPage(page);
     expect(copy).toEqual(page.document);
     expect(copy).not.toBe(page.document);

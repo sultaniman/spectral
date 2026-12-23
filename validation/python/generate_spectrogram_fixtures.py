@@ -21,6 +21,7 @@ for fixture in stft["fixtures"]:
         real = np.asarray(channel["real"], dtype=np.float64)
         imaginary = np.asarray(channel["imaginary"], dtype=np.float64)
         precision = fixture["outputPrecision"]
+        # Compute in Float64 from stored coefficients and round at the output boundary.
         channels.append(
             {
                 "magnitude": np.hypot(real, imaginary).astype(precision).tolist(),

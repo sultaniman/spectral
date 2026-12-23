@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def log_mel_channel(channel, band_count, precision):
+    """Convert quantized Mel power to floored decibels."""
     power = np.asarray(channel, dtype=np.float64).reshape(-1, band_count)
     with np.errstate(divide="ignore"):
         decibels = 10 * (np.log10(power) - np.log10(REFERENCE))
@@ -23,6 +24,8 @@ def log_mel_channel(channel, band_count, precision):
 
 
 def coefficients(log_mel, count, precision):
+    """Compute the requested leading orthonormal DCT-II coefficients."""
+    # Use an orthonormal DCT-II across bands, then retain the leading coefficients.
     transformed = dct(
         log_mel.astype(np.float64),
         type=2,
@@ -34,6 +37,7 @@ def coefficients(log_mel, count, precision):
 
 
 def generate():
+    """Build log-Mel inputs and MFCC references for the committed Mel cases."""
     if np.__version__ != "2.2.6" or scipy.__version__ != "1.15.3":
         raise RuntimeError("Expected NumPy 2.2.6 and SciPy 1.15.3")
 

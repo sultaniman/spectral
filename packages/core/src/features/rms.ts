@@ -1,3 +1,5 @@
+/** @file Frame-wise root-mean-square energy. */
+
 import { availableFrameSamples, frameGeometry } from '../framing.js';
 import { validatePcm, type PcmSamples, type PcmSignal, type Precision } from '../pcm.js';
 import type { StftExecutionOptions } from '../stft/types.js';
@@ -8,6 +10,7 @@ import {
   type FrameFeatureResult,
 } from './frame-series.js';
 
+/** Window and hop settings for frame-wise RMS. */
 export interface RmsOptions {
   readonly windowLength: number;
   readonly hopSize: number;
@@ -24,8 +27,10 @@ interface RmsEnergyMetadata extends FrameFeatureMetadata {
   };
 }
 
+/** RMS values and frame coordinates for each channel. */
 export type RmsEnergyResult = FrameFeatureResult<RmsEnergyMetadata>;
 
+/** Validate options against the supported calculation contract. */
 function validateOptions(options: RmsOptions): void {
   const { windowLength, hopSize, precision } = options;
 
@@ -42,9 +47,18 @@ function validateOptions(options: RmsOptions): void {
   }
 }
 
-function calculateRms(samples: PcmSamples, frameStart: number, windowLength: number): number {
+/** Calculate RMS over one frame, including a zero-padded tail. */
+function calculateRms(
+  samples: PcmSamples,
+  frameStart: number,
+  windowLength: number,
+): number {
   // Only actual samples need to be visited since padded samples contribute zero to the sum.
-  const availableSamples = availableFrameSamples(samples.length, frameStart, windowLength);
+  const availableSamples = availableFrameSamples(
+    samples.length,
+    frameStart,
+    windowLength,
+  );
   let maxAmplitude = 0;
 
   for (let sampleIndex = 0; sampleIndex < availableSamples; sampleIndex++) {
@@ -76,23 +90,40 @@ export function rmsEnergy(
   options: RmsOptions & { readonly precision: 'float32' },
   execution?: StftExecutionOptions,
 ): Extract<RmsEnergyResult, { precision: 'float32' }>;
+/** Compute frame-wise RMS amplitude in Float64 precision. */
 export function rmsEnergy(
   input: PcmSignal,
   options: RmsOptions & { readonly precision: 'float64' },
   execution?: StftExecutionOptions,
 ): Extract<RmsEnergyResult, { precision: 'float64' }>;
-export function rmsEnergy(input: PcmSignal, options: RmsOptions, execution?: StftExecutionOptions): RmsEnergyResult;
-export function rmsEnergy(input: PcmSignal, options: RmsOptions, execution?: StftExecutionOptions): RmsEnergyResult {
+/** Compute frame-wise RMS amplitude with the requested precision. */
+export function rmsEnergy(
+  input: PcmSignal,
+  options: RmsOptions,
+  execution?: StftExecutionOptions,
+): RmsEnergyResult;
+/** Compute frame-wise RMS amplitude with the requested precision. */
+export function rmsEnergy(
+  input: PcmSignal,
+  options: RmsOptions,
+  execution?: StftExecutionOptions,
+): RmsEnergyResult {
   validateOptions(options);
   validatePcm(input);
 
   const { windowLength, hopSize, precision } = options;
 
   // Match STFT's left-aligned frame starts, including the final partial window.
-  const { frameCount, timeStep, lastFrameTime } = frameGeometry(input.frameCount, hopSize, input.sampleRate);
+  const { frameCount, timeStep, lastFrameTime } = frameGeometry(
+    input.frameCount,
+    hopSize,
+    input.sampleRate,
+  );
 
   if (!Number.isFinite(timeStep) || timeStep <= 0 || !Number.isFinite(lastFrameTime)) {
-    throw new RangeError('sampleRate and RMS settings must produce representable axis coordinates');
+    throw new RangeError(
+      'sampleRate and RMS settings must produce representable axis coordinates',
+    );
   }
 
   const metadata: RmsEnergyMetadata = {
@@ -117,7 +148,8 @@ export function rmsEnergy(input: PcmSignal, options: RmsOptions, execution?: Stf
     precision,
     frameCount,
     input.channels.length,
-    (channelIndex, frameIndex) => calculateRms(input.channels[channelIndex], frameIndex * hopSize, windowLength),
+    (channelIndex, frameIndex) =>
+      calculateRms(input.channels[channelIndex], frameIndex * hopSize, windowLength),
     execution,
   );
   return { ...metadata, ...values };

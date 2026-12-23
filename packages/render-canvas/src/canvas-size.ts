@@ -1,3 +1,6 @@
+/** Validates and sizes canvas backing stores against an RGBA memory budget. */
+
+/** CSS dimensions, device pixel ratio, and optional RGBA raster budget. */
 export interface CanvasSizeOptions {
   readonly cssWidth: number;
   readonly cssHeight: number;
@@ -5,6 +8,7 @@ export interface CanvasSizeOptions {
   readonly maxRasterBytes?: number;
 }
 
+/** CSS size and rounded backing-store dimensions. */
 export interface CanvasDimensions {
   readonly cssWidth: number;
   readonly cssHeight: number;
@@ -13,6 +17,7 @@ export interface CanvasDimensions {
   readonly pixelHeight: number;
 }
 
+/** Minimal mutable canvas dimensions used by the resize helper. */
 export interface CanvasBackingStore {
   width: number;
   height: number;
@@ -20,9 +25,15 @@ export interface CanvasBackingStore {
 
 const maxCanvasDimension = 0xffffffff;
 const defaultMaxRasterBytes = 128 * 1024 * 1024;
+/** Number of bytes in one RGBA backing pixel. */
 export const RGBA_BYTES_PER_PIXEL = 4;
 
-export function checkRasterSize(width: number, height: number, maxRasterBytes?: number): number {
+/** Validate backing dimensions and return their RGBA byte count. */
+export function checkRasterSize(
+  width: number,
+  height: number,
+  maxRasterBytes?: number,
+): number {
   if (
     !Number.isInteger(width) ||
     width < 0 ||
@@ -41,7 +52,9 @@ export function checkRasterSize(width: number, height: number, maxRasterBytes?: 
 
   const byteCount = width * height * RGBA_BYTES_PER_PIXEL;
   if (!Number.isSafeInteger(byteCount)) {
-    throw new RangeError(`Raster size exceeds the safe integer range (budget: ${budget} bytes)`);
+    throw new RangeError(
+      `Raster size exceeds the safe integer range (budget: ${budget} bytes)`,
+    );
   }
 
   if (byteCount > budget) {
@@ -55,7 +68,12 @@ export function checkRasterSize(width: number, height: number, maxRasterBytes?: 
 export function calculateCanvasDimensions(options: CanvasSizeOptions): CanvasDimensions {
   const { cssWidth, cssHeight, devicePixelRatio, maxRasterBytes } = options;
 
-  if (!Number.isFinite(cssWidth) || cssWidth < 0 || !Number.isFinite(cssHeight) || cssHeight < 0) {
+  if (
+    !Number.isFinite(cssWidth) ||
+    cssWidth < 0 ||
+    !Number.isFinite(cssHeight) ||
+    cssHeight < 0
+  ) {
     throw new RangeError('CSS dimensions must be finite and nonnegative');
   }
 
@@ -71,7 +89,10 @@ export function calculateCanvasDimensions(options: CanvasSizeOptions): CanvasDim
 }
 
 /** @see https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/width Assigning a dimension resets the bitmap. */
-export function resizeCanvas(canvas: CanvasBackingStore, options: CanvasSizeOptions): CanvasDimensions {
+export function resizeCanvas(
+  canvas: CanvasBackingStore,
+  options: CanvasSizeOptions,
+): CanvasDimensions {
   const dimensions = calculateCanvasDimensions(options);
   const { pixelWidth, pixelHeight } = dimensions;
 

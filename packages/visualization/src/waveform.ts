@@ -1,7 +1,14 @@
-import { matchesPrecision, type PcmSignal, type WaveformEnvelopeResult } from '@spectral/core';
+/** Projects waveform envelopes and locates source samples in time. */
+
+import {
+  matchesPrecision,
+  type PcmSignal,
+  type WaveformEnvelopeResult,
+} from '@spectral/core';
 import type { NumericRange } from './ranges.js';
 import { createLinearScale } from './scales.js';
 
+/** Viewport, channel, and geometry settings for envelope bars. */
 export interface WaveformBarOptions {
   readonly timeSeconds: NumericRange;
   readonly width: number;
@@ -14,6 +21,7 @@ export interface WaveformBarOptions {
   readonly borderRadius?: number;
 }
 
+/** A projected envelope bucket in plot position units. */
 export interface WaveformBar {
   readonly bucketIndex: number;
   readonly x: number;
@@ -23,6 +31,7 @@ export interface WaveformBar {
   readonly radius: number;
 }
 
+/** A signed PCM sample and its source coordinates and unit. */
 export interface WaveformSample {
   readonly channelIndex: number;
   readonly frameIndex: number;
@@ -31,6 +40,7 @@ export interface WaveformSample {
   readonly sampleUnit: string | null;
 }
 
+/** Require a finite, nonempty time interval with a representable span. */
 function validateTime(range: NumericRange): void {
   if (
     !Number.isFinite(range.min) ||
@@ -42,7 +52,13 @@ function validateTime(range: NumericRange): void {
   }
 }
 
-function findFrameEdge(frameCount: number, sampleRate: number, time: number, strict: boolean): number {
+/** Binary-search sample boundaries using the same rounding as displayed times. */
+function findFrameEdge(
+  frameCount: number,
+  sampleRate: number,
+  time: number,
+  strict: boolean,
+): number {
   let low = 0;
   let high = frameCount + 1;
 
@@ -90,13 +106,24 @@ export function readWaveformSample(
     throw new RangeError('Invalid waveform source');
   }
 
-  if (!Number.isFinite(timeSeconds) || timeSeconds < 0 || timeSeconds >= frameCount / sampleRate) return undefined;
+  if (
+    !Number.isFinite(timeSeconds) ||
+    timeSeconds < 0 ||
+    timeSeconds >= frameCount / sampleRate
+  )
+    return undefined;
 
   const frameIndex = findFrameEdge(frameCount, sampleRate, timeSeconds, true) - 1;
   const value = channels[channelIndex][frameIndex];
   if (!Number.isFinite(value)) throw new RangeError('PCM sample must be finite');
 
-  return { channelIndex, frameIndex, timeSeconds: frameIndex / sampleRate, value, sampleUnit };
+  return {
+    channelIndex,
+    frameIndex,
+    timeSeconds: frameIndex / sampleRate,
+    value,
+    sampleUnit,
+  };
 }
 
 /** Intersect a time viewport with source sample cells, returning half-open frame bounds. */
@@ -108,13 +135,24 @@ export function waveformFrameRange(
 
   const { frameCount, sampleRate } = source;
 
-  if (!Number.isSafeInteger(frameCount) || frameCount < 0 || !Number.isFinite(sampleRate) || sampleRate <= 0) {
+  if (
+    !Number.isSafeInteger(frameCount) ||
+    frameCount < 0 ||
+    !Number.isFinite(sampleRate) ||
+    sampleRate <= 0
+  ) {
     throw new RangeError('Invalid waveform source');
   }
 
   return {
-    startFrame: Math.max(0, findFrameEdge(frameCount, sampleRate, timeSeconds.min, true) - 1),
-    endFrame: Math.min(frameCount, findFrameEdge(frameCount, sampleRate, timeSeconds.max, false)),
+    startFrame: Math.max(
+      0,
+      findFrameEdge(frameCount, sampleRate, timeSeconds.min, true) - 1,
+    ),
+    endFrame: Math.min(
+      frameCount,
+      findFrameEdge(frameCount, sampleRate, timeSeconds.max, false),
+    ),
   };
 }
 
@@ -150,17 +188,23 @@ export function createWaveformBars(
     gapRatio < 0 ||
     gapRatio >= 1 ||
     minBarHeight < 0 ||
-    (borderRadius !== undefined && (!Number.isFinite(borderRadius) || borderRadius < 0)) ||
+    (borderRadius !== undefined &&
+      (!Number.isFinite(borderRadius) || borderRadius < 0)) ||
     (mode !== 'peak' && mode !== 'signed')
   ) {
     throw new RangeError('Invalid waveform bar options');
   }
 
-  if (!Number.isSafeInteger(channelIndex) || channelIndex < 0 || channelIndex >= envelope.channels.length) {
+  if (
+    !Number.isSafeInteger(channelIndex) ||
+    channelIndex < 0 ||
+    channelIndex >= envelope.channels.length
+  ) {
     throw new RangeError('Invalid channel index');
   }
 
-  const { bucketCount, bucketEdges, sampleRate, sourceFrameCount, startFrame, endFrame } = envelope;
+  const { bucketCount, bucketEdges, sampleRate, sourceFrameCount, startFrame, endFrame } =
+    envelope;
 
   if (
     !Number.isSafeInteger(bucketCount) ||
@@ -226,7 +270,10 @@ export function createWaveformBars(
     const top = amplitudeToY(mode === 'peak' ? peak : max);
     const bottom = amplitudeToY(mode === 'peak' ? -peak : min);
     const barHeight = Math.min(height, Math.max(bottom - top, minBarHeight));
-    const y = Math.max(0, Math.min(height - barHeight, top + (bottom - top) / 2 - barHeight / 2));
+    const y = Math.max(
+      0,
+      Math.min(height - barHeight, top + (bottom - top) / 2 - barHeight / 2),
+    );
     const radius = Math.min(borderRadius ?? Infinity, barWidth / 2, barHeight / 2);
 
     bars.push({ bucketIndex: i, x, y, width: barWidth, height: barHeight, radius });

@@ -1,7 +1,10 @@
+/** @file Time-aligned waveform extrema and bucket boundaries. */
+
 import { DEFAULT_MAX_OUTPUT_BYTES } from './buffers.js';
 import { validatePcm, type PcmSamples, type PcmSignal } from './pcm.js';
 import type { StftExecutionOptions } from './stft/types.js';
 
+/** Sample-frame range and bucket count for waveform reduction. */
 export interface WaveformEnvelopeOptions {
   readonly bucketCount: number;
   readonly startFrame?: number;
@@ -20,11 +23,17 @@ interface EnvelopeData<T extends PcmSamples> {
   readonly channels: readonly { readonly min: T; readonly max: T }[];
 }
 
+/** Per-channel minima and maxima with sample-frame bucket edges. */
 export type WaveformEnvelopeResult =
   | (EnvelopeData<Float32Array> & { readonly precision: 'float32' })
   | (EnvelopeData<Float64Array> & { readonly precision: 'float64' });
 
-export function createWaveformBucketEdges(startFrame: number, endFrame: number, bucketCount: number): Float64Array {
+/** Divide a half-open sample-frame range into integer bucket boundaries. */
+export function createWaveformBucketEdges(
+  startFrame: number,
+  endFrame: number,
+  bucketCount: number,
+): Float64Array {
   if (
     !Number.isSafeInteger(startFrame) ||
     startFrame < 0 ||
@@ -105,18 +114,26 @@ export function waveformEnvelope(
 
   const frameCount = endFrame - startFrame;
   const bucketCount = Math.min(requestedCount, frameCount);
-  const bytesPerSample = pcm.precision === 'float32' ? Float32Array.BYTES_PER_ELEMENT : Float64Array.BYTES_PER_ELEMENT;
+  const bytesPerSample =
+    pcm.precision === 'float32'
+      ? Float32Array.BYTES_PER_ELEMENT
+      : Float64Array.BYTES_PER_ELEMENT;
   const edgeBytes = (bucketCount + 1) * Float64Array.BYTES_PER_ELEMENT;
   const extremaBytes = bucketCount * pcm.channels.length * 2 * bytesPerSample;
   const requiredBytes = edgeBytes + extremaBytes;
 
   if (!Number.isSafeInteger(requiredBytes) || requiredBytes > maxOutputBytes) {
-    throw new RangeError(`Waveform output requires ${requiredBytes} bytes (budget: ${maxOutputBytes} bytes)`);
+    throw new RangeError(
+      `Waveform output requires ${requiredBytes} bytes (budget: ${maxOutputBytes} bytes)`,
+    );
   }
 
   const bucketEdges = createWaveformBucketEdges(startFrame, endFrame, bucketCount);
 
-  function calculate<T extends PcmSamples>(allocate: (length: number) => T): { min: T; max: T }[] {
+  /** Allocate per-channel extrema and reduce each bucket over its sample frames. */
+  function calculate<T extends PcmSamples>(
+    allocate: (length: number) => T,
+  ): { min: T; max: T }[] {
     return pcm.channels.map((samples) => {
       const min = allocate(bucketCount);
       const max = allocate(bucketCount);
@@ -150,8 +167,16 @@ export function waveformEnvelope(
   };
 
   if (pcm.precision === 'float32') {
-    return { ...metadata, precision: pcm.precision, channels: calculate((length) => new Float32Array(length)) };
+    return {
+      ...metadata,
+      precision: pcm.precision,
+      channels: calculate((length) => new Float32Array(length)),
+    };
   }
 
-  return { ...metadata, precision: pcm.precision, channels: calculate((length) => new Float64Array(length)) };
+  return {
+    ...metadata,
+    precision: pcm.precision,
+    channels: calculate((length) => new Float64Array(length)),
+  };
 }

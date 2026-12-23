@@ -1,7 +1,12 @@
+/** Copies input PCM and discovers result buffers for worker transfer. */
+
 import { matchesPrecision, type PcmSignal } from '@spectral/core';
 
 /** Copy only each channel's visible samples before transferring ownership. @see https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Transferable_objects */
-export function copyPcmForTransfer(pcm: PcmSignal): { readonly pcm: PcmSignal; readonly transfer: ArrayBuffer[] } {
+export function copyPcmForTransfer(pcm: PcmSignal): {
+  readonly pcm: PcmSignal;
+  readonly transfer: ArrayBuffer[];
+} {
   if (
     !pcm ||
     !Number.isFinite(pcm.sampleRate) ||
@@ -35,7 +40,8 @@ export function copyPcmForTransfer(pcm: PcmSignal): { readonly pcm: PcmSignal; r
 
   if (
     Array.from(pcm.channels).some(
-      (channel) => !matchesPrecision(channel, pcm.precision) || channel.length !== pcm.frameCount,
+      (channel) =>
+        !matchesPrecision(channel, pcm.precision) || channel.length !== pcm.frameCount,
     )
   ) {
     throw new TypeError('Invalid PCM channel');
@@ -49,11 +55,23 @@ export function copyPcmForTransfer(pcm: PcmSignal): { readonly pcm: PcmSignal; r
   };
   const copy: PcmSignal =
     pcm.precision === 'float32'
-      ? { ...metadata, precision: 'float32', channels: pcm.channels.map((channel) => new Float32Array(channel)) }
-      : { ...metadata, precision: 'float64', channels: pcm.channels.map((channel) => new Float64Array(channel)) };
-  return { pcm: copy, transfer: copy.channels.map((channel) => channel.buffer as ArrayBuffer) };
+      ? {
+          ...metadata,
+          precision: 'float32',
+          channels: pcm.channels.map((channel) => new Float32Array(channel)),
+        }
+      : {
+          ...metadata,
+          precision: 'float64',
+          channels: pcm.channels.map((channel) => new Float64Array(channel)),
+        };
+  return {
+    pcm: copy,
+    transfer: copy.channels.map((channel) => channel.buffer as ArrayBuffer),
+  };
 }
 
+/** Collect distinct result buffers for transfer to the receiving thread. */
 export function resultTransferables(result: unknown): ArrayBuffer[] {
   const buffers = new Set<ArrayBuffer>();
   const visit = (value: unknown): void => {
@@ -61,7 +79,8 @@ export function resultTransferables(result: unknown): ArrayBuffer[] {
       if (value.buffer instanceof ArrayBuffer) buffers.add(value.buffer);
       return;
     }
-    if (value && typeof value === 'object') for (const child of Object.values(value)) visit(child);
+    if (value && typeof value === 'object')
+      for (const child of Object.values(value)) visit(child);
   };
   visit(result);
   return [...buffers];

@@ -1,3 +1,5 @@
+/** Exercises time navigation behavior and boundary cases. */
+
 import { describe, expect, it } from 'vitest';
 import { createTimeNavigation } from '../src/index.js';
 
@@ -11,7 +13,9 @@ describe('time-only navigation', () => {
     expect(timeline.zoom(timeline.bounds, { factor: 2, anchor: 1 }).max).toBe(0.9);
     expect(timeline.pan({ min: 0.3, max: 0.6 }, 10).max).toBe(0.9);
     expect(timeline.pan({ min: 0.3, max: 0.6 }, -10).min).toBe(0.2);
-    expect(timeline.zoom({ min: 0.3, max: 0.6 }, { factor: 0.1 })).toEqual(timeline.bounds);
+    expect(timeline.zoom({ min: 0.3, max: 0.6 }, { factor: 0.1 })).toEqual(
+      timeline.bounds,
+    );
   });
 
   it('rejects invalid domains, windows, and navigation parameters', () => {

@@ -1,6 +1,9 @@
+/** Maps client pointer positions to plot coordinates for SVG interactions. */
+
 import type { CursorScales, PositionRange } from '@spectral/visualization';
 import type { CursorPlot } from './cursor.js';
 
+/** Require distinct plot elements and nonempty, unique view identifiers. */
 export function validatePlots(plots: readonly CursorPlot[]): void {
   const ids = new Set<string>();
   const elements = new Set<Element>();
@@ -15,6 +18,7 @@ export function validatePlots(plots: readonly CursorPlot[]): void {
   }
 }
 
+/** Convert a client-rectangle fraction into an ordered plot position. */
 function fractionToPosition(fraction: number, range: PositionRange): number {
   const min = Math.min(range.start, range.end);
   const max = Math.max(range.start, range.end);
@@ -26,6 +30,7 @@ function fractionToPosition(fraction: number, range: PositionRange): number {
   return min + fraction * (max - min);
 }
 
+/** Map a client pointer through the element rectangle into plot position units. */
 export function plotPosition(
   element: Element,
   scales: CursorScales,
@@ -46,6 +51,7 @@ export function plotPosition(
     return undefined;
   }
 
+  // Normalize client coordinates before mapping them into the plot's possibly reversed ranges.
   const x = (pointer.clientX - rect.left) / rect.width;
   const y = (pointer.clientY - rect.top) / rect.height;
   if (!allowOutside && (x < 0 || x > 1 || y < 0 || y > 1)) return undefined;

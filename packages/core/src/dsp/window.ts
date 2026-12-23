@@ -1,3 +1,6 @@
+/** @file Window functions used by framed transforms. */
+
+/** Supported rectangular and periodic Hann windows. */
 export type StftWindow = 'rectangular' | 'hann-periodic';
 
 /**

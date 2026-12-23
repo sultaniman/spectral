@@ -1,6 +1,13 @@
-import { isSupportedFftSize } from '../dsp/fft.js';
-import { frequencyToMelUnchecked, melToFrequencyUnchecked, type MelScale } from './scale.js';
+/** @file Triangular Mel filter construction and validation. */
 
+import { isSupportedFftSize } from '../dsp/fft.js';
+import {
+  frequencyToMelUnchecked,
+  melToFrequencyUnchecked,
+  type MelScale,
+} from './scale.js';
+
+/** Mel band geometry, scale, and filter normalization settings. */
 export interface MelOptions {
   readonly bandCount: number;
   readonly minFrequency: number;
@@ -11,6 +18,7 @@ export interface MelOptions {
 
 const maxBandCount = 65536;
 
+/** Require a safe, supported number of Mel bands. */
 export function validateMelBandCount(bandCount: number): void {
   if (!Number.isInteger(bandCount) || bandCount < 1 || bandCount > maxBandCount) {
     throw new RangeError(`bandCount must be an integer from 1 through ${maxBandCount}`);
@@ -23,7 +31,10 @@ export function createMelFilterBank(
   fftSize: number,
   options: MelOptions,
 ): {
-  readonly bands: readonly { readonly firstBin: number; readonly weights: Float64Array }[];
+  readonly bands: readonly {
+    readonly firstBin: number;
+    readonly weights: Float64Array;
+  }[];
   readonly filterPointsHz: Float64Array;
   readonly centersHz: Float64Array;
 } {
@@ -50,7 +61,10 @@ export function createMelFilterBank(
     throw new RangeError('Invalid frequency range');
   }
 
-  if ((scale !== 'htk' && scale !== 'slaney') || (normalization !== 'none' && normalization !== 'slaney')) {
+  if (
+    (scale !== 'htk' && scale !== 'slaney') ||
+    (normalization !== 'none' && normalization !== 'slaney')
+  ) {
     throw new RangeError('Invalid Mel scale or normalization');
   }
 
@@ -63,11 +77,17 @@ export function createMelFilterBank(
   points[bandCount + 1] = maxFrequency;
 
   for (let pointIndex = 1; pointIndex <= bandCount; pointIndex++) {
-    points[pointIndex] = melToFrequencyUnchecked(minMel + (maxMel - minMel) * (pointIndex / (bandCount + 1)), scale);
+    points[pointIndex] = melToFrequencyUnchecked(
+      minMel + (maxMel - minMel) * (pointIndex / (bandCount + 1)),
+      scale,
+    );
   }
 
   for (let pointIndex = 1; pointIndex < points.length; pointIndex++) {
-    if (!Number.isFinite(points[pointIndex]) || points[pointIndex] <= points[pointIndex - 1]) {
+    if (
+      !Number.isFinite(points[pointIndex]) ||
+      points[pointIndex] <= points[pointIndex - 1]
+    ) {
       throw new RangeError('Degenerate Mel filter points');
     }
   }
@@ -95,7 +115,13 @@ export function createMelFilterBank(
       const frequency = bin * frequencyStep;
       // The minimum of the rising and falling slopes defines the triangle, clamped to zero outside it.
       const weight =
-        Math.max(0, Math.min((frequency - left) / (center - left), (right - frequency) / (right - center))) * factor;
+        Math.max(
+          0,
+          Math.min(
+            (frequency - left) / (center - left),
+            (right - frequency) / (right - center),
+          ),
+        ) * factor;
       if (!Number.isFinite(weight)) {
         throw new RangeError('Nonfinite Mel weight');
       }

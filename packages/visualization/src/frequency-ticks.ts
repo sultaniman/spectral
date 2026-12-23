@@ -1,7 +1,20 @@
-import { frequencyToMel, melToFrequency } from '@spectral/core';
-import { createFrequencyScale, type CoordinateScale, type FrequencyScale } from './scales.js';
-import { getTickSpacing, niceTickValues, placeTicks, type AxisTick, type AxisTickOptions } from './ticks.js';
+/** Selects frequency ticks for linear, logarithmic, and Mel scales. */
 
+import { frequencyToMel, melToFrequency } from '@spectral/core';
+import {
+  createFrequencyScale,
+  type CoordinateScale,
+  type FrequencyScale,
+} from './scales.js';
+import {
+  getTickSpacing,
+  niceTickValues,
+  placeTicks,
+  type AxisTick,
+  type AxisTickOptions,
+} from './ticks.js';
+
+/** Format a frequency in Hz or kHz with four significant digits. */
 function formatFrequency(value: number): string {
   const unit = value >= 1000 ? 'kHz' : 'Hz';
   const scaled = unit === 'kHz' ? value / 1000 : value;
@@ -38,13 +51,17 @@ export function createFrequencyTicks(
       for (let exponent = Math.floor(low); exponent <= Math.ceil(high); exponent++) {
         for (const multiplier of multipliers) {
           const value = Number(`${multiplier}e${exponent}`);
-          if (Number.isFinite(value) && value >= min && value <= max && value > 0) values.push(value);
+          if (Number.isFinite(value) && value >= min && value <= max && value > 0)
+            values.push(value);
         }
       }
     }
   } else {
     const convention = frequencyScale.convention;
-    const melDomain = { min: frequencyToMel(min, convention), max: frequencyToMel(max, convention) };
+    const melDomain = {
+      min: frequencyToMel(min, convention),
+      max: frequencyToMel(max, convention),
+    };
     values = niceTickValues(melDomain, intervals).map((mel) => {
       if (mel === melDomain.min) return min;
       if (mel === melDomain.max) return max;
@@ -57,7 +74,8 @@ export function createFrequencyTicks(
   }
 
   const ticks = placeTicks(scale, values, spacing, options?.format ?? formatFrequency);
-  if (options?.format || new Set(ticks.map((tick) => tick.label)).size === ticks.length) return ticks;
+  if (options?.format || new Set(ticks.map((tick) => tick.label)).size === ticks.length)
+    return ticks;
 
   return ticks.map((tick) => ({ ...tick, label: `${tick.value} Hz` }));
 }

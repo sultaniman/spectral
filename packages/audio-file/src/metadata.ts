@@ -1,3 +1,6 @@
+/** @file Container-independent audio file metadata. */
+
+/** Container metadata; fields unavailable for a format are null. */
 export interface AudioFileMetadata {
   readonly format: 'wav' | 'mp3';
   readonly codec: 'pcm-integer' | 'pcm-float' | 'mp3';
@@ -9,5 +12,9 @@ export interface AudioFileMetadata {
   /** Encoded duration, when available from the parsed metadata. */
   readonly durationSeconds: number | null;
   readonly durationAccuracy: 'exact' | 'estimated' | null;
-  readonly tags: { readonly title?: string; readonly artist?: string; readonly album?: string } | null;
+  readonly tags: {
+    readonly title?: string;
+    readonly artist?: string;
+    readonly album?: string;
+  } | null;
 }

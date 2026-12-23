@@ -1,3 +1,5 @@
+/** @file Mel-frequency cepstral coefficient computation. */
+
 import { hasSafeFrameShape, hasValidMelCoordinates } from '../results/validation.js';
 import { copyChannelLabels } from '../results/metadata.js';
 import type { RealChannelValues } from '../results/types.js';
@@ -7,10 +9,12 @@ import type { MelDecibelSpectrogramResult } from '../stft/decibels.js';
 import { checkOutputSize, createRealChannelValues } from '../buffers.js';
 import type { StftExecutionOptions } from '../stft/types.js';
 
+/** Settings for the cepstral coefficient projection. */
 export interface MfccOptions {
   readonly coefficientCount: number;
 }
 
+/** Frame-major cepstral coefficients and their transform metadata. */
 export type MfccResult = {
   readonly transform: 'mfcc';
   readonly quantity: 'cepstral-coefficient';
@@ -27,10 +31,15 @@ export type MfccResult = {
     readonly stft: MelDecibelSpectrogramResult['configuration']['stft'];
     readonly mel: MelDecibelSpectrogramResult['configuration']['mel'];
     readonly decibel: MelDecibelSpectrogramResult['decibel'];
-    readonly mfcc: { readonly coefficientCount: number; readonly dctType: 2; readonly normalization: 'ortho' };
+    readonly mfcc: {
+      readonly coefficientCount: number;
+      readonly dctType: 2;
+      readonly normalization: 'ortho';
+    };
   };
 } & RealChannelValues;
 
+/** Validate the input shape, coordinates, and values required by this transform. */
 function validateSource(result: MelDecibelSpectrogramResult): void {
   if (
     !result ||
@@ -49,7 +58,10 @@ function validateSource(result: MelDecibelSpectrogramResult): void {
 
   const { frameCount, binCount } = result.shape;
   validateMelBandCount(binCount);
-  if (!hasSafeFrameShape(frameCount, binCount) || result.configuration.mel.bandCount !== binCount) {
+  if (
+    !hasSafeFrameShape(frameCount, binCount) ||
+    result.configuration.mel.bandCount !== binCount
+  ) {
     throw new RangeError('Invalid shape');
   }
 
@@ -62,12 +74,20 @@ function validateSource(result: MelDecibelSpectrogramResult): void {
     throw new RangeError('Invalid decibel configuration');
   }
 
-  if (result.precision === 'float32' && !Number.isFinite(Math.fround(result.decibel.floorDb))) {
+  if (
+    result.precision === 'float32' &&
+    !Number.isFinite(Math.fround(result.decibel.floorDb))
+  ) {
     throw new RangeError('floorDb is not finite in float32');
   }
 
   const time = result.axes.time;
-  if (!Number.isFinite(time.start) || !Number.isFinite(time.step) || time.step <= 0 || time.unit !== 'seconds') {
+  if (
+    !Number.isFinite(time.start) ||
+    !Number.isFinite(time.step) ||
+    time.step <= 0 ||
+    time.unit !== 'seconds'
+  ) {
     throw new RangeError('Invalid time axis');
   }
 
@@ -96,6 +116,7 @@ function validateSource(result: MelDecibelSpectrogramResult): void {
   }
 }
 
+/** Apply the cepstral projection to each Mel frame and channel. */
 function calculateCoefficients<T extends PcmSamples>(
   result: MelDecibelSpectrogramResult,
   coefficientCount: number,
@@ -110,7 +131,11 @@ function calculateCoefficients<T extends PcmSamples>(
   // Build one DCT-II basis row at a time and reuse it across frames and channels.
   const weights = new Float64Array(binCount);
 
-  for (let coefficientIndex = 0; coefficientIndex < coefficientCount; coefficientIndex++) {
+  for (
+    let coefficientIndex = 0;
+    coefficientIndex < coefficientCount;
+    coefficientIndex++
+  ) {
     // Orthonormal DCT-II scales the constant basis by 1/sqrt(N) and the others by sqrt(2/N).
     const scale = Math.sqrt((coefficientIndex === 0 ? 1 : 2) / binCount);
     if (coefficientIndex === 0) {
@@ -118,7 +143,8 @@ function calculateCoefficients<T extends PcmSamples>(
     } else {
       // DCT-II evaluates each cosine at a half-sample offset in the Mel band index.
       for (let bandIndex = 0; bandIndex < binCount; bandIndex++) {
-        weights[bandIndex] = scale * Math.cos((Math.PI / binCount) * (bandIndex + 0.5) * coefficientIndex);
+        weights[bandIndex] =
+          scale * Math.cos((Math.PI / binCount) * (bandIndex + 0.5) * coefficientIndex);
       }
     }
 
@@ -155,16 +181,19 @@ export function mfcc(
   options: MfccOptions,
   execution?: StftExecutionOptions,
 ): Extract<MfccResult, { precision: 'float32' }>;
+/** Compute cepstral coefficients from Mel power in decibels preserving Float64 precision. */
 export function mfcc(
   result: Extract<MelDecibelSpectrogramResult, { precision: 'float64' }>,
   options: MfccOptions,
   execution?: StftExecutionOptions,
 ): Extract<MfccResult, { precision: 'float64' }>;
+/** Compute cepstral coefficients from Mel power in decibels preserving input precision. */
 export function mfcc(
   result: MelDecibelSpectrogramResult,
   options: MfccOptions,
   execution?: StftExecutionOptions,
 ): MfccResult;
+/** Compute cepstral coefficients from Mel power in decibels preserving input precision. */
 export function mfcc(
   result: MelDecibelSpectrogramResult,
   options: MfccOptions,
@@ -174,11 +203,22 @@ export function mfcc(
   const { frameCount, binCount } = result.shape;
   const coefficientCount = options?.coefficientCount;
   // Retain a prefix of the DCT coefficients, with at most one coefficient per input Mel band.
-  if (!Number.isSafeInteger(coefficientCount) || coefficientCount < 1 || coefficientCount > binCount) {
+  if (
+    !Number.isSafeInteger(coefficientCount) ||
+    coefficientCount < 1 ||
+    coefficientCount > binCount
+  ) {
     throw new RangeError('Invalid coefficient count');
   }
 
-  checkOutputSize(frameCount, coefficientCount, result.channels.length, result.precision, execution, 1);
+  checkOutputSize(
+    frameCount,
+    coefficientCount,
+    result.channels.length,
+    result.precision,
+    execution,
+    1,
+  );
 
   const metadata = {
     transform: 'mfcc' as const,

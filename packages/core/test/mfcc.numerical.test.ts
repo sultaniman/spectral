@@ -1,5 +1,10 @@
+/** @file Verifies mfcc numerical behavior and contracts. */
+
 import { describe, expect, it } from 'vitest';
-import { assertMfccSource, evaluateMfcc } from '../../../validation/fixtures/mfcc-fixture.js';
+import {
+  assertMfccSource,
+  evaluateMfcc,
+} from '../../../validation/fixtures/mfcc-fixture.js';
 import references from '../../../validation/fixtures/mfcc.json';
 import melReferences from '../../../validation/fixtures/mel.json';
 import stftReferences from '../../../validation/fixtures/stft.json';
@@ -24,20 +29,33 @@ describe('MFCC against SciPy 1.15.3', () => {
           frameCount: sourceFixture.frameCount,
           coefficientCount: fixture.coefficientCount,
         });
-        expect(result.axes).toEqual({ time: actualInput.axes.time, coefficient: { start: 0, step: 1, unit: 'index' } });
+        expect(result.axes).toEqual({
+          time: actualInput.axes.time,
+          coefficient: { start: 0, step: 1, unit: 'index' },
+        });
         expect(result.configuration).toEqual({
           ...actualInput.configuration,
           decibel: actualInput.decibel,
-          mfcc: { coefficientCount: fixture.coefficientCount, dctType: 2, normalization: 'ortho' },
+          mfcc: {
+            coefficientCount: fixture.coefficientCount,
+            dctType: 2,
+            normalization: 'ortho',
+          },
         });
         expect(result.channels).toHaveLength(fixture.channels.length);
         for (const [channelIndex, expected] of fixture.channels.entries()) {
           const actual = result.channels[channelIndex]!;
-          expect(actual).toBeInstanceOf(result.precision === 'float32' ? Float32Array : Float64Array);
-          expect(actual).toHaveLength(sourceFixture.frameCount * fixture.coefficientCount);
+          expect(actual).toBeInstanceOf(
+            result.precision === 'float32' ? Float32Array : Float64Array,
+          );
+          expect(actual).toHaveLength(
+            sourceFixture.frameCount * fixture.coefficientCount,
+          );
           expect(actual).toHaveLength(expected.length);
           for (const [index, value] of expected.entries()) {
-            const tolerance = (result.precision === 'float32' ? 2e-5 : 2e-11) * Math.max(1, Math.abs(value));
+            const tolerance =
+              (result.precision === 'float32' ? 2e-5 : 2e-11) *
+              Math.max(1, Math.abs(value));
             expect(Math.abs(actual[index]! - value)).toBeLessThanOrEqual(tolerance);
           }
         }

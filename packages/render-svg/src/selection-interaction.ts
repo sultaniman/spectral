@@ -1,3 +1,5 @@
+/** Translates captured pointer gestures into selection events. */
+
 import {
   createSelection,
   resizeSelection,
@@ -11,6 +13,7 @@ import {
 import type { CursorPlot } from './cursor.js';
 import { plotPosition, validatePlots } from './plot-pointer.js';
 
+/** A cursor plot with selection mode, bounds, and optional resize hit testing. */
 export interface SelectionPlot extends CursorPlot {
   /** Return undefined while another tool owns the primary pointer. */
   readonly getMode: () => SelectionMode | undefined;
@@ -20,13 +23,19 @@ export interface SelectionPlot extends CursorPlot {
   readonly getResizeTarget?: (pointer: PointerEvent) => SelectionResizeTarget | undefined;
 }
 
+/** Existing selection and the edge or corner being dragged. */
 export interface SelectionResizeTarget {
   readonly selection: Selection;
   readonly handle: SelectionResizeHandle;
 }
 
+/** Preview, commit, clear, or cancel event emitted by a pointer gesture. */
 export type SelectionInteractionEvent =
-  | { readonly type: 'preview'; readonly viewId: string; readonly selection: Selection | undefined }
+  | {
+      readonly type: 'preview';
+      readonly viewId: string;
+      readonly selection: Selection | undefined;
+    }
   | {
       readonly type: 'commit';
       readonly viewId: string;
@@ -45,7 +54,10 @@ interface Gesture {
   readonly anchor: SelectionPoint;
   readonly mode: SelectionMode;
   readonly bounds: SelectionBounds | undefined;
-  readonly resize?: SelectionResizeTarget & { readonly offsetX: number; readonly offsetY: number };
+  readonly resize?: SelectionResizeTarget & {
+    readonly offsetX: number;
+    readonly offsetY: number;
+  };
   crossed: boolean;
 }
 
@@ -62,7 +74,8 @@ export function bindSelectionInteraction(
   validatePlots(plots);
 
   const threshold = options?.minDragDistance ?? DEFAULT_MIN_DRAG_DISTANCE;
-  if (!Number.isFinite(threshold) || threshold < 0) throw new RangeError('Invalid minimum drag distance');
+  if (!Number.isFinite(threshold) || threshold < 0)
+    throw new RangeError('Invalid minimum drag distance');
 
   let gesture: Gesture | undefined;
   const finish = (event: SelectionInteractionEvent): void => {
@@ -95,22 +108,30 @@ export function bindSelectionInteraction(
       const anchor = position && selectionPointFromPosition(scales, position, mode);
       if (!anchor || !position) return;
 
+      // Preserve the grab offset so a handle does not jump to the pointer on drag.
       const target = plot.getResizeTarget?.(pointer);
       const resize = target && {
         ...target,
         offsetX: target.handle.time
-          ? scales.time.toPosition(target.selection.timeSeconds[target.handle.time]) - position.x
+          ? scales.time.toPosition(target.selection.timeSeconds[target.handle.time]) -
+            position.x
           : 0,
         offsetY:
           target.handle.frequency && target.selection.frequencyHz && scales.frequency
-            ? scales.frequency.toPosition(target.selection.frequencyHz[target.handle.frequency]) - position.y
+            ? scales.frequency.toPosition(
+                target.selection.frequencyHz[target.handle.frequency],
+              ) - position.y
             : 0,
       };
 
       const sourceBounds = plot.getBounds?.();
       const bounds = sourceBounds && {
-        ...(sourceBounds.timeSeconds !== undefined && { timeSeconds: { ...sourceBounds.timeSeconds } }),
-        ...(sourceBounds.frequencyHz !== undefined && { frequencyHz: { ...sourceBounds.frequencyHz } }),
+        ...(sourceBounds.timeSeconds !== undefined && {
+          timeSeconds: { ...sourceBounds.timeSeconds },
+        }),
+        ...(sourceBounds.frequencyHz !== undefined && {
+          frequencyHz: { ...sourceBounds.frequencyHz },
+        }),
       };
 
       try {
@@ -142,7 +163,13 @@ export function bindSelectionInteraction(
       if (resize) {
         const { time, frequency } = resize.handle;
         const cursor =
-          time && frequency ? (time === frequency ? 'nesw-resize' : 'nwse-resize') : time ? 'ew-resize' : 'ns-resize';
+          time && frequency
+            ? time === frequency
+              ? 'nesw-resize'
+              : 'nwse-resize'
+            : time
+              ? 'ew-resize'
+              : 'ns-resize';
         plot.element.setAttribute('data-spectral-resize-active', cursor);
       }
       onChange({ type: 'preview', viewId: plot.viewId, selection: undefined });
@@ -150,11 +177,20 @@ export function bindSelectionInteraction(
     const update = (event: Event, final: boolean): void => {
       const pointer = event as PointerEvent;
       const current = gesture;
-      if (!current || current.plot !== plot || current.pointerId !== pointer.pointerId) return;
+      if (!current || current.plot !== plot || current.pointerId !== pointer.pointerId)
+        return;
 
       const scales = plot.getScales();
-      const focusMode = current.resize ? (current.resize.handle.frequency ? 'time-frequency' : 'time') : current.mode;
-      if (!scales || (focusMode === 'time-frequency' && !scales.frequency) || plot.getMode() !== current.mode) {
+      const focusMode = current.resize
+        ? current.resize.handle.frequency
+          ? 'time-frequency'
+          : 'time'
+        : current.mode;
+      if (
+        !scales ||
+        (focusMode === 'time-frequency' && !scales.frequency) ||
+        plot.getMode() !== current.mode
+      ) {
         finish({ type: 'cancel', viewId: plot.viewId });
         return;
       }
@@ -175,14 +211,23 @@ export function bindSelectionInteraction(
         return;
       }
 
-      current.crossed ||= Math.hypot(pointer.clientX - current.startX, pointer.clientY - current.startY) > threshold;
+      // Measure the threshold in client pixels even when plot coordinates are scaled.
+      current.crossed ||=
+        Math.hypot(pointer.clientX - current.startX, pointer.clientY - current.startY) >
+        threshold;
       if (!current.crossed) {
-        if (final) finish({ type: current.resize ? 'cancel' : 'clear', viewId: plot.viewId });
+        if (final)
+          finish({ type: current.resize ? 'cancel' : 'clear', viewId: plot.viewId });
         return;
       }
 
       const selection = current.resize
-        ? resizeSelection(current.resize.selection, current.resize.handle, focus, current.bounds)
+        ? resizeSelection(
+            current.resize.selection,
+            current.resize.handle,
+            focus,
+            current.bounds,
+          )
         : createSelection(current.anchor, focus, current.mode, current.bounds);
       if (final) {
         finish(
@@ -202,7 +247,10 @@ export function bindSelectionInteraction(
     const move = (event: Event): void => update(event, false);
     const up = (event: Event): void => update(event, true);
     const cancel = (event: Event): void => {
-      if (gesture?.plot === plot && gesture.pointerId === (event as PointerEvent).pointerId) {
+      if (
+        gesture?.plot === plot &&
+        gesture.pointerId === (event as PointerEvent).pointerId
+      ) {
         finish({ type: 'cancel', viewId: plot.viewId });
       }
     };

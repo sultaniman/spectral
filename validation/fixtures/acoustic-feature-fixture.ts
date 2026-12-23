@@ -1,3 +1,5 @@
+/** Load and reconstruct committed framewise acoustic-feature references for numerical validation. */
+
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import {
@@ -18,11 +20,17 @@ import spectrogramReferences from './spectrogram.json';
 import { decodeStftFixture } from './stft-fixture.js';
 import stftReferences from './stft.json';
 
+/** One committed acoustic-feature reference case. */
 type Fixture = (typeof references.fixtures)[number];
 
-export const acousticSources = [...stftReferences.fixtures, ...melReferences.denseSources];
+/** STFT and dense Mel sources in the order used by acoustic feature references. */
+export const acousticSources = [
+  ...stftReferences.fixtures,
+  ...melReferences.denseSources,
+];
 const spectra = [...spectrogramReferences.fixtures, ...references.denseInputs];
 
+/** Check source hashes and dimensions before comparing acoustic features. */
 export function assertAcousticFeatureSources(): void {
   assertSpectrogramFixtureSource();
 
@@ -61,7 +69,11 @@ export function assertAcousticFeatureSources(): void {
     }
 
     for (const channel of spectralInputs) {
-      if (Object.values(channel).some((values) => values.length !== source.frameCount * source.binCount)) {
+      if (
+        Object.values(channel).some(
+          (values) => values.length !== source.frameCount * source.binCount,
+        )
+      ) {
         throw new Error('Invalid acoustic feature spectral input dimensions');
       }
     }
@@ -74,18 +86,26 @@ export function assertAcousticFeatureSources(): void {
   }
 }
 
+/** Replace computed channels with stored values at the result precision. */
 function referenceSpectrum<Q extends 'magnitude' | 'power'>(
   spectrum: SpectrogramResult<Q>,
   channels: readonly number[][],
 ): SpectrogramResult<Q> {
   if (spectrum.precision === 'float32') {
-    return { ...spectrum, channels: channels.map((channel) => new Float32Array(channel)) };
+    return {
+      ...spectrum,
+      channels: channels.map((channel) => new Float32Array(channel)),
+    };
   }
 
   return { ...spectrum, channels: channels.map((channel) => new Float64Array(channel)) };
 }
 
-function spectralFeatures(magnitude: SpectrogramResult<'magnitude'>, power: SpectrogramResult<'power'>) {
+/** Compute the spectral features shared by isolated and end-to-end comparisons. */
+function spectralFeatures(
+  magnitude: SpectrogramResult<'magnitude'>,
+  power: SpectrogramResult<'power'>,
+) {
   return {
     centroid: spectralCentroid(magnitude),
     bandwidth: spectralBandwidth(magnitude),
@@ -94,6 +114,7 @@ function spectralFeatures(magnitude: SpectrogramResult<'magnitude'>, power: Spec
   };
 }
 
+/** Evaluate features from stored spectra and from the complete PCM pipeline. */
 export function evaluateAcousticFeatures(fixture: Fixture) {
   const source = acousticSources[fixture.sourceIndex]!;
   const spectrum = spectra[fixture.sourceIndex]!;
@@ -106,6 +127,7 @@ export function evaluateAcousticFeatures(fixture: Fixture) {
   const transformed = stft(pcm, options);
   const magnitude = magnitudeSpectrogram(transformed);
   const power = powerSpectrogram(transformed);
+  // Stored spectra isolate feature errors from the preceding STFT and scalar conversions.
   const isolated = spectralFeatures(
     referenceSpectrum(
       magnitude,
@@ -116,6 +138,7 @@ export function evaluateAcousticFeatures(fixture: Fixture) {
       spectrum.channels.map((channel) => channel.power),
     ),
   );
+  // The full path also captures error accumulated while converting PCM to spectra.
   const endToEnd = spectralFeatures(magnitude, power);
   const rms = rmsEnergy(pcm, {
     windowLength: options.windowLength,

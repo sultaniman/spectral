@@ -1,3 +1,5 @@
+/** Executes supported analysis plans against PCM data. */
+
 import {
   stft,
   stftBlock,
@@ -14,7 +16,11 @@ import {
   waveformEnvelope,
   type PcmSignal,
 } from '@spectral/core';
-import type { WorkerAnalysisPlan, WorkerResultFor, WorkerAnalysisResult } from './protocol.js';
+import type {
+  WorkerAnalysisPlan,
+  WorkerResultFor,
+  WorkerAnalysisResult,
+} from './protocol.js';
 
 /** Count completed transform stages, with each optional conversion adding one stage. */
 function stageCount(plan: WorkerAnalysisPlan): number {
@@ -40,6 +46,7 @@ function stageCount(plan: WorkerAnalysisPlan): number {
   }
 }
 
+/** Execute the requested transform chain, using the supplied stage completion callback and optional global block coordinates. */
 function runPipeline(
   pcm: PcmSignal,
   plan: WorkerAnalysisPlan,
@@ -55,7 +62,9 @@ function runPipeline(
   }
 
   const complex = completed(
-    block ? stftBlock({ ...block, pcm }, plan.stft, plan.execution) : stft(pcm, plan.stft, plan.execution),
+    block
+      ? stftBlock({ ...block, pcm }, plan.stft, plan.execution)
+      : stft(pcm, plan.stft, plan.execution),
   );
   if (plan.output === 'stft') {
     return complex;
@@ -70,7 +79,9 @@ function runPipeline(
       return completed(mfcc(decibels, plan.mfcc, plan.execution));
     }
 
-    return plan.decibels === undefined ? mel : completed(decibelSpectrogram(mel, plan.decibels, plan.execution));
+    return plan.decibels === undefined
+      ? mel
+      : completed(decibelSpectrogram(mel, plan.decibels, plan.execution));
   }
 
   if (plan.output === 'power' || plan.output === 'spectral-rolloff') {
@@ -80,7 +91,9 @@ function runPipeline(
       return completed(spectralRolloff(power, plan.rolloff, plan.execution));
     }
 
-    return plan.decibels === undefined ? power : completed(decibelSpectrogram(power, plan.decibels, plan.execution));
+    return plan.decibels === undefined
+      ? power
+      : completed(decibelSpectrogram(power, plan.decibels, plan.execution));
   }
 
   const magnitude = completed(magnitudeSpectrogram(complex, plan.execution));
@@ -99,6 +112,7 @@ function runPipeline(
   }
 }
 
+/** Execute an analysis plan against PCM and report progress across its stages. */
 export function executeAnalysis<P extends WorkerAnalysisPlan>(
   pcm: PcmSignal,
   plan: P,

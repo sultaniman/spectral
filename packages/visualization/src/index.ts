@@ -1,4 +1,10 @@
-export { createLinearFrequencyAxis, createMelFrequencyAxis, createTimeAxis } from './axes.js';
+/** Public, renderer-independent visualization models and projections. */
+
+export {
+  createLinearFrequencyAxis,
+  createMelFrequencyAxis,
+  createTimeAxis,
+} from './axes.js';
 export type { AxisModel } from './axes.js';
 export type { NumericRange, PositionRange } from './ranges.js';
 export { createFrequencyScale, createLinearScale } from './scales.js';
@@ -40,13 +46,22 @@ export { createIntensityMapper, createDecibelRange } from './intensity.js';
 export type { IntensityMapper, IntensityMappingOptions } from './intensity.js';
 export { createColorMap, lookupColorIndex } from './color-map.js';
 export type { BuiltinColorMapName, ColorMap, ColorStop, RgbaColor } from './color-map.js';
-export { waveformFrameRange, createWaveformBars, readWaveformSample } from './waveform.js';
+export {
+  waveformFrameRange,
+  createWaveformBars,
+  readWaveformSample,
+} from './waveform.js';
 export type { WaveformBar, WaveformBarOptions, WaveformSample } from './waveform.js';
 export { createAmplitudeTicks, createTimeTicks } from './ticks.js';
 export type { AxisTick, AxisTickOptions } from './ticks.js';
 export { createFrequencyTicks } from './frequency-ticks.js';
 export { cursorFromPosition, projectCursor, readSpectrogramCursor } from './cursor.js';
-export type { Cursor, CursorScales, CursorProjection, SpectrogramCursorReadout } from './cursor.js';
+export type {
+  Cursor,
+  CursorScales,
+  CursorProjection,
+  SpectrogramCursorReadout,
+} from './cursor.js';
 export {
   createSelection,
   selectionPointFromPosition,

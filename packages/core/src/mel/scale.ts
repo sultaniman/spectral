@@ -1,3 +1,6 @@
+/** @file HTK and Slaney frequency scale conversions. */
+
+/** Supported HTK and Slaney Mel frequency conventions. */
 export type MelScale = 'htk' | 'slaney';
 
 // HTK and Slaney frequency conversion formulas: https://librosa.org/doc/0.11.0/_modules/librosa/core/convert.html#hz_to_mel
@@ -10,6 +13,7 @@ const slaneyBreakpointHz = 1000;
 const slaneyBreakpointMel = 15;
 const slaneyLogStep = Math.log(6.4) / 27;
 
+/** Apply the selected Mel formula to a validated frequency. */
 export function frequencyToMelUnchecked(frequency: number, scale: MelScale): number {
   if (scale === 'htk') {
     // HTK defines m = 2595 log10(1 + f / 700). log1p preserves precision near zero.
@@ -21,6 +25,7 @@ export function frequencyToMelUnchecked(frequency: number, scale: MelScale): num
     : slaneyBreakpointMel + Math.log(frequency / slaneyBreakpointHz) / slaneyLogStep;
 }
 
+/** Invert the selected Mel formula for a validated coordinate. */
 export function melToFrequencyUnchecked(mel: number, scale: MelScale): number {
   if (scale === 'htk') {
     // Invert the HTK formula using expm1 for small Mel values.
@@ -32,6 +37,7 @@ export function melToFrequencyUnchecked(mel: number, scale: MelScale): number {
     : slaneyBreakpointHz * Math.exp(slaneyLogStep * (mel - slaneyBreakpointMel));
 }
 
+/** Validate a scalar coordinate and apply its conversion. */
 function convertMelCoordinate(
   input: number,
   scale: MelScale,

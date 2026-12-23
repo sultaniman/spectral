@@ -1,5 +1,12 @@
+/** Exercises color map behavior and boundary cases. */
+
 import { describe, expect, it } from 'vitest';
-import { createColorMap, lookupColorIndex, type ColorStop, type RgbaColor } from '../src/color-map.js';
+import {
+  createColorMap,
+  lookupColorIndex,
+  type ColorStop,
+  type RgbaColor,
+} from '../src/color-map.js';
 
 describe('color maps', () => {
   it('interpolates encoded bytes and alpha, rounds halves, and clamps finite values', () => {
@@ -50,7 +57,9 @@ describe('color maps', () => {
       expect(map.sample(1)).toEqual(last);
       const table = map.createLookupTable(256);
       for (let index = 0; index < 256; index++) {
-        expect(Array.from(table.slice(index * 4, index * 4 + 4))).toEqual(map.sample(index / 255));
+        expect(Array.from(table.slice(index * 4, index * 4 + 4))).toEqual(
+          map.sample(index / 255),
+        );
       }
     }
   });

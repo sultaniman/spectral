@@ -1,3 +1,5 @@
+/** @file Verifies wav behavior and contracts. */
+
 import { describe, expect, it } from 'vitest';
 import { parseWavMetadata } from '../src/wav.js';
 
@@ -62,7 +64,11 @@ describe('WAV metadata', () => {
 
   it('reads floating point data with padded unknown chunks', () => {
     const view = wav({ encoding: 3, bitDepth: 32, extraChunks: chunk('JUNK', [1]) });
-    expect(parseWavMetadata(view)).toMatchObject({ codec: 'pcm-float', bitDepth: 32, durationSeconds: 2 / 48000 });
+    expect(parseWavMetadata(view)).toMatchObject({
+      codec: 'pcm-float',
+      bitDepth: 32,
+      durationSeconds: 2 / 48000,
+    });
   });
 
   it('accepts an unpadded final data chunk with complete 8-bit frames', () => {
@@ -70,8 +76,14 @@ describe('WAV metadata', () => {
     original.setUint32(4, original.getUint32(4, true) - 1, true);
 
     const bytes = new DataView(original.buffer, 0, original.byteLength - 1);
-    expect(parseWavMetadata(bytes)).toMatchObject({ bitDepth: 8, channelCount: 1, durationSeconds: 3 / 48000 });
-    expect(() => parseWavMetadata(original)).toThrow(expect.objectContaining({ code: 'malformed-file' }));
+    expect(parseWavMetadata(bytes)).toMatchObject({
+      bitDepth: 8,
+      channelCount: 1,
+      durationSeconds: 3 / 48000,
+    });
+    expect(() => parseWavMetadata(original)).toThrow(
+      expect.objectContaining({ code: 'malformed-file' }),
+    );
   });
 
   it('rejects truncated containers and chunks', () => {
@@ -84,33 +96,45 @@ describe('WAV metadata', () => {
   it('rejects oversized chunks and missing odd-byte padding as malformed', () => {
     const oversized = wav();
     oversized.setUint32(16, 0xffffffff, true);
-    expect(() => parseWavMetadata(oversized)).toThrow(expect.objectContaining({ code: 'malformed-file' }));
+    expect(() => parseWavMetadata(oversized)).toThrow(
+      expect.objectContaining({ code: 'malformed-file' }),
+    );
     const unpadded = wav();
     unpadded.setUint32(40, 15, true);
     unpadded.setUint32(4, unpadded.byteLength - 9, true);
-    expect(() => parseWavMetadata(unpadded)).toThrow(expect.objectContaining({ code: 'malformed-file' }));
+    expect(() => parseWavMetadata(unpadded)).toThrow(
+      expect.objectContaining({ code: 'malformed-file' }),
+    );
   });
 
   it('respects DataView offsets and the declared RIFF boundary', () => {
     const source = new Uint8Array(wav().buffer);
     const padded = new Uint8Array(source.length + 10);
     padded.set(source, 5);
-    expect(parseWavMetadata(new DataView(padded.buffer, 5, source.length))).toMatchObject({
-      sampleRate: 48000,
-      durationAccuracy: 'exact',
-    });
+    expect(parseWavMetadata(new DataView(padded.buffer, 5, source.length))).toMatchObject(
+      {
+        sampleRate: 48000,
+        durationAccuracy: 'exact',
+      },
+    );
     const invalid = wav();
     invalid.setUint32(4, invalid.byteLength - 9, true);
-    expect(() => parseWavMetadata(invalid)).toThrow(expect.objectContaining({ code: 'malformed-file' }));
+    expect(() => parseWavMetadata(invalid)).toThrow(
+      expect.objectContaining({ code: 'malformed-file' }),
+    );
   });
 
   it('requires a format chunk and complete audio frames', () => {
     const missingFormat = wav();
     missingFormat.setUint8(12, 'X'.charCodeAt(0));
-    expect(() => parseWavMetadata(missingFormat)).toThrow(expect.objectContaining({ code: 'malformed-file' }));
+    expect(() => parseWavMetadata(missingFormat)).toThrow(
+      expect.objectContaining({ code: 'malformed-file' }),
+    );
     const partialFrame = wav();
     partialFrame.setUint32(40, 15, true);
-    expect(() => parseWavMetadata(partialFrame)).toThrow(expect.objectContaining({ code: 'malformed-file' }));
+    expect(() => parseWavMetadata(partialFrame)).toThrow(
+      expect.objectContaining({ code: 'malformed-file' }),
+    );
   });
 
   it('rejects unsupported encodings and inconsistent PCM headers', () => {
@@ -119,6 +143,8 @@ describe('WAV metadata', () => {
     );
     const invalid = wav();
     invalid.setUint16(32, 0, true);
-    expect(() => parseWavMetadata(invalid)).toThrow(expect.objectContaining({ code: 'malformed-file' }));
+    expect(() => parseWavMetadata(invalid)).toThrow(
+      expect.objectContaining({ code: 'malformed-file' }),
+    );
   });
 });

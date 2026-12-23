@@ -1,12 +1,16 @@
+/** Generates and positions readable ticks on continuous scales. */
+
 import type { NumericRange } from './ranges.js';
 import type { CoordinateScale } from './scales.js';
 
+/** A physical coordinate, projected position, and display label. */
 export interface AxisTick {
   readonly value: number;
   readonly position: number;
   readonly label: string;
 }
 
+/** Tick spacing and optional label formatting. */
 export interface AxisTickOptions {
   /** Minimum distance between ticks in the scale's position units. */
   readonly minSpacing?: number;
@@ -15,6 +19,7 @@ export interface AxisTickOptions {
 
 const MAX_TICKS = 1000;
 
+/** Validate the scale and enforce spacing and tick-count limits. */
 export function getTickSpacing(
   scale: CoordinateScale,
   options: AxisTickOptions | undefined,
@@ -37,7 +42,8 @@ export function getTickSpacing(
   }
 
   const spacing = options?.minSpacing ?? defaultSpacing;
-  if (!Number.isFinite(spacing) || spacing <= 0) throw new RangeError('Invalid tick spacing');
+  if (!Number.isFinite(spacing) || spacing <= 0)
+    throw new RangeError('Invalid tick spacing');
   if (options?.format !== undefined && typeof options.format !== 'function') {
     throw new TypeError('Invalid tick formatter');
   }
@@ -57,7 +63,11 @@ export function niceTickValues(domain: NumericRange, targetIntervals: number): n
   const divisor = exponent < 0 ? 10 ** -exponent / factor : undefined;
   const values: number[] = [];
 
-  if (Number.isFinite(step) && step > 0 && (divisor === undefined || Number.isFinite(divisor))) {
+  if (
+    Number.isFinite(step) &&
+    step > 0 &&
+    (divisor === undefined || Number.isFinite(divisor))
+  ) {
     // Include the index just below min, then compare the generated value in the original units.
     const first = Math.floor(divisor === undefined ? min / step : min * divisor);
 
@@ -78,6 +88,7 @@ export function niceTickValues(domain: NumericRange, targetIntervals: number): n
   return values;
 }
 
+/** Format a tick value with bounded numerical precision. */
 export function formatTickValue(value: number): string {
   const rounded = Number(value.toPrecision(15));
   return String(Number.isFinite(rounded) ? rounded : value);
@@ -112,7 +123,8 @@ export function placeTicks(
 
     if (
       previous &&
-      (position === previous.position || minSpacing - Math.abs(position - previous.position) > tolerance)
+      (position === previous.position ||
+        minSpacing - Math.abs(position - previous.position) > tolerance)
     ) {
       continue;
     }
@@ -124,6 +136,7 @@ export function placeTicks(
   return ticks;
 }
 
+/** Place evenly spaced display ticks and keep default labels distinct. */
 function createTicks(
   scale: CoordinateScale,
   options: AxisTickOptions | undefined,
@@ -132,19 +145,32 @@ function createTicks(
 ): readonly AxisTick[] {
   const spacing = getTickSpacing(scale, options, defaultSpacing);
   const intervals = Math.max(1, Math.abs(scale.range.end - scale.range.start) / spacing);
-  const format = options?.format ?? ((value: number) => `${formatTickValue(value)}${suffix}`);
-  const ticks = placeTicks(scale, niceTickValues(scale.domain, intervals), spacing, format);
-  if (options?.format || new Set(ticks.map((tick) => tick.label)).size === ticks.length) return ticks;
+  const format =
+    options?.format ?? ((value: number) => `${formatTickValue(value)}${suffix}`);
+  const ticks = placeTicks(
+    scale,
+    niceTickValues(scale.domain, intervals),
+    spacing,
+    format,
+  );
+  if (options?.format || new Set(ticks.map((tick) => tick.label)).size === ticks.length)
+    return ticks;
 
   return ticks.map((tick) => ({ ...tick, label: `${tick.value}${suffix}` }));
 }
 
 /** Creates time ticks in seconds using the supplied scale. */
-export function createTimeTicks(scale: CoordinateScale, options?: AxisTickOptions): readonly AxisTick[] {
+export function createTimeTicks(
+  scale: CoordinateScale,
+  options?: AxisTickOptions,
+): readonly AxisTick[] {
   return createTicks(scale, options, 80, ' s');
 }
 
 /** Creates unitless amplitude ticks using the supplied scale. */
-export function createAmplitudeTicks(scale: CoordinateScale, options?: AxisTickOptions): readonly AxisTick[] {
+export function createAmplitudeTicks(
+  scale: CoordinateScale,
+  options?: AxisTickOptions,
+): readonly AxisTick[] {
   return createTicks(scale, options, 36, '');
 }

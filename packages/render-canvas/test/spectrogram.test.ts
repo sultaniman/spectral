@@ -1,5 +1,13 @@
+/** Exercises spectrogram behavior and boundary cases. */
+
 import { describe, expect, it, vi } from 'vitest';
-import { decibelSpectrogram, melSpectrogram, powerSpectrogram, stft, type PcmSignal } from '@spectral/core';
+import {
+  decibelSpectrogram,
+  melSpectrogram,
+  powerSpectrogram,
+  stft,
+  type PcmSignal,
+} from '@spectral/core';
 import {
   createColorMap,
   createIntensityMapper,
@@ -8,7 +16,11 @@ import {
   createViewportModel,
   type SpectrogramModel,
 } from '@spectral/visualization';
-import { drawSpectrogram, type DrawSpectrogramOptions, type SpectrogramCanvasContext } from '../src/spectrogram.js';
+import {
+  drawSpectrogram,
+  type DrawSpectrogramOptions,
+  type SpectrogramCanvasContext,
+} from '../src/spectrogram.js';
 
 function models(empty = false) {
   const samples = new Float64Array(empty ? 0 : 8);
@@ -48,7 +60,11 @@ function canvas(width: number, height: number) {
       }) as ImageData,
   );
   const putImageData = vi.fn((_image: ImageData, _x: number, _y: number) => {});
-  const context: SpectrogramCanvasContext = { canvas: { width, height }, createImageData, putImageData };
+  const context: SpectrogramCanvasContext = {
+    canvas: { width, height },
+    createImageData,
+    putImageData,
+  };
   return { context, createImageData, putImageData };
 }
 
@@ -115,9 +131,16 @@ describe('drawSpectrogram', () => {
 
   it('samples log-frequency DC and nonuniform Mel cells using the axis model', () => {
     const { power, model } = models();
-    const logViewport = createViewportModel(model, { frequencyScale: 'log', frequencyBounds: { min: 0.1, max: 4 } })!;
+    const logViewport = createViewportModel(model, {
+      frequencyScale: 'log',
+      frequencyBounds: { min: 0.1, max: 4 },
+    })!;
     const target = canvas(1, 2);
-    drawSpectrogram(target.context, { ...options(model), viewportModel: logViewport, viewport: logViewport.bounds });
+    drawSpectrogram(target.context, {
+      ...options(model),
+      viewportModel: logViewport,
+      viewport: logViewport.bounds,
+    });
     expect(bytes(target)).toEqual([...gray(204), ...gray(153)]);
 
     const mel = melSpectrogram(power, {
@@ -154,12 +177,24 @@ describe('drawSpectrogram', () => {
       reference: 1,
       range: { min: -80, max: 0 },
     });
-    expect(() => drawSpectrogram(target.context, { ...base, channelIndex: 2 })).toThrow(RangeError);
-    expect(() => drawSpectrogram(target.context, { ...base, intensity: db })).toThrow(TypeError);
-    const dbModel = createSpectrogramModel(decibelSpectrogram(power, { reference: 1, floorDb: -80 }));
-    expect(() => drawSpectrogram(target.context, { ...options(dbModel), intensity: db })).toThrow(TypeError);
-    expect(() => drawSpectrogram(target.context, { ...base, viewport: undefined })).toThrow(TypeError);
-    expect(() => drawSpectrogram(target.context, { ...base, maxRasterBytes: 15 })).toThrow(RangeError);
+    expect(() => drawSpectrogram(target.context, { ...base, channelIndex: 2 })).toThrow(
+      RangeError,
+    );
+    expect(() => drawSpectrogram(target.context, { ...base, intensity: db })).toThrow(
+      TypeError,
+    );
+    const dbModel = createSpectrogramModel(
+      decibelSpectrogram(power, { reference: 1, floorDb: -80 }),
+    );
+    expect(() =>
+      drawSpectrogram(target.context, { ...options(dbModel), intensity: db }),
+    ).toThrow(TypeError);
+    expect(() =>
+      drawSpectrogram(target.context, { ...base, viewport: undefined }),
+    ).toThrow(TypeError);
+    expect(() =>
+      drawSpectrogram(target.context, { ...base, maxRasterBytes: 15 }),
+    ).toThrow(RangeError);
     expect(() =>
       drawSpectrogram(target.context, {
         ...base,
@@ -171,7 +206,11 @@ describe('drawSpectrogram', () => {
     const fakeAxes = { ...larger, time: { ...larger.time, extent: { min: 0, max: 2 } } };
     const foreign = createViewportModel(fakeAxes, { frequencyScale: 'linear' })!;
     expect(() =>
-      drawSpectrogram(target.context, { ...base, viewportModel: foreign, viewport: foreign.bounds }),
+      drawSpectrogram(target.context, {
+        ...base,
+        viewportModel: foreign,
+        viewport: foreign.bounds,
+      }),
     ).toThrow(RangeError);
     expect(target.putImageData).not.toHaveBeenCalled();
   });
@@ -188,7 +227,9 @@ describe('drawSpectrogram', () => {
 it('renders available tiles identically and leaves missing frames transparent', () => {
   const { power, model } = models();
   const metadata = models(true).power;
-  const full = createTiledSpectrogramModel(metadata, 2, [{ startFrame: 0, result: power }]);
+  const full = createTiledSpectrogramModel(metadata, 2, [
+    { startFrame: 0, result: power },
+  ]);
   const denseTarget = canvas(2, 4);
   const fullTarget = canvas(2, 4);
   drawSpectrogram(denseTarget.context, options(model));
@@ -199,12 +240,16 @@ it('renders available tiles identically and leaves missing frames transparent', 
     shape: { ...power.shape, frameCount: 1 },
     channels: power.channels.map((channel) => channel.slice(0, power.shape.binCount)),
   };
-  const sparse = createTiledSpectrogramModel(metadata, 2, [{ startFrame: 0, result: first }]);
+  const sparse = createTiledSpectrogramModel(metadata, 2, [
+    { startFrame: 0, result: first },
+  ]);
   const target = canvas(2, 4);
   drawSpectrogram(target.context, { ...options(model), model: sparse });
   const pixels = bytes(target);
   for (let row = 0; row < 4; row++) {
-    expect(pixels.slice(row * 8, row * 8 + 4)).toEqual(bytes(denseTarget).slice(row * 8, row * 8 + 4));
+    expect(pixels.slice(row * 8, row * 8 + 4)).toEqual(
+      bytes(denseTarget).slice(row * 8, row * 8 + 4),
+    );
     expect(pixels.slice(row * 8 + 4, row * 8 + 8)).toEqual([0, 0, 0, 0]);
   }
 });
@@ -216,17 +261,29 @@ it('caches borrowed frame columns with bounded LRU storage and preserves generic
   const rasterCache = createSpectrogramRasterCache({ maxBytes: 32, maxColumns: 2 });
   const frameModel = {
     ...model,
-    displayFrameAt: (_channel: number, frame: number) => ({ values: power.channels[0], offset: frame * 3 }),
+    displayFrameAt: (_channel: number, frame: number) => ({
+      values: power.channels[0],
+      offset: frame * 3,
+    }),
   };
   const first = canvas(2, 4);
   drawSpectrogram(first.context, { ...base, model: frameModel, rasterCache });
-  expect(rasterCache.getSnapshot()).toMatchObject({ misses: 2, hits: 0, bytes: 32, columns: 2 });
+  expect(rasterCache.getSnapshot()).toMatchObject({
+    misses: 2,
+    hits: 0,
+    bytes: 32,
+    columns: 2,
+  });
   const second = canvas(2, 4);
   drawSpectrogram(second.context, { ...base, model: frameModel, rasterCache });
   expect(bytes(second)).toEqual(bytes(first));
   expect(rasterCache.getSnapshot().hits).toBe(2);
   const generic = canvas(2, 4);
-  drawSpectrogram(generic.context, { ...base, model: { ...model, displayFrameAt: undefined }, rasterCache });
+  drawSpectrogram(generic.context, {
+    ...base,
+    model: { ...model, displayFrameAt: undefined },
+    rasterCache,
+  });
   expect(bytes(generic)).toEqual(bytes(first));
   expect(rasterCache.getSnapshot().hits).toBe(2);
   drawSpectrogram(canvas(2, 4).context, {
@@ -235,12 +292,32 @@ it('caches borrowed frame columns with bounded LRU storage and preserves generic
     rasterCache,
     colorMap: createColorMap('grayscale'),
   });
-  expect(rasterCache.getSnapshot()).toMatchObject({ misses: 4, evictions: 0, bytes: 32, columns: 2 });
+  expect(rasterCache.getSnapshot()).toMatchObject({
+    misses: 4,
+    evictions: 0,
+    bytes: 32,
+    columns: 2,
+  });
   rasterCache.clear();
-  expect(rasterCache.getSnapshot()).toMatchObject({ hits: 2, misses: 4, evictions: 0, bytes: 0, columns: 0 });
+  expect(rasterCache.getSnapshot()).toMatchObject({
+    hits: 2,
+    misses: 4,
+    evictions: 0,
+    bytes: 0,
+    columns: 0,
+  });
   const singleColumn = createSpectrogramRasterCache({ maxBytes: 16, maxColumns: 1 });
-  drawSpectrogram(canvas(2, 4).context, { ...base, model: frameModel, rasterCache: singleColumn });
-  expect(singleColumn.getSnapshot()).toMatchObject({ misses: 2, evictions: 1, bytes: 16, columns: 1 });
+  drawSpectrogram(canvas(2, 4).context, {
+    ...base,
+    model: frameModel,
+    rasterCache: singleColumn,
+  });
+  expect(singleColumn.getSnapshot()).toMatchObject({
+    misses: 2,
+    evictions: 1,
+    bytes: 16,
+    columns: 1,
+  });
 });
 
 it('invalidates cached columns when the source, intensity, or bin mapping changes', async () => {
@@ -250,7 +327,10 @@ it('invalidates cached columns when the source, intensity, or bin mapping change
   const rasterCache = createSpectrogramRasterCache();
   const frameModel = {
     ...model,
-    displayFrameAt: (_channel: number, frame: number) => ({ values: power.channels[0], offset: frame * 3 }),
+    displayFrameAt: (_channel: number, frame: number) => ({
+      values: power.channels[0],
+      offset: frame * 3,
+    }),
   };
   drawSpectrogram(canvas(1, 4).context, { ...base, model: frameModel, rasterCache });
   drawSpectrogram(canvas(1, 4).context, {
@@ -263,12 +343,19 @@ it('invalidates cached columns when the source, intensity, or bin mapping change
   const replacement = power.channels[0].slice();
   drawSpectrogram(canvas(1, 4).context, {
     ...base,
-    model: { ...frameModel, displayFrameAt: (_channel, frame) => ({ values: replacement, offset: frame * 3 }) },
+    model: {
+      ...frameModel,
+      displayFrameAt: (_channel, frame) => ({ values: replacement, offset: frame * 3 }),
+    },
     rasterCache,
   });
   expect(rasterCache.getSnapshot()).toMatchObject({ misses: 4, hits: 0 });
   const disabled = createSpectrogramRasterCache({ maxBytes: 4, maxColumns: 1 });
-  drawSpectrogram(canvas(1, 4).context, { ...base, model: frameModel, rasterCache: disabled });
+  drawSpectrogram(canvas(1, 4).context, {
+    ...base,
+    model: frameModel,
+    rasterCache: disabled,
+  });
   expect(disabled.getSnapshot()).toMatchObject({ misses: 0, bytes: 0, columns: 0 });
 });
 
@@ -296,10 +383,17 @@ it('reuses columns across tiled snapshots and respects overview and detail prece
   const dense = canvas(2, 4);
   drawSpectrogram(dense.context, base);
   expect(detailPixels).toEqual(bytes(dense));
-  expect(draw(createTiledSpectrogramModel(metadata, 2, [tile], { overview }))).toEqual(detailPixels);
-  expect(rasterCache.getSnapshot()).toMatchObject({ misses: 3, hits: 3 });
-  expect(draw(createTiledSpectrogramModel(metadata, 2, [tile], { overview, preferOverview: true }))).toEqual(
-    overviewPixels,
+  expect(draw(createTiledSpectrogramModel(metadata, 2, [tile], { overview }))).toEqual(
+    detailPixels,
   );
+  expect(rasterCache.getSnapshot()).toMatchObject({ misses: 3, hits: 3 });
+  expect(
+    draw(
+      createTiledSpectrogramModel(metadata, 2, [tile], {
+        overview,
+        preferOverview: true,
+      }),
+    ),
+  ).toEqual(overviewPixels);
   expect(rasterCache.getSnapshot()).toMatchObject({ misses: 3, hits: 5 });
 });

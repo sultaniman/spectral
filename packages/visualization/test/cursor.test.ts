@@ -1,3 +1,5 @@
+/** Exercises cursor behavior and boundary cases. */
+
 import { describe, expect, it } from 'vitest';
 import {
   decibelSpectrogram,
@@ -7,13 +9,21 @@ import {
   stft,
   type PcmSignal,
 } from '@spectral/core';
-import { cursorFromPosition, projectCursor, readSpectrogramCursor } from '../src/cursor.js';
+import {
+  cursorFromPosition,
+  projectCursor,
+  readSpectrogramCursor,
+} from '../src/cursor.js';
 import { createFrequencyScale, createLinearScale } from '../src/scales.js';
 import { createSpectrogramModel } from '../src/spectrogram.js';
 import { readWaveformSample } from '../src/waveform.js';
 
 const time = createLinearScale({ min: 0, max: 1 }, { start: 0, end: 100 });
-const frequency = createFrequencyScale({ min: 0, max: 4 }, { start: 100, end: 0 }, 'linear');
+const frequency = createFrequencyScale(
+  { min: 0, max: 4 },
+  { start: 100, end: 0 },
+  'linear',
+);
 const scales = { time, frequency };
 
 function model(empty = false) {
@@ -43,7 +53,10 @@ describe('cursor', () => {
     expect(cursor).toEqual({ viewId: 'spectrum', timeSeconds: 0.25, frequencyHz: 2 });
     expect(projectCursor(cursor, 'spectrum', scales)).toEqual({ x: 25, y: 50 });
     expect(projectCursor(cursor, 'wave', scales)).toEqual({ x: 25 });
-    expect(cursorFromPosition('wave', { time }, { x: 25, y: NaN })).toEqual({ viewId: 'wave', timeSeconds: 0.25 });
+    expect(cursorFromPosition('wave', { time }, { x: 25, y: NaN })).toEqual({
+      viewId: 'wave',
+      timeSeconds: 0.25,
+    });
     expect(projectCursor(undefined, 'wave', scales)).toBeUndefined();
   });
 
@@ -53,17 +66,28 @@ describe('cursor', () => {
     expect(cursorFromPosition('s', scales, { x: 0, y: 101 })).toBeUndefined();
     expect(cursorFromPosition('s', scales, { x: 0, y: 0 })?.frequencyHz).toBe(4);
     expect(projectCursor({ viewId: 's', timeSeconds: 1 }, 's', scales)).toBeUndefined();
-    expect(projectCursor({ viewId: 's', timeSeconds: 0, frequencyHz: Infinity }, 's', scales)).toEqual({ x: 0 });
+    expect(
+      projectCursor({ viewId: 's', timeSeconds: 0, frequencyHz: Infinity }, 's', scales),
+    ).toEqual({ x: 0 });
   });
 
-  it.each(['log', { kind: 'mel', convention: 'htk' }, { kind: 'mel', convention: 'slaney' }] as const)(
-    'uses nonlinear frequency scales: %s',
-    (kind) => {
-      const nonlinear = createFrequencyScale({ min: 1, max: 1000 }, { start: 100, end: 0 }, kind);
-      const cursor = cursorFromPosition('s', { time, frequency: nonlinear }, { x: 50, y: 50 });
-      expect(projectCursor(cursor, 's', { time, frequency: nonlinear })?.y).toBeCloseTo(50);
-    },
-  );
+  it.each([
+    'log',
+    { kind: 'mel', convention: 'htk' },
+    { kind: 'mel', convention: 'slaney' },
+  ] as const)('uses nonlinear frequency scales: %s', (kind) => {
+    const nonlinear = createFrequencyScale(
+      { min: 1, max: 1000 },
+      { start: 100, end: 0 },
+      kind,
+    );
+    const cursor = cursorFromPosition(
+      's',
+      { time, frequency: nonlinear },
+      { x: 50, y: 50 },
+    );
+    expect(projectCursor(cursor, 's', { time, frequency: nonlinear })?.y).toBeCloseTo(50);
+  });
 
   it('returns a Mel decibel cell in the padded tail while PCM has no sample', () => {
     const pcm: PcmSignal = {
@@ -74,7 +98,13 @@ describe('cursor', () => {
       channels: [new Float64Array([1, 0, -1])],
     };
     const power = powerSpectrogram(
-      stft(pcm, { fftSize: 4, windowLength: 4, hopSize: 4, window: 'rectangular', precision: 'float64' }),
+      stft(pcm, {
+        fftSize: 4,
+        windowLength: 4,
+        hopSize: 4,
+        window: 'rectangular',
+        precision: 'float64',
+      }),
     );
     const mel = melSpectrogram(power, {
       bandCount: 2,
@@ -87,11 +117,23 @@ describe('cursor', () => {
     const m = createSpectrogramModel(result);
     const paddedScales = {
       time: createLinearScale(m.time.extent!, { start: 0, end: 100 }),
-      frequency: createFrequencyScale(m.frequency.extent!, { start: 100, end: 0 }, { kind: 'mel', convention: 'htk' }),
+      frequency: createFrequencyScale(
+        m.frequency.extent!,
+        { start: 100, end: 0 },
+        { kind: 'mel', convention: 'htk' },
+      ),
     };
-    const cursor = { viewId: 'mel', timeSeconds: 0.4, frequencyHz: m.frequency.coordinateAt(1) };
+    const cursor = {
+      viewId: 'mel',
+      timeSeconds: 0.4,
+      frequencyHz: m.frequency.coordinateAt(1),
+    };
     const hit = readSpectrogramCursor(m, 0, cursor, 'mel', paddedScales);
-    expect(hit).toEqual({ ...m.query(0, 0.4, cursor.frequencyHz), quantity: 'decibels', valueUnit: 'dB' });
+    expect(hit).toEqual({
+      ...m.query(0, 0.4, cursor.frequencyHz),
+      quantity: 'decibels',
+      valueUnit: 'dB',
+    });
     expect(hit?.binIndex).toBe(1);
     expect(readWaveformSample(pcm, 0, cursor.timeSeconds)).toBeUndefined();
   });
@@ -106,8 +148,19 @@ describe('cursor', () => {
     });
     expect(readSpectrogramCursor(m, 0, cursor, 'other', scales)).toBeUndefined();
     expect(readSpectrogramCursor(model(true), 0, cursor, 's', scales)).toBeUndefined();
-    const crop = { time, frequency: createFrequencyScale({ min: 0, max: 1 }, { start: 100, end: 0 }, 'linear') };
-    expect(readSpectrogramCursor(m, 0, { ...cursor, frequencyHz: 1 }, 's', crop)).toBeUndefined();
-    expect(readSpectrogramCursor(m, 0, { ...cursor, frequencyHz: 4 }, 's', scales)?.binIndex).toBe(2);
+    const crop = {
+      time,
+      frequency: createFrequencyScale(
+        { min: 0, max: 1 },
+        { start: 100, end: 0 },
+        'linear',
+      ),
+    };
+    expect(
+      readSpectrogramCursor(m, 0, { ...cursor, frequencyHz: 1 }, 's', crop),
+    ).toBeUndefined();
+    expect(
+      readSpectrogramCursor(m, 0, { ...cursor, frequencyHz: 4 }, 's', scales)?.binIndex,
+    ).toBe(2);
   });
 });

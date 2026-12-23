@@ -1,3 +1,5 @@
+/** Streams bounded blocks to a reduction worker with cancellation. */
+
 import { createWaveformBucketEdges, matchesPrecision } from '@spectral/core';
 import { copyPcmForTransfer, resultTransferables } from './transfer.js';
 import type { WorkerPerformanceSample } from './client.js';
@@ -10,19 +12,37 @@ import type {
   ReductionSpec,
 } from './reduction-protocol.js';
 
-function matchesReduction(spec: ReductionSpec, result: ReductionResultFor<ReductionSpec>): boolean {
-  if (!result || !Array.isArray(result.channels) || result.channels.length !== spec.channelCount) return false;
+/** Validate a returned reduction against the requested output shape. */
+function matchesReduction(
+  spec: ReductionSpec,
+  result: ReductionResultFor<ReductionSpec>,
+): boolean {
+  if (
+    !result ||
+    !Array.isArray(result.channels) ||
+    result.channels.length !== spec.channelCount
+  )
+    return false;
   if (spec.kind === 'spectrogram-overview') {
-    if (!('framesPerBucket' in result) || result.framesPerBucket !== spec.framesPerBucket) return false;
-    const bins = spec.plan.output === 'mel' ? spec.plan.mel.bandCount : spec.plan.stft.fftSize / 2 + 1;
+    if (!('framesPerBucket' in result) || result.framesPerBucket !== spec.framesPerBucket)
+      return false;
+    const bins =
+      spec.plan.output === 'mel'
+        ? spec.plan.mel.bandCount
+        : spec.plan.stft.fftSize / 2 + 1;
     const length = Math.ceil(spec.totalFrames / spec.framesPerBucket) * bins;
     return result.channels.every(
-      (channel) => matchesPrecision(channel, spec.plan.stft.precision) && channel.length === length,
+      (channel) =>
+        matchesPrecision(channel, spec.plan.stft.precision) && channel.length === length,
     );
   }
   if (!('bucketCount' in result)) return false;
   const count = Math.min(spec.bucketCount, spec.endFrame - spec.startFrame);
-  if (!(result.bucketEdges instanceof Float64Array) || result.bucketEdges.length !== count + 1) return false;
+  if (
+    !(result.bucketEdges instanceof Float64Array) ||
+    result.bucketEdges.length !== count + 1
+  )
+    return false;
   const expectedEdges = createWaveformBucketEdges(spec.startFrame, spec.endFrame, count);
   return (
     result.bucketCount === count &&
@@ -60,7 +80,8 @@ export async function runReduction<S extends ReductionSpec>(
   if (signal?.aborted) throw abortError();
   const started = performance.now();
   const worker = (
-    options.createWorker ?? (() => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }))
+    options.createWorker ??
+    (() => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }))
   )();
   if (signal?.aborted) {
     worker.terminate();
@@ -79,9 +100,13 @@ export async function runReduction<S extends ReductionSpec>(
     if (failure) throw failure.error;
   };
   const onAbort = () => fail(abortError());
-  const onError = (event: ErrorEvent) => fail(event.error ?? new Error(event.message || 'Worker error'));
+  const onError = (event: ErrorEvent) =>
+    fail(event.error ?? new Error(event.message || 'Worker error'));
   const onMessageError = () => fail(new Error('Worker message could not be decoded'));
-  const exchange = (request: ReductionRequest, transfer: ArrayBuffer[] = []): Promise<ReductionResponse> =>
+  const exchange = (
+    request: ReductionRequest,
+    transfer: ArrayBuffer[] = [],
+  ): Promise<ReductionResponse> =>
     new Promise((resolve, reject) => {
       if (failure) {
         reject(failure.error);
@@ -155,49 +180,66 @@ export async function runReduction<S extends ReductionSpec>(
     iterator = blocks[Symbol.asyncIterator]();
     if (signal?.aborted) throw abortError();
     const base = { version: ANALYSIS_WORKER_PROTOCOL_VERSION, id: 1 };
-    await exchange({ ...base, sequence: sequence++, type: 'reduction-start', spec: structuredClone(spec) });
+    await exchange({
+      ...base,
+      sequence: sequence++,
+      type: 'reduction-start',
+      spec: structuredClone(spec),
+    });
     while (true) {
-      const next = await new Promise<IteratorResult<ReductionBlock>>((resolve, reject) => {
-        if (failure) {
-          reject(failure.error);
-          return;
-        }
-        const rejectRead = (error: unknown) => {
-          rejectPending = undefined;
-          reject(error);
-        };
-        rejectPending = rejectRead;
-        Promise.resolve()
-          .then(() => {
-            checkFailure();
-            return iterator!.next();
-          })
-          .then(
-            (value) => {
-              if (rejectPending === rejectRead) rejectPending = undefined;
-              resolve(value);
-            },
-            (error) => {
-              if (rejectPending === rejectRead) rejectPending = undefined;
-              reject(error);
-            },
-          );
-      });
+      const next = await new Promise<IteratorResult<ReductionBlock>>(
+        (resolve, reject) => {
+          if (failure) {
+            reject(failure.error);
+            return;
+          }
+          const rejectRead = (error: unknown) => {
+            rejectPending = undefined;
+            reject(error);
+          };
+          rejectPending = rejectRead;
+          Promise.resolve()
+            .then(() => {
+              checkFailure();
+              return iterator!.next();
+            })
+            .then(
+              (value) => {
+                if (rejectPending === rejectRead) rejectPending = undefined;
+                resolve(value);
+              },
+              (error) => {
+                if (rejectPending === rejectRead) rejectPending = undefined;
+                reject(error);
+              },
+            );
+        },
+      );
       checkFailure();
       if (next.done) {
         exhausted = true;
         break;
       }
+      // Transfer a copy so streaming does not detach buffers owned by the source.
       const snapshot = copyPcmForTransfer(next.value.pcm);
       inputBytes += snapshot.transfer.reduce((sum, buffer) => sum + buffer.byteLength, 0);
       await exchange(
-        { ...base, sequence: sequence++, type: 'reduction-block', block: { ...next.value, pcm: snapshot.pcm } },
+        {
+          ...base,
+          sequence: sequence++,
+          type: 'reduction-block',
+          block: { ...next.value, pcm: snapshot.pcm },
+        },
         snapshot.transfer,
       );
       options.onBlock?.(next.value);
       checkFailure();
     }
-    const response = await exchange({ ...base, sequence: sequence++, type: 'reduction-finish' });
+    const response = await exchange({
+      ...base,
+      sequence: sequence++,
+      type: 'reduction-finish',
+    });
     checkFailure();
     if (response.type !== 'reduction-result' || !matchesReduction(spec, response.result))
       throw new Error('Invalid worker protocol response');
@@ -223,7 +265,10 @@ export async function runReduction<S extends ReductionSpec>(
       elapsedMs: performance.now() - started,
       workerDurationMs,
       inputBytes,
-      outputBytes: resultTransferables(result).reduce((sum, buffer) => sum + buffer.byteLength, 0),
+      outputBytes: resultTransferables(result).reduce(
+        (sum, buffer) => sum + buffer.byteLength,
+        0,
+      ),
     });
   } catch {
     /* Instrumentation is optional. */

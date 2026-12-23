@@ -1,3 +1,5 @@
+/** @file MPEG Layer III and ID3 metadata parsing. */
+
 import { readIdentifier } from './binary.js';
 import { AudioFileError } from './errors.js';
 import type { AudioFileMetadata } from './metadata.js';
@@ -40,8 +42,12 @@ const MPEG2_5_SAMPLE_RATE_DIVISOR = 4;
 const MPEG1_LAYER_III_SAMPLES = 1152;
 const MPEG2_LAYER_III_SAMPLES = 576;
 const MPEG1_SAMPLE_RATES = [44_100, 48_000, 32_000];
-const MPEG1_BITRATES_KBPS = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];
-const MPEG2_BITRATES_KBPS = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160];
+const MPEG1_BITRATES_KBPS = [
+  0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320,
+];
+const MPEG2_BITRATES_KBPS = [
+  0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160,
+];
 
 // ID3v2 header layout and supported versions: https://id3.org/id3v2.4.0-structure
 const TAG_ID_BYTES = 3;
@@ -67,25 +73,33 @@ const ID3V1_ALBUM_OFFSET = 63;
 const BITS_PER_BYTE = 8;
 const BITS_PER_KILOBIT = 1000;
 
+/** Report a malformed or truncated MP3 using the public error code. */
 function invalidMp3(): never {
   throw new AudioFileError('malformed-file', 'Invalid or truncated MP3 file');
 }
 
+/** Check for the ID3v2 tag prefix before reading its header. */
 function hasId3v2Header(bytes: DataView): boolean {
-  return bytes.byteLength >= TAG_ID_BYTES && readIdentifier(bytes, 0, TAG_ID_BYTES) === 'ID3';
-}
-
-function hasFrameSync(bytes: DataView, offset: number): boolean {
-  // MPEG frame headers begin with eleven set bits in big-endian order.
   return (
-    offset + FRAME_SYNC_BYTES <= bytes.byteLength && (bytes.getUint16(offset) & FRAME_SYNC_MASK) === FRAME_SYNC_MASK
+    bytes.byteLength >= TAG_ID_BYTES && readIdentifier(bytes, 0, TAG_ID_BYTES) === 'ID3'
   );
 }
 
+/** Check the MPEG sync bits without reading past the available bytes. */
+function hasFrameSync(bytes: DataView, offset: number): boolean {
+  // MPEG frame headers begin with eleven set bits in big-endian order.
+  return (
+    offset + FRAME_SYNC_BYTES <= bytes.byteLength &&
+    (bytes.getUint16(offset) & FRAME_SYNC_MASK) === FRAME_SYNC_MASK
+  );
+}
+
+/** Recognize an ID3 header or MPEG frame sync prefix. */
 export function hasMp3Signature(bytes: DataView): boolean {
   return hasId3v2Header(bytes) || hasFrameSync(bytes, 0);
 }
 
+/** Skip a valid ID3v2 tag to locate the first MPEG frame. */
 function firstFrameOffset(bytes: DataView): number {
   if (!hasId3v2Header(bytes)) return 0;
 
@@ -94,7 +108,12 @@ function firstFrameOffset(bytes: DataView): number {
   const version = bytes.getUint8(ID3V2_VERSION_OFFSET);
   const revision = bytes.getUint8(ID3V2_REVISION_OFFSET);
   const flags = bytes.getUint8(ID3V2_FLAGS_OFFSET);
-  if (version < ID3V2_MIN_VERSION || version > ID3V2_MAX_VERSION || revision === ID3V2_INVALID_REVISION) invalidMp3();
+  if (
+    version < ID3V2_MIN_VERSION ||
+    version > ID3V2_MAX_VERSION ||
+    revision === ID3V2_INVALID_REVISION
+  )
+    invalidMp3();
 
   // ID3v2 uses a synchsafe size with seven payload bits per byte to avoid false MPEG sync words.
   let tagSize = 0;
@@ -105,15 +124,20 @@ function firstFrameOffset(bytes: DataView): number {
   }
 
   // The declared size excludes the header and the optional ID3v2.4 footer.
-  const footerBytes = version === ID3V2_FOOTER_VERSION && (flags & ID3V2_FOOTER_FLAG) !== 0 ? ID3V2_HEADER_BYTES : 0;
+  const footerBytes =
+    version === ID3V2_FOOTER_VERSION && (flags & ID3V2_FOOTER_FLAG) !== 0
+      ? ID3V2_HEADER_BYTES
+      : 0;
   return ID3V2_HEADER_BYTES + tagSize + footerBytes;
 }
 
+/** Validate MPEG Layer III fields and derive sample rate, channels, and frame length. */
 function readFrameHeader(
   bytes: DataView,
   offset: number,
 ): { frameLength: number; sampleRate: number; channelCount: number } {
-  if (offset + FRAME_HEADER_BYTES > bytes.byteLength || !hasFrameSync(bytes, offset)) invalidMp3();
+  if (offset + FRAME_HEADER_BYTES > bytes.byteLength || !hasFrameSync(bytes, offset))
+    invalidMp3();
 
   const versionAndLayer = bytes.getUint8(offset + FRAME_VERSION_LAYER_OFFSET);
   const bitrateAndRate = bytes.getUint8(offset + FRAME_BITRATE_SAMPLE_RATE_OFFSET);
@@ -146,17 +170,22 @@ function readFrameHeader(
   if (version === MPEG2_5) sampleRate /= MPEG2_5_SAMPLE_RATE_DIVISOR;
 
   // Layer III frames carry 1152 samples in MPEG-1 and 576 in the lower-rate versions.
-  const sampleCount = version === MPEG1 ? MPEG1_LAYER_III_SAMPLES : MPEG2_LAYER_III_SAMPLES;
+  const sampleCount =
+    version === MPEG1 ? MPEG1_LAYER_III_SAMPLES : MPEG2_LAYER_III_SAMPLES;
   const bitrates = version === MPEG1 ? MPEG1_BITRATES_KBPS : MPEG2_BITRATES_KBPS;
   const bitsPerSecond = bitrates[bitrateIndex] * BITS_PER_KILOBIT;
   const paddingBytes = (bitrateAndRate >> MPEG_PADDING_SHIFT) & MPEG_PADDING_MASK;
 
   // Convert the frame duration and bitrate to whole bytes, then include its padding slot.
-  const frameLength = Math.floor(((sampleCount / BITS_PER_BYTE) * bitsPerSecond) / sampleRate) + paddingBytes;
-  const channelCount = modeAndEmphasis >> MPEG_CHANNEL_MODE_SHIFT === MPEG_MONO_CHANNEL_MODE ? 1 : 2;
+  const frameLength =
+    Math.floor(((sampleCount / BITS_PER_BYTE) * bitsPerSecond) / sampleRate) +
+    paddingBytes;
+  const channelCount =
+    modeAndEmphasis >> MPEG_CHANNEL_MODE_SHIFT === MPEG_MONO_CHANNEL_MODE ? 1 : 2;
   return { frameLength, sampleRate, channelCount };
 }
 
+/** Read a padded ID3v1 text field. */
 function readId3v1Field(bytes: DataView, start: number): string {
   let value = '';
   for (let offset = start; offset < start + ID3V1_FIELD_BYTES; offset++) {
@@ -168,6 +197,7 @@ function readId3v1Field(bytes: DataView, start: number): string {
   return value.trim();
 }
 
+/** Extract supported ID3v1 trailer fields when present. */
 function readId3v1Tags(bytes: DataView, offset: number): AudioFileMetadata['tags'] {
   // The fixed-width ID3v1 trailer begins with TAG followed by three 30-byte text fields.
   const title = readId3v1Field(bytes, offset + ID3V1_TITLE_OFFSET);
@@ -189,7 +219,8 @@ export function parseMp3Metadata(bytes: DataView): AudioFileMetadata {
   const { frameLength, sampleRate, channelCount } = readFrameHeader(bytes, frameOffset);
 
   const tagOffset = bytes.byteLength - ID3V1_TAG_BYTES;
-  const hasId3v1Tag = tagOffset >= frameOffset && readIdentifier(bytes, tagOffset, TAG_ID_BYTES) === 'TAG';
+  const hasId3v1Tag =
+    tagOffset >= frameOffset && readIdentifier(bytes, tagOffset, TAG_ID_BYTES) === 'TAG';
   const audioEnd = hasId3v1Tag ? tagOffset : bytes.byteLength;
   if (frameOffset + frameLength > audioEnd) invalidMp3();
 

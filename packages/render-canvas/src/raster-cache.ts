@@ -1,3 +1,6 @@
+/** Retains bounded, reusable spectrogram raster columns. */
+
+/** Cumulative cache counters and current retained column size. */
 export interface SpectrogramRasterCacheSnapshot {
   readonly hits: number;
   readonly misses: number;
@@ -6,16 +9,19 @@ export interface SpectrogramRasterCacheSnapshot {
   readonly columns: number;
 }
 
+/** Caller-owned raster cache with explicit clearing and diagnostics. */
 export interface SpectrogramRasterCache {
   clear(): void;
   getSnapshot(): SpectrogramRasterCacheSnapshot;
 }
 
+/** Limits on retained raster bytes and columns. */
 export interface SpectrogramRasterCacheOptions {
   readonly maxBytes?: number;
   readonly maxColumns?: number;
 }
 
+/** Least-recently-used raster columns for one active display mapping. */
 export class RasterCache implements SpectrogramRasterCache {
   private readonly identities = new WeakMap<object, number>();
   private nextIdentity = 0;
@@ -79,6 +85,7 @@ export class RasterCache implements SpectrogramRasterCache {
       return undefined;
     }
     this.hits++;
+    // Map insertion order makes a successful read the most recently used entry.
     this.entries.delete(key);
     this.entries.set(key, value);
     return value;
@@ -86,7 +93,10 @@ export class RasterCache implements SpectrogramRasterCache {
 
   set(key: string, value: Uint32Array): void {
     if (!this.canRetain(value.byteLength)) return;
-    while (this.entries.size >= this.maxColumns || this.bytes + value.byteLength > this.maxBytes) {
+    while (
+      this.entries.size >= this.maxColumns ||
+      this.bytes + value.byteLength > this.maxBytes
+    ) {
       const oldest = this.entries.keys().next().value;
       if (oldest === undefined) break;
       const removed = this.entries.get(oldest)!;
@@ -115,6 +125,9 @@ export class RasterCache implements SpectrogramRasterCache {
   }
 }
 
-export function createSpectrogramRasterCache(options?: SpectrogramRasterCacheOptions): SpectrogramRasterCache {
+/** Create a bounded cache for reuse across spectrogram draws. */
+export function createSpectrogramRasterCache(
+  options?: SpectrogramRasterCacheOptions,
+): SpectrogramRasterCache {
   return new RasterCache(options);
 }

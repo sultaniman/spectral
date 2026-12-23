@@ -1,17 +1,29 @@
 # Real audio validation fixtures
 
-These short excerpts represent spoken narration and stereo instrumental music. Both recordings are distributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The excerpts retain the sample rate and channel order of the high-quality librosa source files. Each is cropped to 400 ms and converted from Ogg Vorbis to signed 16-bit PCM WAV. No gain, normalization, mixing, or resampling is applied.
+These short excerpts represent spoken narration and stereo instrumental music. Both
+recordings are distributed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The excerpts retain the sample
+rate and channel order of the high-quality librosa source files. Each is cropped to 400 ms
+and converted from Ogg Vorbis to signed 16-bit PCM WAV. No gain, normalization, mixing, or
+resampling is applied.
 
 | Fixture             | Native format    | Attribution                                                                                                          |
 | ------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `speech-libri1.wav` | 16 kHz, mono     | Marion Bryce (author), Garth Comira (reader), _The Ashiel Mystery_. [LibriSpeech SLR12](https://www.openslr.org/12/) |
 | `solo-trumpet.wav`  | 44.1 kHz, stereo | Mihai Sorohan, _solo trumpet 06_. [Freesound 77711](https://freesound.org/s/77711/)                                  |
 
-The [manifest](manifest.json) records the exact upstream [librosa data revision](https://github.com/librosa/data/tree/d151e0470d92f6bd3c8822e0f255e4376bdf6184), per-recording attribution and license metadata, source and fixture SHA-256 digests, native source length, and the half-open sample range retained from each recording. The checked-in WAV bytes are the stable validation inputs. Tests require no downloads or Vorbis decoder.
+The [manifest](manifest.json) records the exact upstream
+[librosa data revision](https://github.com/librosa/data/tree/d151e0470d92f6bd3c8822e0f255e4376bdf6184),
+per-recording attribution and license metadata, source and fixture SHA-256 digests, native
+source length, and the half-open sample range retained from each recording. The checked-in
+WAV bytes are the stable validation inputs. Tests require no downloads or Vorbis decoder.
 
 ## Reproduce the excerpts
 
-For source restoration, run the following from the repository root with SoundFile and libsndfile versions recorded in the manifest. The script downloads the pinned source audio and attribution metadata to memory, verifies their hashes, then reconstructs and verifies the WAV bytes before writing them.
+For source restoration, run the following from the repository root with SoundFile and
+libsndfile versions recorded in the manifest. The script downloads the pinned source audio
+and attribution metadata to memory, verifies their hashes, then reconstructs and verifies
+the WAV bytes before writing them.
 
 ```python
 import hashlib

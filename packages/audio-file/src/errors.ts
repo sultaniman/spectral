@@ -1,3 +1,5 @@
+/** @file Typed errors for parsing and decoding failures. */
+
 /** Distinguishes container, encoding, and browser-decoder failures for callers. */
 export type AudioFileErrorCode =
   | 'unsupported-format'
@@ -6,6 +8,7 @@ export type AudioFileErrorCode =
   | 'decoder-unavailable'
   | 'decode-failed';
 
+/** Parsing or browser decoding error with a stable diagnostic code. */
 export class AudioFileError extends Error {
   readonly code: AudioFileErrorCode;
 

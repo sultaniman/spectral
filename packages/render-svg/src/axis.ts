@@ -1,6 +1,9 @@
+/** Draws axis lines, tick marks, and labels into an SVG group. */
+
 import type { AxisTick, PositionRange } from '@spectral/visualization';
 import { createSvgLine, SVG_NAMESPACE } from './svg.js';
 
+/** Axis orientation, position range, ticks, and label geometry. */
 export interface DrawAxisOptions {
   readonly range: PositionRange;
   readonly ticks: readonly AxisTick[];
@@ -22,7 +25,9 @@ export function drawAxis(group: SVGGElement, options: DrawAxisOptions): void {
   const labelPosition = tickEnd + direction * labelGap;
   if (
     !['top', 'bottom', 'left', 'right'].includes(side) ||
-    ![range.start, range.end, offset, tickLength, labelGap, tickEnd, labelPosition].every(Number.isFinite) ||
+    ![range.start, range.end, offset, tickLength, labelGap, tickEnd, labelPosition].every(
+      Number.isFinite,
+    ) ||
     tickLength < 0 ||
     labelGap < 0
   ) {
@@ -75,7 +80,10 @@ export function drawAxis(group: SVGGElement, options: DrawAxisOptions): void {
           ? 'end'
           : 'start',
     );
-    label.setAttribute('dominant-baseline', horizontal ? (side === 'top' ? 'auto' : 'hanging') : 'middle');
+    label.setAttribute(
+      'dominant-baseline',
+      horizontal ? (side === 'top' ? 'auto' : 'hanging') : 'middle',
+    );
     label.textContent = tick.label;
     fragment.append(label);
   }

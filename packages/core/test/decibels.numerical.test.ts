@@ -1,9 +1,19 @@
+/** @file Verifies decibels numerical behavior and contracts. */
+
 import { describe, expect, it } from 'vitest';
 import { decodeStftFixture } from '../../../validation/fixtures/stft-fixture.js';
 import references from '../../../validation/fixtures/decibels.json';
-import { assertDecibelFixtureSource, referenceSpectrogram } from '../../../validation/fixtures/decibel-fixture.js';
+import {
+  assertDecibelFixtureSource,
+  referenceSpectrogram,
+} from '../../../validation/fixtures/decibel-fixture.js';
 import stftReferences from '../../../validation/fixtures/stft.json';
-import { decibelSpectrogram, magnitudeSpectrogram, powerSpectrogram, stft } from '../src/index.js';
+import {
+  decibelSpectrogram,
+  magnitudeSpectrogram,
+  powerSpectrogram,
+  stft,
+} from '../src/index.js';
 
 describe('decibels against NumPy 2.2.6', () => {
   it('uses the committed scalar and STFT fixture revisions', () => {
@@ -37,14 +47,19 @@ describe('decibels against NumPy 2.2.6', () => {
             floorDb: config.floorDb,
           });
           for (const [channelIndex, channel] of actual.channels.entries()) {
-            const expected = references.fixtures[fixtureIndex]!.channels[channelIndex]![quantity][configIndex]!;
+            const expected =
+              references.fixtures[fixtureIndex]!.channels[channelIndex]![quantity][
+                configIndex
+              ]!;
             expect(channel).toHaveLength(expected.length);
             expect(channel).toHaveLength(linear.shape.frameCount * linear.shape.binCount);
             for (const [index, value] of expected.entries()) {
               expect(Math.abs(channel[index]! - value)).toBeLessThanOrEqual(
                 fixture.outputPrecision === 'float32' ? 0.00001 : 1e-12,
               );
-              expect(Math.abs(endToEnd.channels[channelIndex]![index]! - value)).toBeLessThanOrEqual(
+              expect(
+                Math.abs(endToEnd.channels[channelIndex]![index]! - value),
+              ).toBeLessThanOrEqual(
                 fixture.outputPrecision === 'float32' ? 0.0001 : 1e-10,
               );
             }

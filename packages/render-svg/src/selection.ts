@@ -1,17 +1,29 @@
-import type { SelectionHandleProjection, SelectionProjection } from '@spectral/visualization';
+/** Draws selection overlays and interactive resize handle geometry. */
+
+import type {
+  SelectionHandleProjection,
+  SelectionProjection,
+} from '@spectral/visualization';
 import { SVG_NAMESPACE } from './svg.js';
 
 const DEFAULT_SELECTION_OPACITY = 0.18;
 
 /** Replace the dedicated selection group without changing the underlying plot. */
-export function drawSelection(group: SVGGElement, projection: SelectionProjection | undefined): void {
+export function drawSelection(
+  group: SVGGElement,
+  projection: SelectionProjection | undefined,
+): void {
   if (!projection) {
     group.replaceChildren();
     return;
   }
 
   const { x, y, width, height } = projection;
-  if (![x, y, width, height, x + width, y + height].every(Number.isFinite) || width <= 0 || height <= 0) {
+  if (
+    ![x, y, width, height, x + width, y + height].every(Number.isFinite) ||
+    width <= 0 ||
+    height <= 0
+  ) {
     throw new RangeError('Invalid selection geometry');
   }
 
@@ -42,12 +54,21 @@ export function drawSelectionHandles(
   const size = 8;
   const hitSize = 14;
   const hitRange = (position: number, center: number) => {
-    const min = position < center ? position - hitSize / 2 : Math.max(center, position - hitSize / 2);
-    const max = position < center ? Math.min(center, position + hitSize / 2) : position + hitSize / 2;
+    const min =
+      position < center
+        ? position - hitSize / 2
+        : Math.max(center, position - hitSize / 2);
+    const max =
+      position < center
+        ? Math.min(center, position + hitSize / 2)
+        : position + hitSize / 2;
     return { min, max };
   };
   for (const handle of handles) {
-    const id = [handle.time && `time-${handle.time}`, handle.frequency && `frequency-${handle.frequency}`]
+    const id = [
+      handle.time && `time-${handle.time}`,
+      handle.frequency && `frequency-${handle.frequency}`,
+    ]
       .filter(Boolean)
       .join('-');
     const hit = doc.createElementNS(SVG_NAMESPACE, 'rect');
@@ -69,7 +90,8 @@ export function drawSelectionHandles(
     hit.setAttribute('pointer-events', 'all');
     hit.style.cursor =
       handle.time && handle.frequency
-        ? handle.x < projection.x + projection.width / 2 === handle.y < projection.y + projection.height / 2
+        ? handle.x < projection.x + projection.width / 2 ===
+          handle.y < projection.y + projection.height / 2
           ? 'nwse-resize'
           : 'nesw-resize'
         : handle.time

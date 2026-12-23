@@ -1,11 +1,20 @@
+/** Dispatches analysis and reduction messages inside the worker. */
+
 import { createReductionKernel } from './reduction-kernel.js';
 import type { ReductionRequest, ReductionResponse } from './reduction-protocol.js';
 import { executeAnalysis } from './execute.js';
-import { ANALYSIS_WORKER_PROTOCOL_VERSION, type WorkerRequest, type WorkerResponse } from './protocol.js';
+import {
+  ANALYSIS_WORKER_PROTOCOL_VERSION,
+  type WorkerRequest,
+  type WorkerResponse,
+} from './protocol.js';
 import { resultTransferables } from './transfer.js';
 
 type WorkerScope = {
-  addEventListener(type: 'message', listener: (event: { data: WorkerRequest }) => void): void;
+  addEventListener(
+    type: 'message',
+    listener: (event: { data: WorkerRequest }) => void,
+  ): void;
   postMessage(message: WorkerResponse, transfer?: ArrayBuffer[]): void;
 };
 const scope = globalThis as unknown as WorkerScope;
@@ -53,12 +62,23 @@ let reduction: ReturnType<typeof createReductionKernel> | undefined;
 let reductionId: number | undefined;
 let reductionSequence = 0;
 const reductionScope = globalThis as unknown as {
-  addEventListener(type: 'message', listener: (event: { data: ReductionRequest }) => void): void;
+  addEventListener(
+    type: 'message',
+    listener: (event: { data: ReductionRequest }) => void,
+  ): void;
   postMessage(message: ReductionResponse, transfer?: ArrayBuffer[]): void;
 };
 reductionScope.addEventListener('message', ({ data }) => {
-  if (!data || !['reduction-start', 'reduction-block', 'reduction-finish'].includes(data.type)) return;
-  const base = { version: ANALYSIS_WORKER_PROTOCOL_VERSION, id: data.id, sequence: data.sequence };
+  if (
+    !data ||
+    !['reduction-start', 'reduction-block', 'reduction-finish'].includes(data.type)
+  )
+    return;
+  const base = {
+    version: ANALYSIS_WORKER_PROTOCOL_VERSION,
+    id: data.id,
+    sequence: data.sequence,
+  };
   try {
     if (
       data.version !== ANALYSIS_WORKER_PROTOCOL_VERSION ||
@@ -77,13 +97,22 @@ reductionScope.addEventListener('message', ({ data }) => {
       const result = reduction!.finish();
       reduction = undefined;
       reductionScope.postMessage(
-        { ...base, type: 'reduction-result', result, workerDurationMs: performance.now() - started },
+        {
+          ...base,
+          type: 'reduction-result',
+          result,
+          workerDurationMs: performance.now() - started,
+        },
         resultTransferables(result),
       );
       return;
     }
     reductionSequence++;
-    reductionScope.postMessage({ ...base, type: 'reduction-ack', workerDurationMs: performance.now() - started });
+    reductionScope.postMessage({
+      ...base,
+      type: 'reduction-ack',
+      workerDurationMs: performance.now() - started,
+    });
   } catch (error) {
     reductionScope.postMessage({
       ...base,

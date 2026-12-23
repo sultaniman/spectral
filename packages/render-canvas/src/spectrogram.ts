@@ -1,3 +1,5 @@
+/** Rasterizes a spectrogram read model into a Canvas2D backing store. */
+
 import {
   lookupColorIndex,
   type ColorMap,
@@ -9,12 +11,14 @@ import {
 import { RasterCache, type SpectrogramRasterCache } from './raster-cache.js';
 import { checkRasterSize, RGBA_BYTES_PER_PIXEL } from './canvas-size.js';
 
+/** Minimal Canvas2D operations required to draw a spectrogram. */
 export interface SpectrogramCanvasContext {
   readonly canvas: { readonly width: number; readonly height: number };
   createImageData(width: number, height: number, settings?: ImageDataSettings): ImageData;
   putImageData(image: ImageData, x: number, y: number): void;
 }
 
+/** Read model, viewport, display mapping, and optional raster limits and cache. */
 export interface DrawSpectrogramOptions {
   readonly model: SpectrogramReadModel;
   readonly viewportModel: ViewportModel | undefined;
@@ -32,16 +36,35 @@ const colorTableSize = 256;
  * Draw one center-sampled pixel per backing pixel. Zooming out can skip narrow peaks.
  * @see https://html.spec.whatwg.org/multipage/canvas.html#dom-context-2d-putimagedata
  */
-export function drawSpectrogram(context: SpectrogramCanvasContext, options: DrawSpectrogramOptions): void {
-  const { model, viewportModel, viewport, channelIndex, intensity, colorMap, maxRasterBytes, rasterCache } = options;
+export function drawSpectrogram(
+  context: SpectrogramCanvasContext,
+  options: DrawSpectrogramOptions,
+): void {
+  const {
+    model,
+    viewportModel,
+    viewport,
+    channelIndex,
+    intensity,
+    colorMap,
+    maxRasterBytes,
+    rasterCache,
+  } = options;
   const { width, height } = context.canvas;
   checkRasterSize(width, height, maxRasterBytes);
 
-  if (!Number.isSafeInteger(channelIndex) || channelIndex < 0 || channelIndex >= model.channelCount) {
+  if (
+    !Number.isSafeInteger(channelIndex) ||
+    channelIndex < 0 ||
+    channelIndex >= model.channelCount
+  ) {
     throw new RangeError('Channel index out of bounds');
   }
 
-  if (intensity.options.mode === 'decibels' && intensity.options.sourceQuantity !== model.result.quantity) {
+  if (
+    intensity.options.mode === 'decibels' &&
+    intensity.options.sourceQuantity !== model.result.quantity
+  ) {
     throw new TypeError('Decibel source quantity must match the spectrogram quantity');
   }
 
@@ -53,7 +76,8 @@ export function drawSpectrogram(context: SpectrogramCanvasContext, options: Draw
     return;
   }
 
-  if (!viewportModel || !viewport) throw new TypeError('A viewport model and viewport are required');
+  if (!viewportModel || !viewport)
+    throw new TypeError('A viewport model and viewport are required');
 
   const timeExtent = model.time.extent;
   const frequencyExtent = model.frequency.extent;
@@ -93,15 +117,19 @@ export function drawSpectrogram(context: SpectrogramCanvasContext, options: Draw
   const { data } = image;
   const readValue = (model.displayValueAt ?? model.valueAt).bind(model);
   const cache =
-    rasterCache instanceof RasterCache && rasterCache.canRetain(height * RGBA_BYTES_PER_PIXEL)
+    rasterCache instanceof RasterCache &&
+    rasterCache.canRetain(height * RGBA_BYTES_PER_PIXEL)
       ? rasterCache
       : undefined;
   if (model.displayFrameAt) cache?.prepare(intensity, colorMap, bins);
+  // Copy RGBA bytes into native-endian words; the output uses the same byte layout.
   const packedTable = new Uint32Array(colorTableSize);
   const packedBytes = new Uint8Array(packedTable.buffer);
   packedBytes.set(table);
   const packedData =
-    data instanceof Uint8ClampedArray && data.byteOffset % 4 === 0 && data.byteLength >= width * height * 4
+    data instanceof Uint8ClampedArray &&
+    data.byteOffset % 4 === 0 &&
+    data.byteLength >= width * height * 4
       ? new Uint32Array(data.buffer, data.byteOffset, width * height)
       : undefined;
 
@@ -112,6 +140,7 @@ export function drawSpectrogram(context: SpectrogramCanvasContext, options: Draw
     const frame = frames[x];
     if (frame < 0) continue;
 
+    // Reuse a column for adjacent pixels in the same frame, then consult the bounded cache.
     let column = frame === previousFrame ? previousColumn : undefined;
     if (frame !== previousFrame) {
       previousFrame = frame;
@@ -121,7 +150,8 @@ export function drawSpectrogram(context: SpectrogramCanvasContext, options: Draw
         previousColumn = undefined;
         continue;
       }
-      const key = display && cache ? cache.key(display.values, display.offset) : undefined;
+      const key =
+        display && cache ? cache.key(display.values, display.offset) : undefined;
       column = key === undefined ? undefined : cache?.get(key);
       if (!column) {
         column = key === undefined ? scratch : new Uint32Array(height);
@@ -134,9 +164,15 @@ export function drawSpectrogram(context: SpectrogramCanvasContext, options: Draw
 
           if (bin !== previousBin) {
             previousBin = bin;
-            const value = display ? display.values[display.offset + bin] : readValue(channelIndex, frame, bin);
+            const value = display
+              ? display.values[display.offset + bin]
+              : readValue(channelIndex, frame, bin);
             color =
-              value === undefined ? 0 : packedTable[lookupColorIndex(intensity.toIntensity(value), colorTableSize)];
+              value === undefined
+                ? 0
+                : packedTable[
+                    lookupColorIndex(intensity.toIntensity(value), colorTableSize)
+                  ];
           }
           column[y] = color;
         }

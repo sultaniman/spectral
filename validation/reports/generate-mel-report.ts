@@ -1,3 +1,5 @@
+/** Measure Mel analysis agreement with stored reference projections and write a validation report. */
+
 import { writeFileSync } from 'node:fs';
 import { assertMelSource, evaluateMel } from '../fixtures/mel-fixture.js';
 import references from '../fixtures/mel.json';
@@ -10,19 +12,26 @@ for (const fixture of references.fixtures) {
   const { isolated, endToEnd } = evaluateMel(fixture);
 
   for (const [index, point] of fixture.points.entries()) {
-    coordinateError = Math.max(coordinateError, Math.abs(isolated.filterPointsHz[index]! - point));
+    coordinateError = Math.max(
+      coordinateError,
+      Math.abs(isolated.filterPointsHz[index]! - point),
+    );
   }
 
   for (const [path, result] of [
     ['projection', isolated],
     ['end-to-end', endToEnd],
   ] as const) {
-    const maximum = (maxima[`${path}/${result.precision}`] ??= { absolute: 0, relative: 0 });
+    const maximum = (maxima[`${path}/${result.precision}`] ??= {
+      absolute: 0,
+      relative: 0,
+    });
 
     for (const [channelIndex, expected] of fixture.channels.entries()) {
       for (const [index, value] of expected.entries()) {
         const error = Math.abs(result.channels[channelIndex]![index]! - value);
         maximum.absolute = Math.max(maximum.absolute, error);
+        // Exclude zero references from the relative-error maximum.
         if (value !== 0) {
           maximum.relative = Math.max(maximum.relative, error / Math.abs(value));
         }

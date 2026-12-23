@@ -1,9 +1,12 @@
+/** @file Shared frame-wise feature metadata and output allocation. */
+
 import { copyChannelLabels } from '../results/metadata.js';
 import type { RealChannelValues } from '../results/types.js';
 import type { PcmSamples, Precision } from '../pcm.js';
 import { checkOutputSize, createRealChannelValues } from '../buffers.js';
 import type { StftExecutionOptions, UniformAxis } from '../stft/types.js';
 
+/** Time coordinates and metadata common to scalar frame features. */
 export interface FrameFeatureMetadata {
   readonly layout: 'frame-major';
   readonly sampleRate: number;
@@ -13,8 +16,10 @@ export interface FrameFeatureMetadata {
   readonly axes: { readonly time: UniformAxis<'seconds'> };
 }
 
+/** Frame feature metadata paired with precision-specific channel buffers. */
 export type FrameFeatureResult<M extends FrameFeatureMetadata> = M & RealChannelValues;
 
+/** Construct frame-wise feature metadata from source coordinates. */
 export function frameFeatureMetadata<Unit extends string | null>(
   sampleRate: number,
   frameCount: number,
@@ -33,6 +38,7 @@ export function frameFeatureMetadata<Unit extends string | null>(
   };
 }
 
+/** Allocate and calculate feature values independently for each channel. */
 function calculateChannels<T extends PcmSamples>(
   frameCount: number,
   channelCount: number,

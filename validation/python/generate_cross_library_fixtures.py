@@ -22,10 +22,12 @@ PRECISIONS = ("float32", "float64")
 
 
 def digest(data):
+    """Return the hexadecimal SHA-256 digest of the supplied bytes."""
     return hashlib.sha256(data).hexdigest()
 
 
 def check_versions():
+    """Require the library versions used to generate the committed references."""
     actual = {"numpy": np.__version__, "scipy": scipy.__version__, "librosa": librosa.__version__}
     if actual != VERSIONS:
         raise RuntimeError(f"Expected {VERSIONS}, got {actual}")
@@ -37,6 +39,7 @@ def flatten(values):
 
 
 def stft_reference(pcm, options):
+    """Compute a one-sided STFT with Spectral framing and return the padded PCM."""
     fft_size = options["fftSize"]
     window_length = options["windowLength"]
     hop_size = options["hopSize"]
@@ -79,16 +82,19 @@ def stft_reference(pcm, options):
 
 
 def power_to_db(values):
+    """Convert power to decibels with the configured reference and absolute floor."""
     # The amin corresponds to an absolute power floor relative to the explicit reference value.
     # Disable librosa's peak-relative top_db clipping.
     return librosa.power_to_db(values, ref=REFERENCE, amin=REFERENCE * 10 ** (FLOOR_DB / 10), top_db=None)
 
 
 def magnitude_to_db(values):
+    """Convert magnitude to decibels with the configured reference and absolute floor."""
     return librosa.amplitude_to_db(values, ref=REFERENCE, amin=REFERENCE * 10 ** (FLOOR_DB / 20), top_db=None)
 
 
 def reference_channel(pcm, precision, options, frequencies, mel_weights, coefficient_count):
+    """Evaluate one channel, rounding at each public transform boundary."""
     # Reproduce the precision boundary between each public operation while retaining Float64 arithmetic.
     pcm = np.asarray(pcm, dtype=precision).astype(np.float64)
     coefficients, padded = stft_reference(pcm, options)
@@ -149,6 +155,7 @@ def reference_channel(pcm, precision, options, frequencies, mel_weights, coeffic
 
 
 def generate_fixture(name, precision, sample_rate, source, pcm, options, band_count):
+    """Assemble analysis settings, provenance, and reference values for one case."""
     fft_size = options["fftSize"]
     frequencies = librosa.fft_frequencies(sr=sample_rate, n_fft=fft_size)
     min_frequency = 80.0
@@ -197,6 +204,7 @@ def generate_fixture(name, precision, sample_rate, source, pcm, options, band_co
 
 
 def synthetic_sources():
+    """Yield deterministic signals that exercise tones, silence, and transients."""
     sample_rate = 16000
     time = np.arange(513, dtype=np.float64) / sample_rate
 
@@ -236,6 +244,7 @@ def synthetic_sources():
 
 
 def read_audio(recording):
+    """Verify a licensed WAV and decode a centered PCM16 excerpt."""
     path = AUDIO_ROOT / recording["file"]
     if digest(path.read_bytes()) != recording["sha256"]:
         raise RuntimeError(f"Audio fixture SHA-256 mismatch: {path}")
@@ -272,6 +281,7 @@ def read_audio(recording):
 
 
 def generate():
+    """Generate synthetic and licensed-audio cases in both output precisions."""
     check_versions()
     manifest_bytes = (AUDIO_ROOT / "manifest.json").read_bytes()
     manifest = json.loads(manifest_bytes)

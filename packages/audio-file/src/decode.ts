@@ -1,6 +1,9 @@
+/** @file Browser capability hints and Web Audio decoding. */
+
 import type { PcmSignal } from '@spectral/core';
 import { AudioFileError } from './errors.js';
 
+/** Browser availability and format support hints, not decoding guarantees. */
 export interface BrowserAudioCapabilities {
   readonly webAudio: boolean;
   readonly wav: CanPlayTypeResult;
@@ -12,10 +15,12 @@ export function getBrowserAudioCapabilities(): BrowserAudioCapabilities {
   // Older WebKit exposes a prefixed AudioContext constructor.
   const webAudio =
     typeof globalThis.AudioContext === 'function' ||
-    typeof (globalThis as typeof globalThis & { webkitAudioContext?: unknown }).webkitAudioContext === 'function';
+    typeof (globalThis as typeof globalThis & { webkitAudioContext?: unknown })
+      .webkitAudioContext === 'function';
 
   // MIME support comes from a media element and is unavailable in document-free contexts.
-  const audio = typeof document === 'undefined' ? undefined : document.createElement('audio');
+  const audio =
+    typeof document === 'undefined' ? undefined : document.createElement('audio');
 
   return {
     webAudio,
@@ -41,9 +46,12 @@ export async function decodeAudio(
     const decoded = await context.decodeAudioData(bytes.slice(0));
 
     // Each AudioBuffer channel is browser-managed. Copy it into caller-owned planar PCM.
-    const channels = Array.from({ length: decoded.numberOfChannels }, (_, channelIndex) => {
-      return new Float32Array(decoded.getChannelData(channelIndex));
-    });
+    const channels = Array.from(
+      { length: decoded.numberOfChannels },
+      (_, channelIndex) => {
+        return new Float32Array(decoded.getChannelData(channelIndex));
+      },
+    );
 
     return {
       channels,
@@ -54,6 +62,8 @@ export async function decodeAudio(
       sampleUnit: null,
     };
   } catch (cause) {
-    throw new AudioFileError('decode-failed', 'Web Audio could not decode the file', { cause });
+    throw new AudioFileError('decode-failed', 'Web Audio could not decode the file', {
+      cause,
+    });
   }
 }

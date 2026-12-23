@@ -1,3 +1,5 @@
+/** Compare Spectral outputs with independent audio-library references and write a validation report. */
+
 import { writeFileSync } from 'node:fs';
 import { audioManifest } from '../fixtures/audio-fixture.js';
 import {
@@ -16,20 +18,29 @@ let coordinateError = 0;
 for (const fixture of crossLibraryReferences.fixtures) {
   const { endToEnd, isolated, comparisons } = evaluateCrossLibrary(fixture);
 
+  // Check frequency coordinates independently of the projected values.
   for (const result of [endToEnd.mel, endToEnd.melDb, isolated.mel, isolated.melDb]) {
     for (const [index, reference] of fixture.melPointsHz.entries()) {
-      coordinateError = Math.max(coordinateError, Math.abs(result.filterPointsHz[index]! - reference));
+      coordinateError = Math.max(
+        coordinateError,
+        Math.abs(result.filterPointsHz[index]! - reference),
+      );
     }
 
     for (const [index, reference] of fixture.melPointsHz.slice(1, -1).entries()) {
-      coordinateError = Math.max(coordinateError, Math.abs(result.axes.frequency.values[index]! - reference));
+      coordinateError = Math.max(
+        coordinateError,
+        Math.abs(result.axes.frequency.values[index]! - reference),
+      );
     }
   }
 
   for (const comparison of comparisons) {
     const metrics = measureCrossLibrary(fixture, comparison);
     if (metrics.maxToleranceRatio > 1) {
-      throw new Error(`${fixture.name} / ${fixture.precision} / ${comparison.quantity}: ${metrics.worst}`);
+      throw new Error(
+        `${fixture.name} / ${fixture.precision} / ${comparison.quantity}: ${metrics.worst}`,
+      );
     }
 
     total += metrics.valueCount;

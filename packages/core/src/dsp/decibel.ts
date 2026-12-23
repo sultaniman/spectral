@@ -1,5 +1,9 @@
+/** @file Scalar magnitude and power to decibel conversion. */
+
+/** Input quantity determining the logarithmic conversion factor. */
 export type DecibelSourceQuantity = 'magnitude' | 'power';
 
+/** Reference and floor for decibel conversion. */
 export interface DecibelOptions {
   readonly reference: number;
   readonly floorDb: number;
@@ -10,6 +14,7 @@ export interface DecibelOptions {
 const magnitudeDbFactor = 20;
 const powerDbFactor = 10;
 
+/** Require a positive reference and finite nonpositive floor. */
 export function validateDecibelOptions(options: DecibelOptions): void {
   if (
     !options ||
@@ -18,7 +23,9 @@ export function validateDecibelOptions(options: DecibelOptions): void {
     !Number.isFinite(options.floorDb) ||
     options.floorDb > 0
   ) {
-    throw new RangeError('Reference must be positive and floorDb must be finite and nonpositive');
+    throw new RangeError(
+      'Reference must be positive and floorDb must be finite and nonpositive',
+    );
   }
 }
 
@@ -45,6 +52,8 @@ export function createDecibelConverter(
 
     // Zero maps directly to the floor since log10(0) is negative infinity.
     // Subtract logarithms to avoid overflow or underflow in value / reference.
-    return value === 0 ? floorDb : Math.max(floorDb, factor * (Math.log10(value) - referenceLog));
+    return value === 0
+      ? floorDb
+      : Math.max(floorDb, factor * (Math.log10(value) - referenceLog));
   };
 }

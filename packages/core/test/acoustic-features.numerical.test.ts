@@ -1,3 +1,5 @@
+/** @file Verifies acoustic features numerical behavior and contracts. */
+
 import { describe, expect, it } from 'vitest';
 import {
   acousticSources,
@@ -34,10 +36,16 @@ describe('acoustic features against NumPy 2.2.6', () => {
         expect(result.layout).toBe('frame-major');
         expect(result.sampleRate).toBe(source.sampleRate);
         expect(result.precision).toBe(source.outputPrecision);
-        expect(result.valueUnit).toBe(key === 'flux' || key === 'rms' ? pcm.sampleUnit : 'hertz');
+        expect(result.valueUnit).toBe(
+          key === 'flux' || key === 'rms' ? pcm.sampleUnit : 'hertz',
+        );
         expect(result.shape).toEqual({ frameCount: source.frameCount });
         expect(result.axes).toEqual({
-          time: { start: 0, step: source.options.hopSize / source.sampleRate, unit: 'seconds' },
+          time: {
+            start: 0,
+            step: source.options.hopSize / source.sampleRate,
+            unit: 'seconds',
+          },
         });
         expect(result.channelLabels).toEqual(pcm.channelLabels);
         if (key === 'rms') {
@@ -66,12 +74,17 @@ describe('acoustic features against NumPy 2.2.6', () => {
         for (const [channelIndex, reference] of fixture.channels.entries()) {
           const actual = result.channels[channelIndex]!;
           const expected = reference[key];
-          expect(actual).toBeInstanceOf(result.precision === 'float32' ? Float32Array : Float64Array);
+          expect(actual).toBeInstanceOf(
+            result.precision === 'float32' ? Float32Array : Float64Array,
+          );
           expect(actual).toHaveLength(source.frameCount);
           expect(actual).toHaveLength(expected.length);
           for (const [index, value] of expected.entries()) {
             if (key === 'rolloff') {
-              expect(actual[index], `${key} ${path} channel ${channelIndex} frame ${index}`).toBe(value);
+              expect(
+                actual[index],
+                `${key} ${path} channel ${channelIndex} frame ${index}`,
+              ).toBe(value);
             } else {
               const epsilon = result.precision === 'float32' ? 2e-6 : 2e-11;
               const tolerance = epsilon * Math.max(1, Math.abs(value));

@@ -1,3 +1,5 @@
+/** @file Verifies web annotation behavior and contracts. */
+
 import { describe, expect, it } from 'vitest';
 import { createAnnotation, type AnnotationRegion } from '../src/model.js';
 import {
@@ -11,7 +13,12 @@ const regions: AnnotationRegion[] = [
   { kind: 'time-point', timeSeconds: 0 },
   { kind: 'time-range', timeSeconds: { min: 1e-8, max: 1e21 } },
   { kind: 'frequency-range', frequencyHz: { min: 0, max: 400 }, channelIndex: 0 },
-  { kind: 'time-frequency', timeSeconds: { min: 1, max: 2 }, frequencyHz: { min: 4, max: 8 }, channelIndex: 0 },
+  {
+    kind: 'time-frequency',
+    timeSeconds: { min: 1, max: 2 },
+    frequencyHz: { min: 4, max: 8 },
+    channelIndex: 0,
+  },
 ];
 
 describe('Web Annotation', () => {
@@ -37,7 +44,10 @@ describe('Web Annotation', () => {
         type: 'Annotation',
         target: `https://example.org/audio#${fragment}`,
       });
-      expect(imported.annotation?.region).toEqual({ kind: 'time-range', timeSeconds: { min: 1.5, max: 2.25 } });
+      expect(imported.annotation?.region).toEqual({
+        kind: 'time-range',
+        timeSeconds: { min: 1.5, max: 2.25 },
+      });
     },
   );
 
@@ -59,27 +69,48 @@ describe('Web Annotation', () => {
   });
 
   it('retains inherited contexts and avoids unknown remote contexts', () => {
-    const document = { type: 'Annotation', id: 'urn:test:1', target: 'https://example.org/audio#t=1,2' };
+    const document = {
+      type: 'Annotation',
+      id: 'urn:test:1',
+      target: 'https://example.org/audio#t=1,2',
+    };
     const imported = importWebAnnotation(document, W3C_ANNOTATION_CONTEXT);
     expect(imported.annotation).toBeDefined();
     expect(exportWebAnnotation(imported)['@context']).toBe(W3C_ANNOTATION_CONTEXT);
-    expect(importWebAnnotation({ ...document, '@context': 'https://example.org/context' }).annotation).toBeUndefined();
     expect(
-      importWebAnnotation({ ...document, '@context': { target: 'https://example.org/other' } }).annotation,
+      importWebAnnotation({ ...document, '@context': 'https://example.org/context' })
+        .annotation,
+    ).toBeUndefined();
+    expect(
+      importWebAnnotation({
+        ...document,
+        '@context': { target: 'https://example.org/other' },
+      }).annotation,
     ).toBeUndefined();
     expect(() => importWebAnnotation({ type: 'AnnotationPage' })).toThrow();
   });
 });
 
 describe('projection context safety', () => {
-  const base = { type: 'Annotation', id: 'urn:test:1', target: 'https://example.org/audio#t=,1:02.' };
+  const base = {
+    type: 'Annotation',
+    id: 'urn:test:1',
+    target: 'https://example.org/audio#t=,1:02.',
+  };
   it('requires the standard context and supports omitted start and NPT clock forms', () => {
     expect(importWebAnnotation(base).annotation).toBeUndefined();
-    expect(importWebAnnotation({ ...base, '@context': W3C_ANNOTATION_CONTEXT }).annotation?.region).toEqual({
+    expect(
+      importWebAnnotation({ ...base, '@context': W3C_ANNOTATION_CONTEXT }).annotation
+        ?.region,
+    ).toEqual({
       kind: 'time-range',
       timeSeconds: { min: 0, max: 62 },
     });
-    const withBody = importWebAnnotation({ ...base, '@context': W3C_ANNOTATION_CONTEXT, bodyValue: 'hello' });
+    const withBody = importWebAnnotation({
+      ...base,
+      '@context': W3C_ANNOTATION_CONTEXT,
+      bodyValue: 'hello',
+    });
     expect(withBody.annotation?.body).toEqual({ type: 'TextualBody', value: 'hello' });
   });
   it('requires a spectral prefix and rejects nested contexts and state', () => {
@@ -89,24 +120,33 @@ describe('projection context safety', () => {
       region: { kind: 'time-point', timeSeconds: 1 },
     });
     const doc = exportWebAnnotation(native);
-    expect(importWebAnnotation({ ...doc, '@context': W3C_ANNOTATION_CONTEXT }).annotation).toBeUndefined();
+    expect(
+      importWebAnnotation({ ...doc, '@context': W3C_ANNOTATION_CONTEXT }).annotation,
+    ).toBeUndefined();
     const target = doc.target as Record<string, unknown>;
     const selector = target.selector as Record<string, unknown>;
     expect(
-      importWebAnnotation({ ...doc, target: { ...target, state: { type: 'TimeState' } } }).annotation,
-    ).toBeUndefined();
-    expect(
-      importWebAnnotation({ ...doc, target: { ...target, selector: { ...selector, '@context': {} } } }).annotation,
-    ).toBeUndefined();
-    expect(
-      importWebAnnotation({ ...doc, '@context': [W3C_ANNOTATION_CONTEXT, { spectral: 'https://elsewhere/' }] })
+      importWebAnnotation({ ...doc, target: { ...target, state: { type: 'TimeState' } } })
         .annotation,
+    ).toBeUndefined();
+    expect(
+      importWebAnnotation({
+        ...doc,
+        target: { ...target, selector: { ...selector, '@context': {} } },
+      }).annotation,
+    ).toBeUndefined();
+    expect(
+      importWebAnnotation({
+        ...doc,
+        '@context': [W3C_ANNOTATION_CONTEXT, { spectral: 'https://elsewhere/' }],
+      }).annotation,
     ).toBeUndefined();
   });
   it('combines inherited and local contexts without nesting arrays', () => {
-    const imported = importWebAnnotation({ ...base, '@context': [{ example: 'https://example.org/' }] }, [
-      W3C_ANNOTATION_CONTEXT,
-    ]);
+    const imported = importWebAnnotation(
+      { ...base, '@context': [{ example: 'https://example.org/' }] },
+      [W3C_ANNOTATION_CONTEXT],
+    );
     expect(exportWebAnnotation(imported)['@context']).toEqual([
       W3C_ANNOTATION_CONTEXT,
       { example: 'https://example.org/' },
@@ -127,7 +167,10 @@ describe('projection context safety', () => {
       ],
     };
     const imported = importWebAnnotation(original);
-    expect(imported.annotation?.region).toEqual({ kind: 'time-range', timeSeconds: { min: 1, max: 2 } });
+    expect(imported.annotation?.region).toEqual({
+      kind: 'time-range',
+      timeSeconds: { min: 1, max: 2 },
+    });
     expect(exportWebAnnotation(imported)).toEqual(original);
   });
 
@@ -136,14 +179,21 @@ describe('projection context safety', () => {
       createAnnotation({
         id: 'urn:test:1',
         source: 'https://example.org/audio',
-        region: { kind: 'frequency-range', frequencyHz: { min: 0, max: 100 }, channelIndex: 0 },
+        region: {
+          kind: 'frequency-range',
+          frequencyHz: { min: 0, max: 100 },
+          channelIndex: 0,
+        },
       }),
     );
     const target = original.target as Record<string, unknown>;
     const selector = target.selector as Record<string, unknown>;
     const conflicting = {
       ...original,
-      target: { ...target, selector: { ...selector, [`${SPECTRAL_ANNOTATION_NAMESPACE}channelIndex`]: 1 } },
+      target: {
+        ...target,
+        selector: { ...selector, [`${SPECTRAL_ANNOTATION_NAMESPACE}channelIndex`]: 1 },
+      },
     };
     const context = original['@context'];
     const aliased = {
@@ -153,7 +203,11 @@ describe('projection context safety', () => {
         { otherTarget: 'http://www.w3.org/ns/oa#hasTarget' },
       ],
     };
-    for (const document of [conflicting, { ...original, target: [target, target] }, aliased]) {
+    for (const document of [
+      conflicting,
+      { ...original, target: [target, target] },
+      aliased,
+    ]) {
       const imported = importWebAnnotation(document);
       expect(imported.annotation).toBeUndefined();
       expect(exportWebAnnotation(imported)).toEqual(document);

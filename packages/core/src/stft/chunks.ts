@@ -1,5 +1,12 @@
+/** @file Bounded source reads and incremental STFT analysis. */
+
 import { checkOutputSize } from '../buffers.js';
-import { matchesPrecision, type AudioSource, type PcmSamples, type PcmSignal } from '../pcm.js';
+import {
+  matchesPrecision,
+  type AudioSource,
+  type PcmSamples,
+  type PcmSignal,
+} from '../pcm.js';
 import { stftBlock, validateStftOptions } from './stft.js';
 import type { StftBlock, StftChunk, StftExecutionOptions, StftOptions } from './types.js';
 
@@ -7,6 +14,7 @@ const defaultFramesPerChunk = 256;
 const defaultMaxReadFrames = 65536;
 const defaultMaxInputBytes = 64 * 1024 * 1024;
 
+/** Source-read and output limits for incremental STFT analysis. */
 export interface ChunkedStftOptions extends StftExecutionOptions {
   /** Maximum analysis frames per result tile. Default: 256. */
   readonly framesPerChunk?: number;
@@ -21,6 +29,7 @@ export interface ChunkedStftOptions extends StftExecutionOptions {
   readonly endFrame?: number;
 }
 
+/** Require a safe integer at or above the given lower bound. */
 function integer(value: number, name: string, minimum: number): void {
   if (!Number.isSafeInteger(value) || value < minimum) {
     throw new RangeError(`${name} must be a safe integer >= ${minimum}`);
@@ -29,11 +38,23 @@ function integer(value: number, name: string, minimum: number): void {
 
 /** Snapshot metadata, including providers whose properties are class getters. */
 function sourceSnapshot(source: AudioSource): AudioSource {
-  if (!source || typeof source.read !== 'function' || typeof source.seekable !== 'boolean') {
+  if (
+    !source ||
+    typeof source.read !== 'function' ||
+    typeof source.seekable !== 'boolean'
+  ) {
     throw new TypeError('Expected an audio source');
   }
 
-  const { sampleRate, sampleUnit, channelCount, frameCount, channelLabels, precision, seekable } = source;
+  const {
+    sampleRate,
+    sampleUnit,
+    channelCount,
+    frameCount,
+    channelLabels,
+    precision,
+    seekable,
+  } = source;
   integer(channelCount, 'channelCount', 1);
   if (frameCount !== null) {
     integer(frameCount, 'source frameCount', 0);
@@ -43,7 +64,10 @@ function sourceSnapshot(source: AudioSource): AudioSource {
     throw new RangeError('sampleRate must be a positive finite number');
   }
 
-  if ((precision !== 'float32' && precision !== 'float64') || (sampleUnit !== null && typeof sampleUnit !== 'string')) {
+  if (
+    (precision !== 'float32' && precision !== 'float64') ||
+    (sampleUnit !== null && typeof sampleUnit !== 'string')
+  ) {
     throw new TypeError('Invalid audio source format');
   }
 
@@ -105,9 +129,18 @@ export async function* readStftBlocks(
   let offset = startFrame * hopSize;
   integer(offset, 'sample offset', 0);
   const availableFrames =
-    source.frameCount === null ? framesPerChunk : Math.max(0, Math.ceil((source.frameCount - offset) / hopSize));
+    source.frameCount === null
+      ? framesPerChunk
+      : Math.max(0, Math.ceil((source.frameCount - offset) / hopSize));
   const tileFrames = Math.min(framesPerChunk, endFrame - startFrame, availableFrames);
-  checkOutputSize(tileFrames, fftSize / 2 + 1, source.channelCount, precision, { maxOutputBytes }, 2);
+  checkOutputSize(
+    tileFrames,
+    fftSize / 2 + 1,
+    source.channelCount,
+    precision,
+    { maxOutputBytes },
+    2,
+  );
 
   if (tileFrames === 0) {
     return;
@@ -125,7 +158,10 @@ export async function* readStftBlocks(
   }
 
   let frame = startFrame;
-  const buffered: PcmSamples[] = Array.from({ length: source.channelCount }, () => new Samples(capacity));
+  const buffered: PcmSamples[] = Array.from(
+    { length: source.channelCount },
+    () => new Samples(capacity),
+  );
   let bufferedLength = 0;
   let eof = false;
 
@@ -167,7 +203,10 @@ export async function* readStftBlocks(
 
       for (let index = 0; index < buffered.length; index++) {
         const channel = chunk.channels[index];
-        if (!matchesPrecision(channel, source.precision) || channel.length !== chunk.frameCount) {
+        if (
+          !matchesPrecision(channel, source.precision) ||
+          channel.length !== chunk.frameCount
+        ) {
           throw new TypeError('Invalid audio chunk channels');
         }
 
@@ -183,7 +222,8 @@ export async function* readStftBlocks(
       bufferedLength += chunk.frameCount;
       eof =
         chunk.frameCount < requested ||
-        (source.frameCount !== null && readStart + chunk.frameCount === source.frameCount);
+        (source.frameCount !== null &&
+          readStart + chunk.frameCount === source.frameCount);
     }
 
     // At EOF there may be several partial windows, including windows starting in retained overlap.

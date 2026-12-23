@@ -1,4 +1,8 @@
+/** @file Planar PCM data contracts and validation. */
+
+/** Supported planar PCM channel buffer types. */
 export type PcmSamples = Float32Array | Float64Array;
+/** Storage precision for PCM and numerical result buffers. */
 export type Precision = 'float32' | 'float64';
 
 interface PcmFormat {
@@ -33,7 +37,11 @@ interface AudioSourceData<T extends PcmSamples> extends PcmFormat {
    * Read all channels over a half-open range of absolute sample frames. A short read signals EOF.
    * Aborting an active sequential read requires opening a new source before reading again.
    */
-  read(startFrame: number, frameCount: number, signal?: AbortSignal): Promise<AudioChunk<T>>;
+  read(
+    startFrame: number,
+    frameCount: number,
+    signal?: AbortSignal,
+  ): Promise<AudioChunk<T>>;
 }
 
 /** Range-read contract for PCM providers. A null frame count represents unknown length. */
@@ -47,18 +55,25 @@ const typedArrayTag = Object.getOwnPropertyDescriptor(
 )?.get;
 
 /** Identify Float32 and Float64 value buffers, including those from another browser realm. */
-export function matchesPrecision(channel: unknown, precision: Precision): channel is PcmSamples {
+export function matchesPrecision(
+  channel: unknown,
+  precision: Precision,
+): channel is PcmSamples {
   // The intrinsic getter reads the view's element kind across realms and ignores custom display tags.
   if (!ArrayBuffer.isView(channel) || typedArrayTag === undefined) return false;
 
   if (precision !== 'float32' && precision !== 'float64') return false;
 
-  return typedArrayTag.call(channel) === (precision === 'float32' ? 'Float32Array' : 'Float64Array');
+  return (
+    typedArrayTag.call(channel) ===
+    (precision === 'float32' ? 'Float32Array' : 'Float64Array')
+  );
 }
 
 /** Check PCM format, channel layout, and sample values without copying PCM. */
 export function validatePcm(input: PcmSignal): void {
-  const { sampleRate, frameCount, channels, precision, channelLabels, sampleUnit } = input;
+  const { sampleRate, frameCount, channels, precision, channelLabels, sampleUnit } =
+    input;
 
   if (!Number.isFinite(sampleRate) || sampleRate <= 0) {
     throw new RangeError('sampleRate must be a positive finite number');
@@ -86,7 +101,8 @@ export function validatePcm(input: PcmSignal): void {
     }
 
     for (const label of channelLabels) {
-      if (typeof label !== 'string') throw new TypeError('Channel labels must be strings');
+      if (typeof label !== 'string')
+        throw new TypeError('Channel labels must be strings');
     }
   }
 
@@ -101,7 +117,8 @@ export function validatePcm(input: PcmSignal): void {
     }
 
     for (let i = 0; i < channel.length; i++) {
-      if (!Number.isFinite(channel[i])) throw new RangeError('PCM samples must be finite');
+      if (!Number.isFinite(channel[i]))
+        throw new RangeError('PCM samples must be finite');
     }
   }
 }

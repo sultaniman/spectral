@@ -1,3 +1,5 @@
+/** @file Frame-wise centroid, bandwidth, rolloff, and flux features. */
+
 import {
   hasSafeFrameShape,
   hasValidFftCoordinates,
@@ -13,6 +15,7 @@ import {
   type FrameFeatureResult,
 } from './frame-series.js';
 
+/** Cumulative power fraction used to select the rolloff bin. */
 export interface SpectralRolloffOptions {
   readonly fraction: number;
 }
@@ -27,18 +30,37 @@ type SpectralMetadata<Transform, Quantity, Unit, Feature> = FrameFeatureMetadata
   };
 };
 
+/** Magnitude-weighted mean frequency per frame. */
 export type SpectralCentroidResult = FrameFeatureResult<
-  SpectralMetadata<'spectral-centroid', 'frequency', 'hertz', { readonly weighting: 'magnitude' }>
+  SpectralMetadata<
+    'spectral-centroid',
+    'frequency',
+    'hertz',
+    { readonly weighting: 'magnitude' }
+  >
 >;
 
+/** Magnitude-weighted frequency spread per frame. */
 export type SpectralBandwidthResult = FrameFeatureResult<
-  SpectralMetadata<'spectral-bandwidth', 'frequency', 'hertz', { readonly weighting: 'magnitude'; readonly order: 2 }>
+  SpectralMetadata<
+    'spectral-bandwidth',
+    'frequency',
+    'hertz',
+    { readonly weighting: 'magnitude'; readonly order: 2 }
+  >
 >;
 
+/** Frequency at the requested cumulative power fraction per frame. */
 export type SpectralRolloffResult = FrameFeatureResult<
-  SpectralMetadata<'spectral-rolloff', 'frequency', 'hertz', { readonly weighting: 'power'; readonly fraction: number }>
+  SpectralMetadata<
+    'spectral-rolloff',
+    'frequency',
+    'hertz',
+    { readonly weighting: 'power'; readonly fraction: number }
+  >
 >;
 
+/** Magnitude change between adjacent frames. */
 export type SpectralFluxResult = FrameFeatureResult<
   SpectralMetadata<
     'spectral-flux',
@@ -48,8 +70,17 @@ export type SpectralFluxResult = FrameFeatureResult<
   >
 >;
 
-function validateSource(result: SpectrogramResult, quantity: SpectrogramResult['quantity']): void {
-  if (!result || result.transform !== 'stft' || result.layout !== 'frame-major' || result.quantity !== quantity) {
+/** Validate the input shape, coordinates, and values required by this transform. */
+function validateSource(
+  result: SpectrogramResult,
+  quantity: SpectrogramResult['quantity'],
+): void {
+  if (
+    !result ||
+    result.transform !== 'stft' ||
+    result.layout !== 'frame-major' ||
+    result.quantity !== quantity
+  ) {
     throw new TypeError(`Expected a frame-major STFT ${quantity} spectrogram`);
   }
 
@@ -94,7 +125,10 @@ function validateSource(result: SpectrogramResult, quantity: SpectrogramResult['
   }
 
   if (result.channelLabels !== undefined) {
-    if (!Array.isArray(result.channelLabels) || result.channelLabels.length !== result.channels.length) {
+    if (
+      !Array.isArray(result.channelLabels) ||
+      result.channelLabels.length !== result.channels.length
+    ) {
       throw new RangeError('Channel labels must match the channel count');
     }
 
@@ -106,10 +140,15 @@ function validateSource(result: SpectrogramResult, quantity: SpectrogramResult['
   }
 
   for (const channel of result.channels) {
-    validateNonnegativeSpectrogramChannel(channel, result.precision, frameCount * binCount);
+    validateNonnegativeSpectrogramChannel(
+      channel,
+      result.precision,
+      frameCount * binCount,
+    );
   }
 }
 
+/** Find the largest bin in a frame for stable normalized weighting. */
 function frameMaximum(channel: PcmSamples, offset: number, binCount: number): number {
   let maximum = 0;
 
@@ -119,6 +158,7 @@ function frameMaximum(channel: PcmSamples, offset: number, binCount: number): nu
   return maximum;
 }
 
+/** Calculate the magnitude-weighted mean bin index. */
 function centroidBin(channel: PcmSamples, offset: number, binCount: number) {
   const scale = frameMaximum(channel, offset, binCount);
   if (scale === 0) {
@@ -139,6 +179,7 @@ function centroidBin(channel: PcmSamples, offset: number, binCount: number) {
   return { scale, total, mean: weightedBins / total };
 }
 
+/** Calculate the magnitude-weighted bin spread about the centroid. */
 function bandwidthBin(channel: PcmSamples, offset: number, binCount: number): number {
   const { scale, total, mean } = centroidBin(channel, offset, binCount);
 
@@ -158,7 +199,13 @@ function bandwidthBin(channel: PcmSamples, offset: number, binCount: number): nu
   return deviationNorm / Math.sqrt(total);
 }
 
-function rolloffBin(channel: PcmSamples, offset: number, binCount: number, fraction: number): number {
+/** Find the first bin reaching the requested cumulative power fraction. */
+function rolloffBin(
+  channel: PcmSamples,
+  offset: number,
+  binCount: number,
+  fraction: number,
+): number {
   if (fraction === 1) {
     // Even power too small to affect the rounded sum must be included at fraction one.
     for (let bin = binCount - 1; bin >= 0; bin--) {
@@ -196,6 +243,7 @@ function rolloffBin(channel: PcmSamples, offset: number, binCount: number, fract
   return binCount - 1;
 }
 
+/** Calculate the distance between adjacent magnitude frames. */
 function fluxValue(channel: PcmSamples, offset: number, binCount: number): number {
   if (offset === 0) {
     // The first frame has no predecessor, so its flux is defined as zero.
@@ -221,26 +269,43 @@ function fluxValue(channel: PcmSamples, offset: number, binCount: number): numbe
   return scale * Math.sqrt(squaredSum);
 }
 
+/** Allocate and calculate one scalar spectral feature per frame. */
 function calculateSpectralFeature<Unit extends string | null, Feature>(
   result: SpectrogramResult,
   sourceQuantity: SpectrogramResult['quantity'],
   valueUnit: Unit,
   feature: Feature,
-  calculate: (channel: PcmSamples, offset: number, binCount: number, frequencyStep: number) => number,
+  calculate: (
+    channel: PcmSamples,
+    offset: number,
+    binCount: number,
+    frequencyStep: number,
+  ) => number,
   execution?: StftExecutionOptions,
 ) {
   validateSource(result, sourceQuantity);
   const { frameCount, binCount } = result.shape;
   // Pass the starting offset of each frame and retain the original frame timeline.
   return {
-    ...frameFeatureMetadata(result.sampleRate, frameCount, result.axes.time, valueUnit, result.channelLabels),
+    ...frameFeatureMetadata(
+      result.sampleRate,
+      frameCount,
+      result.axes.time,
+      valueUnit,
+      result.channelLabels,
+    ),
     configuration: { stft: { ...result.configuration }, feature },
     ...calculateFrameSeries(
       result.precision,
       frameCount,
       result.channels.length,
       (channelIndex, frameIndex) =>
-        calculate(result.channels[channelIndex], frameIndex * binCount, binCount, result.axes.frequency.step),
+        calculate(
+          result.channels[channelIndex],
+          frameIndex * binCount,
+          binCount,
+          result.axes.frequency.step,
+        ),
       execution,
     ),
   };
@@ -254,14 +319,17 @@ export function spectralCentroid(
   result: Extract<SpectrogramResult<'magnitude'>, { precision: 'float32' }>,
   execution?: StftExecutionOptions,
 ): Extract<SpectralCentroidResult, { precision: 'float32' }>;
+/** Compute magnitude-weighted mean frequency per frame preserving Float64 precision. */
 export function spectralCentroid(
   result: Extract<SpectrogramResult<'magnitude'>, { precision: 'float64' }>,
   execution?: StftExecutionOptions,
 ): Extract<SpectralCentroidResult, { precision: 'float64' }>;
+/** Compute magnitude-weighted mean frequency per frame preserving input precision. */
 export function spectralCentroid(
   result: SpectrogramResult<'magnitude'>,
   execution?: StftExecutionOptions,
 ): SpectralCentroidResult;
+/** Compute magnitude-weighted mean frequency per frame preserving input precision. */
 export function spectralCentroid(
   result: SpectrogramResult<'magnitude'>,
   execution?: StftExecutionOptions,
@@ -274,7 +342,8 @@ export function spectralCentroid(
       'magnitude',
       'hertz',
       { weighting: 'magnitude' } as const,
-      (channel, offset, binCount, frequencyStep) => centroidBin(channel, offset, binCount).mean * frequencyStep,
+      (channel, offset, binCount, frequencyStep) =>
+        centroidBin(channel, offset, binCount).mean * frequencyStep,
       execution,
     ),
   };
@@ -288,14 +357,17 @@ export function spectralBandwidth(
   result: Extract<SpectrogramResult<'magnitude'>, { precision: 'float32' }>,
   execution?: StftExecutionOptions,
 ): Extract<SpectralBandwidthResult, { precision: 'float32' }>;
+/** Compute magnitude-weighted frequency spread per frame preserving Float64 precision. */
 export function spectralBandwidth(
   result: Extract<SpectrogramResult<'magnitude'>, { precision: 'float64' }>,
   execution?: StftExecutionOptions,
 ): Extract<SpectralBandwidthResult, { precision: 'float64' }>;
+/** Compute magnitude-weighted frequency spread per frame preserving input precision. */
 export function spectralBandwidth(
   result: SpectrogramResult<'magnitude'>,
   execution?: StftExecutionOptions,
 ): SpectralBandwidthResult;
+/** Compute magnitude-weighted frequency spread per frame preserving input precision. */
 export function spectralBandwidth(
   result: SpectrogramResult<'magnitude'>,
   execution?: StftExecutionOptions,
@@ -308,7 +380,8 @@ export function spectralBandwidth(
       'magnitude',
       'hertz',
       { weighting: 'magnitude', order: 2 } as const,
-      (channel, offset, binCount, frequencyStep) => bandwidthBin(channel, offset, binCount) * frequencyStep,
+      (channel, offset, binCount, frequencyStep) =>
+        bandwidthBin(channel, offset, binCount) * frequencyStep,
       execution,
     ),
   };
@@ -323,16 +396,19 @@ export function spectralRolloff(
   options: SpectralRolloffOptions,
   execution?: StftExecutionOptions,
 ): Extract<SpectralRolloffResult, { precision: 'float32' }>;
+/** Find the cumulative power threshold frequency per frame preserving Float64 precision. */
 export function spectralRolloff(
   result: Extract<SpectrogramResult<'power'>, { precision: 'float64' }>,
   options: SpectralRolloffOptions,
   execution?: StftExecutionOptions,
 ): Extract<SpectralRolloffResult, { precision: 'float64' }>;
+/** Find the cumulative power threshold frequency per frame preserving input precision. */
 export function spectralRolloff(
   result: SpectrogramResult<'power'>,
   options: SpectralRolloffOptions,
   execution?: StftExecutionOptions,
 ): SpectralRolloffResult;
+/** Find the cumulative power threshold frequency per frame preserving input precision. */
 export function spectralRolloff(
   result: SpectrogramResult<'power'>,
   options: SpectralRolloffOptions,
@@ -350,7 +426,8 @@ export function spectralRolloff(
       'power',
       'hertz',
       { weighting: 'power', fraction } as const,
-      (channel, offset, binCount, frequencyStep) => rolloffBin(channel, offset, binCount, fraction) * frequencyStep,
+      (channel, offset, binCount, frequencyStep) =>
+        rolloffBin(channel, offset, binCount, fraction) * frequencyStep,
       execution,
     ),
   };
@@ -364,14 +441,17 @@ export function spectralFlux(
   result: Extract<SpectrogramResult<'magnitude'>, { precision: 'float32' }>,
   execution?: StftExecutionOptions,
 ): Extract<SpectralFluxResult, { precision: 'float32' }>;
+/** Compute the distance between successive magnitude frames preserving Float64 precision. */
 export function spectralFlux(
   result: Extract<SpectrogramResult<'magnitude'>, { precision: 'float64' }>,
   execution?: StftExecutionOptions,
 ): Extract<SpectralFluxResult, { precision: 'float64' }>;
+/** Compute the distance between successive magnitude frames preserving input precision. */
 export function spectralFlux(
   result: SpectrogramResult<'magnitude'>,
   execution?: StftExecutionOptions,
 ): SpectralFluxResult;
+/** Compute the distance between successive magnitude frames preserving input precision. */
 export function spectralFlux(
   result: SpectrogramResult<'magnitude'>,
   execution?: StftExecutionOptions,

@@ -1,8 +1,18 @@
+/** Measure decibel conversion agreement with stored references and write a validation report. */
+
 import { writeFileSync } from 'node:fs';
-import { decibelSpectrogram, magnitudeSpectrogram, powerSpectrogram, stft } from '../../packages/core/src/index.js';
+import {
+  decibelSpectrogram,
+  magnitudeSpectrogram,
+  powerSpectrogram,
+  stft,
+} from '../../packages/core/src/index.js';
 import { decodeStftFixture } from '../fixtures/stft-fixture.js';
 import references from '../fixtures/decibels.json';
-import { assertDecibelFixtureSource, referenceSpectrogram } from '../fixtures/decibel-fixture.js';
+import {
+  assertDecibelFixtureSource,
+  referenceSpectrogram,
+} from '../fixtures/decibel-fixture.js';
 import fixtures from '../fixtures/stft.json';
 
 const maxima: Record<string, number> = {};
@@ -17,6 +27,7 @@ for (const [fixtureIndex, fixture] of fixtures.fixtures.entries()) {
     ['power', powerSpectrogram],
   ] as const) {
     const linear = convert(source);
+    // Conversion-only measurements use stored linear inputs.
     const referenceSource = referenceSpectrogram(linear, fixtureIndex);
 
     for (const [configIndex, config] of references.configs.entries()) {
@@ -27,7 +38,10 @@ for (const [fixtureIndex, fixture] of fixtures.fixtures.entries()) {
         const key = `${path} | ${quantity} | ${fixture.outputPrecision}`;
 
         for (const [channelIndex, channel] of result.channels.entries()) {
-          const expected = references.fixtures[fixtureIndex]!.channels[channelIndex]![quantity][configIndex]!;
+          const expected =
+            references.fixtures[fixtureIndex]!.channels[channelIndex]![quantity][
+              configIndex
+            ]!;
 
           for (const [index, value] of expected.entries()) {
             maxima[key] = Math.max(maxima[key] ?? 0, Math.abs(channel[index]! - value));

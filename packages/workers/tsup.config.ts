@@ -1,3 +1,5 @@
+/** Builds browser entry points for the worker client and worker runtime. */
+
 import { defineConfig } from 'tsup';
 
 export default defineConfig({

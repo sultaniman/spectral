@@ -1,7 +1,10 @@
+/** Renders projected waveform envelope bars as SVG rectangles. */
+
 import type { WaveformEnvelopeResult } from '@spectral/core';
 import { createWaveformBars, type WaveformBarOptions } from '@spectral/visualization';
 import { SVG_NAMESPACE } from './svg.js';
 
+/** Waveform envelope and projected bar geometry settings. */
 export interface DrawWaveformOptions extends WaveformBarOptions {
   readonly envelope: WaveformEnvelopeResult;
 }

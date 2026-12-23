@@ -1,8 +1,15 @@
+/** Maps physical coordinates to directed display positions and back. */
+
 import { frequencyToMel, melToFrequency, type MelScale } from '@spectral/core';
 import type { NumericRange, PositionRange } from './ranges.js';
 
-export type FrequencyScale = 'linear' | 'log' | { readonly kind: 'mel'; readonly convention: MelScale };
+/** Frequency projection mode; Mel requires an explicit conversion convention. */
+export type FrequencyScale =
+  | 'linear'
+  | 'log'
+  | { readonly kind: 'mel'; readonly convention: MelScale };
 
+/** Bidirectional mapping between a physical domain and a directed position range. */
 export interface CoordinateScale {
   readonly domain: NumericRange;
   readonly range: PositionRange;
@@ -10,6 +17,7 @@ export interface CoordinateScale {
   fromPosition(position: number): number;
 }
 
+/** Build an invertible transformed scale while preserving exact endpoint mappings. */
 function createScale(
   domain: NumericRange,
   range: PositionRange,
@@ -83,12 +91,16 @@ function createScale(
   };
 }
 
+/** Reject unrepresentable scale coordinates before projection. */
 function validateFinite(value: number): void {
   if (!Number.isFinite(value)) throw new RangeError('Coordinate must be finite');
 }
 
 /** Maps coordinates to positions without clamping; ranges may descend. */
-export function createLinearScale(domain: NumericRange, range: PositionRange): CoordinateScale {
+export function createLinearScale(
+  domain: NumericRange,
+  range: PositionRange,
+): CoordinateScale {
   return createScale(
     domain,
     range,

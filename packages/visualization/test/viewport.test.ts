@@ -1,3 +1,5 @@
+/** Exercises viewport behavior and boundary cases. */
+
 import { describe, expect, it } from 'vitest';
 import { melSpectrogram, powerSpectrogram, stft, type PcmSignal } from '@spectral/core';
 import { createSpectrogramModel } from '../src/spectrogram.js';
@@ -13,7 +15,13 @@ function models(empty = false) {
     sampleUnit: null,
   };
   const power = powerSpectrogram(
-    stft(signal, { fftSize: 4, windowLength: 4, hopSize: 4, window: 'rectangular', precision: 'float64' }),
+    stft(signal, {
+      fftSize: 4,
+      windowLength: 4,
+      hopSize: 4,
+      window: 'rectangular',
+      precision: 'float64',
+    }),
   );
   const mel = melSpectrogram(power, {
     bandCount: 2,
@@ -37,8 +45,13 @@ describe('viewport model', () => {
         timeSeconds: { min: 0, max: 2 },
         frequencyHz: { min: 0, max: 4 },
       }),
-    ).toEqual({ frames: { start: 0, endExclusive: 4 }, bins: { start: 0, endExclusive: 2 } });
-    expect(createViewportModel(models(true).linear, { frequencyScale: 'linear' })).toBeUndefined();
+    ).toEqual({
+      frames: { start: 0, endExclusive: 4 },
+      bins: { start: 0, endExclusive: 2 },
+    });
+    expect(
+      createViewportModel(models(true).linear, { frequencyScale: 'linear' }),
+    ).toBeUndefined();
   });
 
   it('crops both axes, zooms around anchors and pans within the bounds', () => {
@@ -48,7 +61,10 @@ describe('viewport model', () => {
       frequencyBounds: { min: 1, max: 4 },
     })!;
     const initial = model.bounds;
-    const zoomed = model.zoom(initial, { time: { factor: 2, anchor: 0 }, frequency: { factor: 2 } });
+    const zoomed = model.zoom(initial, {
+      time: { factor: 2, anchor: 0 },
+      frequency: { factor: 2 },
+    });
     expect(zoomed.timeSeconds).toEqual({ min: 0.5, max: 1.25 });
     expect(zoomed.frequencyHz.min).toBeCloseTo(Math.SQRT2);
     expect(zoomed.frequencyHz.max).toBeCloseTo(2 * Math.SQRT2);
@@ -58,14 +74,23 @@ describe('viewport model', () => {
     expect(moved.frequencyHz.max).toBeCloseTo(2);
     expect(model.zoom(zoomed, {}).frequencyHz).toEqual(zoomed.frequencyHz);
     expect(model.pan(zoomed, { time: 0 })).toEqual(zoomed);
-    expect(initial).toEqual({ timeSeconds: { min: 0.5, max: 2 }, frequencyHz: { min: 1, max: 4 } });
+    expect(initial).toEqual({
+      timeSeconds: { min: 0.5, max: 2 },
+      frequencyHz: { min: 1, max: 4 },
+    });
   });
 
   it('maps to directed screen coordinates and finds cells at exact edges', () => {
     const axes = models().linear;
     const model = createViewportModel(axes, { frequencyScale: 'linear' })!;
-    const viewport: Viewport = { timeSeconds: { min: 0.5, max: 1.5 }, frequencyHz: { min: 1, max: 3 } };
-    const scales = model.scales(viewport, { time: { start: 10, end: 110 }, frequency: { start: 100, end: 0 } });
+    const viewport: Viewport = {
+      timeSeconds: { min: 0.5, max: 1.5 },
+      frequencyHz: { min: 1, max: 3 },
+    };
+    const scales = model.scales(viewport, {
+      time: { start: 10, end: 110 },
+      frequency: { start: 100, end: 0 },
+    });
     expect(scales.time.toPosition(1)).toBe(60);
     expect(scales.frequency.toPosition(1)).toBe(100);
     expect(scales.frequency.fromPosition(0)).toBe(3);
@@ -77,7 +102,10 @@ describe('viewport model', () => {
     const edge = melAxes.frequency.cellBounds(0).max;
     const melModel = createViewportModel(melAxes, { frequencyScale: 'linear' })!;
     expect(
-      melModel.visibleRanges({ timeSeconds: { min: 0, max: 0.5 }, frequencyHz: { min: edge, max: 4 } }).bins,
+      melModel.visibleRanges({
+        timeSeconds: { min: 0, max: 0.5 },
+        frequencyHz: { min: edge, max: 4 },
+      }).bins,
     ).toEqual({ start: 1, endExclusive: 2 });
   });
 
@@ -91,7 +119,10 @@ describe('viewport model', () => {
     expect(model.frequencyScale).toEqual({ kind: 'mel', convention: 'htk' });
     expect(
       model
-        .scales(model.bounds, { time: { start: 0, end: 1 }, frequency: { start: 0, end: 1 } })
+        .scales(model.bounds, {
+          time: { start: 0, end: 1 },
+          frequency: { start: 0, end: 1 },
+        })
         .frequency.toPosition(2),
     ).toBeGreaterThan(0.5);
   });
@@ -99,16 +130,26 @@ describe('viewport model', () => {
   it('rejects invalid bounds, viewports and operation options', () => {
     const axes = models().linear;
     expect(() => createViewportModel(axes, { frequencyScale: 'log' })).toThrow();
-    expect(() => createViewportModel(axes, { frequencyScale: 'linear', timeBounds: { min: -1, max: 1 } })).toThrow();
     expect(() =>
-      createViewportModel(axes, { frequencyScale: 'linear', frequencyBounds: { min: 2, max: 2 } }),
+      createViewportModel(axes, {
+        frequencyScale: 'linear',
+        timeBounds: { min: -1, max: 1 },
+      }),
+    ).toThrow();
+    expect(() =>
+      createViewportModel(axes, {
+        frequencyScale: 'linear',
+        frequencyBounds: { min: 2, max: 2 },
+      }),
     ).toThrow();
     const model = createViewportModel(axes, { frequencyScale: 'linear' })!;
     const bad = { ...model.bounds, frequencyHz: { min: -1, max: 2 } };
     expect(() => model.zoom(bad, { time: { factor: 2 } })).toThrow();
     expect(() => model.pan(bad, {})).toThrow();
     expect(() => model.visibleRanges(bad)).toThrow();
-    expect(() => model.scales(bad, { time: { start: 0, end: 1 }, frequency: { start: 0, end: 1 } })).toThrow();
+    expect(() =>
+      model.scales(bad, { time: { start: 0, end: 1 }, frequency: { start: 0, end: 1 } }),
+    ).toThrow();
     expect(() => model.zoom(model.bounds, { time: { factor: 0 } })).toThrow();
     expect(() => model.zoom(model.bounds, { time: { factor: 2, anchor: 2 } })).toThrow();
     expect(() => model.pan(model.bounds, { time: NaN })).toThrow();

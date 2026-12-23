@@ -1,6 +1,9 @@
+/** @file STFT settings, coordinate metadata, and buffer contracts. */
+
 import type { PcmSamples, PcmSignal, Precision } from '../pcm.js';
 import type { StftWindow } from '../dsp/window.js';
 
+/** Settings for left-aligned, one-sided STFT analysis. */
 export interface StftOptions {
   /** Transform length, including any padding beyond the window. */
   readonly fftSize: number;
@@ -13,6 +16,7 @@ export interface StftOptions {
   readonly precision: Precision;
 }
 
+/** Resource limits for analysis result allocation. */
 export interface StftExecutionOptions {
   /** Limit on result value buffers in bytes. Default: 128 MiB. */
   readonly maxOutputBytes?: number;
@@ -33,6 +37,7 @@ export interface UniformAxis<Unit extends AxisUnit> {
   readonly unit: Unit;
 }
 
+/** Coordinates and conventions shared by both STFT precisions. */
 export interface StftResultMetadata {
   readonly transform: 'stft';
   readonly quantity: 'complex-coefficient';
@@ -57,11 +62,13 @@ export interface StftResultMetadata {
   };
 }
 
+/** STFT coefficients stored in Float32 channel buffers. */
 export interface Float32StftResult extends StftResultMetadata {
   readonly precision: 'float32';
   readonly channels: readonly StftChannelData<Float32Array>[];
 }
 
+/** STFT coefficients stored in Float64 channel buffers. */
 export interface Float64StftResult extends StftResultMetadata {
   readonly precision: 'float64';
   readonly channels: readonly StftChannelData<Float64Array>[];
@@ -77,6 +84,7 @@ export interface StftBlock {
   readonly pcm: PcmSignal;
 }
 
+/** A contiguous range of STFT frames and its result. */
 export interface StftChunk<R = StftResult> {
   readonly startFrame: number;
   readonly result: R;

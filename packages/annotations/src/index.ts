@@ -1,5 +1,16 @@
-export { createAnnotation, createTextualBody, annotationRegionFromSelection } from './model.js';
-export type { Annotation, AnnotationOptions, AnnotationRange, AnnotationRegion } from './model.js';
+/** @file Public native annotation and Web Annotation interchange APIs. */
+
+export {
+  createAnnotation,
+  createTextualBody,
+  annotationRegionFromSelection,
+} from './model.js';
+export type {
+  Annotation,
+  AnnotationOptions,
+  AnnotationRange,
+  AnnotationRegion,
+} from './model.js';
 export type { JsonObject, JsonValue } from './json.js';
 export {
   W3C_ANNOTATION_CONTEXT,

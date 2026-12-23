@@ -1,6 +1,12 @@
+/** Exercises axes behavior and boundary cases. */
+
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { createLinearFrequencyAxis, createMelFrequencyAxis, createTimeAxis } from '../src/axes.js';
+import {
+  createLinearFrequencyAxis,
+  createMelFrequencyAxis,
+  createTimeAxis,
+} from '../src/axes.js';
 
 describe('time axes', () => {
   it('uses the supplied origin, half-open cells, and excludes the end', () => {
@@ -30,12 +36,21 @@ describe('time axes', () => {
   });
 
   it('rejects invalid counts, axes, and unrepresentable extents', () => {
-    expect(() => createTimeAxis({ unit: 'seconds', start: 0, step: 0 }, 1)).toThrow(RangeError);
-    expect(() => createTimeAxis({ unit: 'seconds', start: 0, step: 1 }, 1.5)).toThrow(RangeError);
-    expect(() => createTimeAxis({ unit: 'seconds', start: 1e20, step: 1 }, 1)).toThrow(RangeError);
-    expect(() => createTimeAxis({ unit: 'seconds', start: Number.MAX_VALUE, step: Number.MAX_VALUE }, 1)).toThrow(
+    expect(() => createTimeAxis({ unit: 'seconds', start: 0, step: 0 }, 1)).toThrow(
       RangeError,
     );
+    expect(() => createTimeAxis({ unit: 'seconds', start: 0, step: 1 }, 1.5)).toThrow(
+      RangeError,
+    );
+    expect(() => createTimeAxis({ unit: 'seconds', start: 1e20, step: 1 }, 1)).toThrow(
+      RangeError,
+    );
+    expect(() =>
+      createTimeAxis(
+        { unit: 'seconds', start: Number.MAX_VALUE, step: Number.MAX_VALUE },
+        1,
+      ),
+    ).toThrow(RangeError);
   });
 });
 
@@ -51,14 +66,21 @@ describe('frequency axes', () => {
     for (let index = 0; index < axis.count; index++) {
       expect(axis.indexAt(axis.coordinateAt(index))).toBe(index);
       expect(axis.indexAt(axis.cellBounds(index).min)).toBe(index);
-      if (index < axis.count - 1) expect(axis.indexAt(axis.cellBounds(index).max)).toBe(index + 1);
+      if (index < axis.count - 1)
+        expect(axis.indexAt(axis.cellBounds(index).max)).toBe(index + 1);
     }
   });
 
   it('rejects invalid or degenerate uniform frequency metadata', () => {
-    expect(() => createLinearFrequencyAxis({ unit: 'hertz', start: -1, step: 1 }, 2)).toThrow(RangeError);
-    expect(() => createLinearFrequencyAxis({ unit: 'hertz', start: 0, step: 1 }, 1)).toThrow(RangeError);
-    expect(() => createLinearFrequencyAxis({ unit: 'hertz', start: 1e20, step: 1 }, 2)).toThrow(RangeError);
+    expect(() =>
+      createLinearFrequencyAxis({ unit: 'hertz', start: -1, step: 1 }, 2),
+    ).toThrow(RangeError);
+    expect(() =>
+      createLinearFrequencyAxis({ unit: 'hertz', start: 0, step: 1 }, 1),
+    ).toThrow(RangeError);
+    expect(() =>
+      createLinearFrequencyAxis({ unit: 'hertz', start: 1e20, step: 1 }, 2),
+    ).toThrow(RangeError);
   });
 
   it('maps nonuniform Mel centers using midpoint cells and outer filter points', () => {
@@ -85,9 +107,15 @@ describe('frequency axes', () => {
   });
 
   it('rejects malformed, mismatched, or unrepresentable Mel metadata', () => {
-    expect(() => createMelFrequencyAxis(new Float64Array([]), new Float64Array([0, 1]))).toThrow(RangeError);
-    expect(() => createMelFrequencyAxis(new Float64Array([1]), new Float64Array([0, 2, 3]))).toThrow(RangeError);
-    expect(() => createMelFrequencyAxis(new Float64Array([1]), new Float64Array([0, 1, 1]))).toThrow(RangeError);
+    expect(() =>
+      createMelFrequencyAxis(new Float64Array([]), new Float64Array([0, 1])),
+    ).toThrow(RangeError);
+    expect(() =>
+      createMelFrequencyAxis(new Float64Array([1]), new Float64Array([0, 2, 3])),
+    ).toThrow(RangeError);
+    expect(() =>
+      createMelFrequencyAxis(new Float64Array([1]), new Float64Array([0, 1, 1])),
+    ).toThrow(RangeError);
     expect(() =>
       createMelFrequencyAxis(
         new Float64Array([1, 1 + Number.EPSILON]),
@@ -95,7 +123,10 @@ describe('frequency axes', () => {
       ),
     ).toThrow(RangeError);
     expect(() =>
-      createMelFrequencyAxis(new Float32Array([1]) as unknown as Float64Array, new Float64Array([0, 1, 2])),
+      createMelFrequencyAxis(
+        new Float32Array([1]) as unknown as Float64Array,
+        new Float64Array([0, 1, 2]),
+      ),
     ).toThrow(TypeError);
   });
 });

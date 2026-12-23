@@ -1,14 +1,24 @@
+/** Finds axis cells intersecting a physical coordinate range. */
+
 import type { AxisModel } from './axes.js';
 import type { NumericRange } from './ranges.js';
 
+/** Half-open index interval, with an exclusive end. */
 export interface IndexRange {
   readonly start: number;
   readonly endExclusive: number;
 }
 
 /** Returns the cells with positive-width intersection with the requested coordinate range. */
-export function visibleCellRange(axis: AxisModel<'seconds' | 'hertz'>, range: NumericRange): IndexRange {
-  if (!Number.isFinite(range.min) || !Number.isFinite(range.max) || range.min >= range.max) {
+export function visibleCellRange(
+  axis: AxisModel<'seconds' | 'hertz'>,
+  range: NumericRange,
+): IndexRange {
+  if (
+    !Number.isFinite(range.min) ||
+    !Number.isFinite(range.max) ||
+    range.min >= range.max
+  ) {
     throw new RangeError('Invalid coordinate range');
   }
 
@@ -27,8 +37,10 @@ export function visibleCellRange(axis: AxisModel<'seconds' | 'hertz'>, range: Nu
   }
 
   const upperIndex = axis.indexAt(max);
-  if (upperIndex === undefined) throw new RangeError('Axis does not cover the visible range');
+  if (upperIndex === undefined)
+    throw new RangeError('Axis does not cover the visible range');
 
-  const endExclusive = axis.cellBounds(upperIndex).min === max ? upperIndex : upperIndex + 1;
+  const endExclusive =
+    axis.cellBounds(upperIndex).min === max ? upperIndex : upperIndex + 1;
   return { start, endExclusive };
 }

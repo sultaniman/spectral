@@ -1,3 +1,5 @@
+/** Measure MFCC agreement with stored DCT-II references and write a validation report. */
+
 import { writeFileSync } from 'node:fs';
 import { assertMfccSource, evaluateMfcc } from '../fixtures/mfcc-fixture.js';
 import references from '../fixtures/mfcc.json';
@@ -12,12 +14,16 @@ for (const fixture of references.fixtures) {
     ['isolated', isolated],
     ['end-to-end', endToEnd],
   ] as const) {
-    const maximum = (maxima[`${path}/${result.precision}`] ??= { absolute: 0, scaled: 0 });
+    const maximum = (maxima[`${path}/${result.precision}`] ??= {
+      absolute: 0,
+      scaled: 0,
+    });
 
     for (const [channelIndex, expected] of fixture.channels.entries()) {
       for (const [index, value] of expected.entries()) {
         const error = Math.abs(result.channels[channelIndex]![index]! - value);
         maximum.absolute = Math.max(maximum.absolute, error);
+        // Scale large coefficients while retaining an absolute bound near zero.
         maximum.scaled = Math.max(maximum.scaled, error / Math.max(1, Math.abs(value)));
       }
     }

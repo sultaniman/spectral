@@ -1,3 +1,5 @@
+/** Load committed Mel reference data and reconstruct the inputs needed for numerical comparisons. */
+
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import {
@@ -13,6 +15,7 @@ import stftReferences from './stft.json';
 
 const sources = [...stftReferences.fixtures, ...references.denseSources];
 
+/** Check the STFT source hash and the Mel fixture structure. */
 export function assertMelSource(): void {
   const source = readFileSync(new URL('./stft.json', import.meta.url));
   if (createHash('sha256').update(source).digest('hex') !== references.sourceSha256) {
@@ -20,7 +23,10 @@ export function assertMelSource(): void {
   }
 
   // Dense sources exercise both a wide and a narrow frequency range.
-  if (references.fixtures.length !== (sources.length + references.denseSources.length) * 4) {
+  if (
+    references.fixtures.length !==
+    (sources.length + references.denseSources.length) * 4
+  ) {
     throw new Error('Mel fixture count does not match sources');
   }
 
@@ -35,10 +41,12 @@ export function assertMelSource(): void {
   }
 }
 
+/** Convert stored complex coefficients to power at the source precision. */
 function referencePower(
   linear: SpectrogramResult<'power'>,
   source: (typeof sources)[number],
 ): SpectrogramResult<'power'> {
+  // Recreate power from the quantized complex coefficients for the isolated projection.
   const power = source.outputs.map(({ real, imaginary }) =>
     real.map((value, index) => value * value + imaginary[index] * imaginary[index]),
   );
@@ -49,10 +57,14 @@ function referencePower(
   return { ...linear, channels: power.map((channel) => new Float64Array(channel)) };
 }
 
+/** Compare Mel projection from reference power with the complete PCM pipeline. */
 export function evaluateMel(fixture: (typeof references.fixtures)[number]) {
   const sourceFixture = sources[fixture.sourceIndex]!;
   const decoded = decodeStftFixture(sourceFixture);
-  const source = stft({ ...decoded.input, sampleRate: fixture.sampleRate }, decoded.options);
+  const source = stft(
+    { ...decoded.input, sampleRate: fixture.sampleRate },
+    decoded.options,
+  );
   const sourcePower = powerSpectrogram(source);
   const options = fixture.options as MelOptions;
   return {

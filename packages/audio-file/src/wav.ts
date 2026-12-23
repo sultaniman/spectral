@@ -1,3 +1,5 @@
+/** @file RIFF/WAVE format and metadata parsing. */
+
 import { readIdentifier } from './binary.js';
 import { AudioFileError } from './errors.js';
 import type { AudioFileMetadata } from './metadata.js';
@@ -26,22 +28,34 @@ interface WavFormat {
   blockAlign: number;
 }
 
+/** Report a malformed or truncated RIFF/WAV structure using the public error code. */
 function invalidWav(): never {
   throw new AudioFileError('malformed-file', 'Invalid or truncated WAV file');
 }
 
 /** Route a truncated RIFF header to the WAV parser so it can report a malformed file. */
 export function hasWavSignature(bytes: DataView): boolean {
-  if (bytes.byteLength < CHUNK_ID_BYTES || readIdentifier(bytes, 0, CHUNK_ID_BYTES) !== 'RIFF') return false;
+  if (
+    bytes.byteLength < CHUNK_ID_BYTES ||
+    readIdentifier(bytes, 0, CHUNK_ID_BYTES) !== 'RIFF'
+  )
+    return false;
 
-  return bytes.byteLength < WAVE_HEADER_BYTES || readIdentifier(bytes, CHUNK_HEADER_BYTES, CHUNK_ID_BYTES) === 'WAVE';
+  return (
+    bytes.byteLength < WAVE_HEADER_BYTES ||
+    readIdentifier(bytes, CHUNK_HEADER_BYTES, CHUNK_ID_BYTES) === 'WAVE'
+  );
 }
 
+/** Validate a supported WAVE format chunk. */
 function readFormat(bytes: DataView, offset: number): WavFormat {
   // The base fmt chunk stores its numeric fields in little-endian order.
   const encoding = bytes.getUint16(offset, true);
   if (encoding !== PCM_INTEGER && encoding !== IEEE_FLOAT) {
-    throw new AudioFileError('unsupported-encoding', `Unsupported WAV encoding: ${encoding}`);
+    throw new AudioFileError(
+      'unsupported-encoding',
+      `Unsupported WAV encoding: ${encoding}`,
+    );
   }
 
   const channelCount = bytes.getUint16(offset + FORMAT_CHANNEL_COUNT_OFFSET, true);
@@ -52,13 +66,21 @@ function readFormat(bytes: DataView, offset: number): WavFormat {
 
   const supportedBitDepths = encoding === PCM_INTEGER ? [8, 16, 24, 32] : [32, 64];
   if (!supportedBitDepths.includes(bitDepth)) {
-    throw new AudioFileError('unsupported-encoding', `Unsupported WAV bit depth: ${bitDepth}`);
+    throw new AudioFileError(
+      'unsupported-encoding',
+      `Unsupported WAV bit depth: ${bitDepth}`,
+    );
   }
 
   // Block alignment is the byte width of one sample frame across all channels.
   // Byte rate is that frame width multiplied by frames per second.
   const bytesPerFrame = channelCount * (bitDepth / BITS_PER_BYTE);
-  if (channelCount === 0 || sampleRate === 0 || blockAlign !== bytesPerFrame || byteRate !== sampleRate * blockAlign) {
+  if (
+    channelCount === 0 ||
+    sampleRate === 0 ||
+    blockAlign !== bytesPerFrame ||
+    byteRate !== sampleRate * blockAlign
+  ) {
     invalidWav();
   }
 
@@ -97,7 +119,8 @@ export function parseWavMetadata(bytes: DataView): AudioFileMetadata {
     const paddedEnd = payloadEnd + (chunkSize % 2);
 
     // Some writers omit the padding byte after the final audio data chunk.
-    const endsWithUnpaddedData = chunkId === 'data' && payloadEnd === riffEnd && payloadEnd === bytes.byteLength;
+    const endsWithUnpaddedData =
+      chunkId === 'data' && payloadEnd === riffEnd && payloadEnd === bytes.byteLength;
     if (paddedEnd > riffEnd && !endsWithUnpaddedData) invalidWav();
 
     if (chunkId === 'fmt ') {
@@ -117,7 +140,11 @@ export function parseWavMetadata(bytes: DataView): AudioFileMetadata {
     chunkOffset = paddedEnd;
   }
 
-  if (format === undefined || dataSize === undefined || dataSize % format.blockAlign !== 0) {
+  if (
+    format === undefined ||
+    dataSize === undefined ||
+    dataSize % format.blockAlign !== 0
+  ) {
     invalidWav();
   }
 

@@ -1,3 +1,5 @@
+/** @file Verifies spectral features behavior and contracts. */
+
 import { describe, expect, it } from 'vitest';
 import {
   magnitudeSpectrogram,
@@ -22,7 +24,13 @@ function magnitude(channels: number[][], sampleRate = 8) {
         sampleUnit: 'V',
         channelLabels: channels.map((_, index) => `channel ${index}`),
       },
-      { fftSize: 4, windowLength: 4, hopSize: 4, window: 'rectangular', precision: 'float64' },
+      {
+        fftSize: 4,
+        windowLength: 4,
+        hopSize: 4,
+        window: 'rectangular',
+        precision: 'float64',
+      },
     ),
   );
   result.channels.forEach((channel, index) => channel.set(channels[index]));
@@ -75,15 +83,21 @@ describe('spectral rolloff', () => {
       [1, 1, 2, 0, 0, 0],
       [0, 3, 0, 1, 0, 1],
     ]);
-    expect(spectralRolloff(input, { fraction: 0.5 }).channels.map((channel) => [...channel])).toEqual([
+    expect(
+      spectralRolloff(input, { fraction: 0.5 }).channels.map((channel) => [...channel]),
+    ).toEqual([
       [2, 0],
       [2, 0],
     ]);
-    expect(spectralRolloff(input, { fraction: 0.51 }).channels.map((channel) => [...channel])).toEqual([
+    expect(
+      spectralRolloff(input, { fraction: 0.51 }).channels.map((channel) => [...channel]),
+    ).toEqual([
       [4, 0],
       [2, 4],
     ]);
-    expect(spectralRolloff(input, { fraction: 1 }).channels.map((channel) => [...channel])).toEqual([
+    expect(
+      spectralRolloff(input, { fraction: 1 }).channels.map((channel) => [...channel]),
+    ).toEqual([
       [4, 0],
       [2, 4],
     ]);
@@ -94,19 +108,28 @@ describe('spectral rolloff', () => {
       [Number.MAX_VALUE, Number.MAX_VALUE, 0],
       [Number.MAX_VALUE, 0, Number.MIN_VALUE],
     ]);
-    expect(spectralRolloff(input, { fraction: 0.75 }).channels.map((channel) => [...channel])).toEqual([[2], [0]]);
-    expect(spectralRolloff(input, { fraction: 1 }).channels.map((channel) => [...channel])).toEqual([[2], [4]]);
+    expect(
+      spectralRolloff(input, { fraction: 0.75 }).channels.map((channel) => [...channel]),
+    ).toEqual([[2], [0]]);
+    expect(
+      spectralRolloff(input, { fraction: 1 }).channels.map((channel) => [...channel]),
+    ).toEqual([[2], [4]]);
   });
 
   it('retains the lower bin at an unequal-weight cumulative threshold', () => {
     const input = power([[1, 9, 0]]);
     expect(spectralRolloff(input, { fraction: 0.1 }).channels[0][0]).toBe(0);
-    expect(spectralRolloff(input, { fraction: 0.10000000000000002 }).channels[0][0]).toBe(2);
+    expect(spectralRolloff(input, { fraction: 0.10000000000000002 }).channels[0][0]).toBe(
+      2,
+    );
   });
 
-  it.each([0, -0.5, 1.01, NaN, Infinity, -Infinity])('rejects invalid fraction %s', (fraction) => {
-    expect(() => spectralRolloff(power([[1, 2, 3]]), { fraction })).toThrow(RangeError);
-  });
+  it.each([0, -0.5, 1.01, NaN, Infinity, -Infinity])(
+    'rejects invalid fraction %s',
+    (fraction) => {
+      expect(() => spectralRolloff(power([[1, 2, 3]]), { fraction })).toThrow(RangeError);
+    },
+  );
 });
 
 describe('spectral flux', () => {
@@ -126,7 +149,11 @@ describe('spectral flux', () => {
     expect(spectralFlux(input).channels[0][1]).toBe(huge);
     input.channels[0].set([huge, huge, 0], 3);
     expect(() => spectralFlux(input)).toThrow(RangeError);
-    const single = { ...input, precision: 'float32' as const, channels: [new Float32Array([0, 0, 0, 3e38, 3e38, 0])] };
+    const single = {
+      ...input,
+      precision: 'float32' as const,
+      channels: [new Float32Array([0, 0, 0, 3e38, 3e38, 0])],
+    };
     expect(() => spectralFlux(single)).toThrow(RangeError);
     single.channels[0].set([3e38, 0, 0], 3);
     expect(spectralFlux(single).channels[0][1]).toBe(Math.fround(3e38));
@@ -140,7 +167,11 @@ describe('spectral frame feature contracts', () => {
     const bandwidth = spectralBandwidth(input);
     const rolloff = spectralRolloff(power([[1, 2, 3, 3, 2, 1]]), { fraction: 0.85 });
     const flux = spectralFlux(input);
-    const single = { ...input, precision: 'float32' as const, channels: [new Float32Array(input.channels[0])] };
+    const single = {
+      ...input,
+      precision: 'float32' as const,
+      channels: [new Float32Array(input.channels[0])],
+    };
     expect(spectralCentroid(single).channels[0]).toBeInstanceOf(Float32Array);
     for (const result of [centroid, bandwidth, rolloff, flux]) {
       expect(result.shape).toEqual({ frameCount: 2 });
@@ -179,7 +210,9 @@ describe('spectral frame feature contracts', () => {
       transform: 'spectral-flux',
       quantity: 'spectral-flux',
       valueUnit: 'V',
-      configuration: { feature: { weighting: 'magnitude', norm: 'l2', firstFrame: 'zero' } },
+      configuration: {
+        feature: { weighting: 'magnitude', norm: 'l2', firstFrame: 'zero' },
+      },
     });
   });
 
@@ -192,7 +225,13 @@ describe('spectral frame feature contracts', () => {
         precision: 'float32',
         sampleUnit: null,
       },
-      { fftSize: 4, windowLength: 4, hopSize: 2, window: 'rectangular', precision: 'float32' },
+      {
+        fftSize: 4,
+        windowLength: 4,
+        hopSize: 2,
+        window: 'rectangular',
+        precision: 'float32',
+      },
     );
     const magnitudes = magnitudeSpectrogram(result);
     const powers = powerSpectrogram(result);
@@ -233,16 +272,23 @@ describe('spectral frame feature contracts', () => {
       { channels: [new Float64Array([1, 2, Infinity])] },
     ];
     for (const corruption of corruptions) {
-      const corrupted = { ...input, ...corruption } as unknown as SpectrogramResult<'magnitude'>;
+      const corrupted = {
+        ...input,
+        ...corruption,
+      } as unknown as SpectrogramResult<'magnitude'>;
       expect(() => spectralCentroid(corrupted)).toThrow();
       expect(() => spectralBandwidth(corrupted)).toThrow();
       expect(() => spectralFlux(corrupted)).toThrow();
       if (corruption.quantity === undefined) {
-        expect(() => spectralRolloff({ ...corrupted, quantity: 'power' }, { fraction: 0.8 })).toThrow();
+        expect(() =>
+          spectralRolloff({ ...corrupted, quantity: 'power' }, { fraction: 0.8 }),
+        ).toThrow();
       }
     }
 
-    expect(() => spectralRolloff(input as unknown as SpectrogramResult<'power'>, { fraction: 0.85 })).toThrow();
+    expect(() =>
+      spectralRolloff(input as unknown as SpectrogramResult<'power'>, { fraction: 0.85 }),
+    ).toThrow();
   });
 
   it('budgets scalar outputs across channels and accepts empty input with a zero budget', () => {
@@ -254,19 +300,31 @@ describe('spectral frame feature contracts', () => {
     for (const feature of [spectralCentroid, spectralBandwidth, spectralFlux]) {
       expect(() => feature(input, { maxOutputBytes: 31 })).toThrow(RangeError);
       expect(feature(input, { maxOutputBytes: 32 }).channels).toHaveLength(2);
-      expect(feature(empty, { maxOutputBytes: 0 }).channels.map((channel) => [...channel])).toEqual([[], []]);
+      expect(
+        feature(empty, { maxOutputBytes: 0 }).channels.map((channel) => [...channel]),
+      ).toEqual([[], []]);
     }
 
-    expect(() => spectralRolloff({ ...input, quantity: 'power' }, { fraction: 0.8 }, { maxOutputBytes: 31 })).toThrow(
-      RangeError,
-    );
+    expect(() =>
+      spectralRolloff(
+        { ...input, quantity: 'power' },
+        { fraction: 0.8 },
+        { maxOutputBytes: 31 },
+      ),
+    ).toThrow(RangeError);
     expect(
-      spectralRolloff({ ...input, quantity: 'power' }, { fraction: 0.8 }, { maxOutputBytes: 32 }).channels,
+      spectralRolloff(
+        { ...input, quantity: 'power' },
+        { fraction: 0.8 },
+        { maxOutputBytes: 32 },
+      ).channels,
     ).toHaveLength(2);
     expect(
-      spectralRolloff({ ...empty, quantity: 'power' }, { fraction: 0.8 }, { maxOutputBytes: 0 }).channels.map(
-        (channel) => [...channel],
-      ),
+      spectralRolloff(
+        { ...empty, quantity: 'power' },
+        { fraction: 0.8 },
+        { maxOutputBytes: 0 },
+      ).channels.map((channel) => [...channel]),
     ).toEqual([[], []]);
   });
 });

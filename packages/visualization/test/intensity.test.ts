@@ -1,6 +1,12 @@
+/** Exercises intensity behavior and boundary cases. */
+
 import { describe, expect, it } from 'vitest';
 import { decibelSpectrogram, magnitudeSpectrogram, stft } from '@spectral/core';
-import { createDecibelRange, createIntensityMapper, type IntensityMappingOptions } from '../src/intensity.js';
+import {
+  createDecibelRange,
+  createIntensityMapper,
+  type IntensityMappingOptions,
+} from '../src/intensity.js';
 
 describe('intensity mapping', () => {
   it('maps and clamps signed stored values before subtracting', () => {
@@ -10,20 +16,35 @@ describe('intensity mapping', () => {
     expect(mapper.toIntensity(-40)).toBe(0.5);
     expect(mapper.toIntensity(0)).toBe(1);
     expect(mapper.toIntensity(Number.MAX_VALUE)).toBe(1);
-    for (const value of [NaN, Infinity, -Infinity]) expect(() => mapper.toIntensity(value)).toThrow(RangeError);
+    for (const value of [NaN, Infinity, -Infinity])
+      expect(() => mapper.toIntensity(value)).toThrow(RangeError);
   });
 
   it('converts raw magnitude and power with their own squared references', () => {
     const range = { min: -80, max: 0 };
-    const magnitude = createIntensityMapper({ mode: 'decibels', sourceQuantity: 'magnitude', reference: 2, range });
-    const power = createIntensityMapper({ mode: 'decibels', sourceQuantity: 'power', reference: 4, range });
+    const magnitude = createIntensityMapper({
+      mode: 'decibels',
+      sourceQuantity: 'magnitude',
+      reference: 2,
+      range,
+    });
+    const power = createIntensityMapper({
+      mode: 'decibels',
+      sourceQuantity: 'power',
+      reference: 4,
+      range,
+    });
     for (const value of [0, 0.0002, 0.02, 0.2, 2, 20]) {
-      expect(magnitude.toIntensity(value)).toBeCloseTo(power.toIntensity(value * value), 12);
+      expect(magnitude.toIntensity(value)).toBeCloseTo(
+        power.toIntensity(value * value),
+        12,
+      );
     }
 
     expect(magnitude.toIntensity(0)).toBe(0);
     expect(magnitude.toIntensity(2)).toBe(1);
-    for (const value of [-1, NaN, Infinity, -Infinity]) expect(() => magnitude.toIntensity(value)).toThrow(RangeError);
+    for (const value of [-1, NaN, Infinity, -Infinity])
+      expect(() => magnitude.toIntensity(value)).toThrow(RangeError);
   });
 
   it('supports positive dB windows and extreme ratios', () => {
@@ -51,7 +72,12 @@ describe('intensity mapping', () => {
   it('agrees with core float64 dB conversion when mapping stored dB', () => {
     const range = { min: -100, max: 20 };
     const stored = createIntensityMapper({ mode: 'stored', range });
-    const raw = createIntensityMapper({ mode: 'decibels', sourceQuantity: 'magnitude', reference: 3, range });
+    const raw = createIntensityMapper({
+      mode: 'decibels',
+      sourceQuantity: 'magnitude',
+      reference: 3,
+      range,
+    });
     const coefficients = stft(
       {
         frameCount: 4,
@@ -60,18 +86,31 @@ describe('intensity mapping', () => {
         precision: 'float64',
         channels: [new Float64Array([1, 0, 0, 0])],
       },
-      { fftSize: 4, windowLength: 4, hopSize: 4, window: 'rectangular', precision: 'float64' },
+      {
+        fftSize: 4,
+        windowLength: 4,
+        hopSize: 4,
+        window: 'rectangular',
+        precision: 'float64',
+      },
     );
     const source = magnitudeSpectrogram(coefficients);
     const decibels = decibelSpectrogram(source, { reference: 3, floorDb: -100 });
     for (const [index, value] of source.channels[0].entries()) {
-      expect(stored.toIntensity(decibels.channels[0][index])).toBe(raw.toIntensity(value));
+      expect(stored.toIntensity(decibels.channels[0][index])).toBe(
+        raw.toIntensity(value),
+      );
     }
   });
 
   it('snapshots input options and range', () => {
     const range = { min: -80, max: 0 };
-    const options = { mode: 'decibels' as const, sourceQuantity: 'magnitude' as const, reference: 1, range };
+    const options = {
+      mode: 'decibels' as const,
+      sourceQuantity: 'magnitude' as const,
+      reference: 1,
+      range,
+    };
     const mapper = createIntensityMapper(options);
     range.min = -20;
     range.max = 20;
@@ -86,10 +125,17 @@ describe('intensity mapping', () => {
   });
 
   it('rejects malformed configuration and unrepresentable ranges', () => {
-    const invalid = (value: unknown) => createIntensityMapper(value as IntensityMappingOptions);
-    for (const value of [null, {}, { mode: 'bad' }]) expect(() => invalid(value)).toThrow(TypeError);
+    const invalid = (value: unknown) =>
+      createIntensityMapper(value as IntensityMappingOptions);
+    for (const value of [null, {}, { mode: 'bad' }])
+      expect(() => invalid(value)).toThrow(TypeError);
     expect(() =>
-      invalid({ mode: 'decibels', sourceQuantity: 'bad', reference: 1, range: { min: -1, max: 0 } }),
+      invalid({
+        mode: 'decibels',
+        sourceQuantity: 'bad',
+        reference: 1,
+        range: { min: -1, max: 0 },
+      }),
     ).toThrow(TypeError);
     for (const range of [
       null,
@@ -104,7 +150,12 @@ describe('intensity mapping', () => {
     }
     for (const reference of [0, -1, NaN, Infinity]) {
       expect(() =>
-        invalid({ mode: 'decibels', sourceQuantity: 'power', reference, range: { min: -80, max: 0 } }),
+        invalid({
+          mode: 'decibels',
+          sourceQuantity: 'power',
+          reference,
+          range: { min: -80, max: 0 },
+        }),
       ).toThrow(RangeError);
     }
   });

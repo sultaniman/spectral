@@ -1,9 +1,21 @@
+/** Exercises canvas size behavior and boundary cases. */
+
 import { describe, expect, it } from 'vitest';
-import { calculateCanvasDimensions, checkRasterSize, resizeCanvas } from '../src/canvas-size.js';
+import {
+  calculateCanvasDimensions,
+  checkRasterSize,
+  resizeCanvas,
+} from '../src/canvas-size.js';
 
 describe('calculateCanvasDimensions', () => {
   it('rounds each CSS dimension at a fractional pixel ratio', () => {
-    expect(calculateCanvasDimensions({ cssWidth: 100.4, cssHeight: 50, devicePixelRatio: 1.25 })).toEqual({
+    expect(
+      calculateCanvasDimensions({
+        cssWidth: 100.4,
+        cssHeight: 50,
+        devicePixelRatio: 1.25,
+      }),
+    ).toEqual({
       cssWidth: 100.4,
       cssHeight: 50,
       devicePixelRatio: 1.25,
@@ -14,28 +26,52 @@ describe('calculateCanvasDimensions', () => {
 
   it('allows hidden and zero-sized canvases', () => {
     expect(
-      calculateCanvasDimensions({ cssWidth: 0, cssHeight: 100, devicePixelRatio: 2, maxRasterBytes: 0 }),
+      calculateCanvasDimensions({
+        cssWidth: 0,
+        cssHeight: 100,
+        devicePixelRatio: 2,
+        maxRasterBytes: 0,
+      }),
     ).toMatchObject({ pixelWidth: 0, pixelHeight: 200 });
   });
 
   it.each([-1, NaN, Infinity, -Infinity])('rejects invalid CSS width %s', (cssWidth) => {
-    expect(() => calculateCanvasDimensions({ cssWidth, cssHeight: 1, devicePixelRatio: 1 })).toThrow(RangeError);
-    expect(() => calculateCanvasDimensions({ cssWidth: 1, cssHeight: cssWidth, devicePixelRatio: 1 })).toThrow(
-      RangeError,
-    );
+    expect(() =>
+      calculateCanvasDimensions({ cssWidth, cssHeight: 1, devicePixelRatio: 1 }),
+    ).toThrow(RangeError);
+    expect(() =>
+      calculateCanvasDimensions({
+        cssWidth: 1,
+        cssHeight: cssWidth,
+        devicePixelRatio: 1,
+      }),
+    ).toThrow(RangeError);
   });
 
-  it.each([0, -1, NaN, Infinity, -Infinity])('rejects invalid pixel ratio %s', (devicePixelRatio) => {
-    expect(() => calculateCanvasDimensions({ cssWidth: 1, cssHeight: 1, devicePixelRatio })).toThrow(RangeError);
-  });
+  it.each([0, -1, NaN, Infinity, -Infinity])(
+    'rejects invalid pixel ratio %s',
+    (devicePixelRatio) => {
+      expect(() =>
+        calculateCanvasDimensions({ cssWidth: 1, cssHeight: 1, devicePixelRatio }),
+      ).toThrow(RangeError);
+    },
+  );
 
   it('rejects rounded dimensions outside the unsigned-long range', () => {
-    expect(() => calculateCanvasDimensions({ cssWidth: 0x100000000, cssHeight: 0, devicePixelRatio: 1 })).toThrow(
-      RangeError,
-    );
-    expect(() => calculateCanvasDimensions({ cssWidth: Number.MAX_VALUE, cssHeight: 0, devicePixelRatio: 2 })).toThrow(
-      RangeError,
-    );
+    expect(() =>
+      calculateCanvasDimensions({
+        cssWidth: 0x100000000,
+        cssHeight: 0,
+        devicePixelRatio: 1,
+      }),
+    ).toThrow(RangeError);
+    expect(() =>
+      calculateCanvasDimensions({
+        cssWidth: Number.MAX_VALUE,
+        cssHeight: 0,
+        devicePixelRatio: 2,
+      }),
+    ).toThrow(RangeError);
   });
 });
 
@@ -49,17 +85,25 @@ describe('checkRasterSize', () => {
     expect(checkRasterSize(0xffffffff, 0, 0)).toBe(0);
   });
 
-  it.each([-1, 0.5, NaN, Infinity, 0x100000000])('rejects invalid backing dimension %s', (dimension) => {
-    expect(() => checkRasterSize(dimension, 0)).toThrow(RangeError);
-    expect(() => checkRasterSize(0, dimension)).toThrow(RangeError);
-  });
+  it.each([-1, 0.5, NaN, Infinity, 0x100000000])(
+    'rejects invalid backing dimension %s',
+    (dimension) => {
+      expect(() => checkRasterSize(dimension, 0)).toThrow(RangeError);
+      expect(() => checkRasterSize(0, dimension)).toThrow(RangeError);
+    },
+  );
 
-  it.each([-1, 0.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1, null])('rejects invalid budget %s', (budget) => {
-    expect(() => checkRasterSize(0, 0, budget as number)).toThrow(RangeError);
-  });
+  it.each([-1, 0.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1, null])(
+    'rejects invalid budget %s',
+    (budget) => {
+      expect(() => checkRasterSize(0, 0, budget as number)).toThrow(RangeError);
+    },
+  );
 
   it('rejects unsafe byte counts even with a maximum safe budget', () => {
-    expect(() => checkRasterSize(0xffffffff, 0xffffffff, Number.MAX_SAFE_INTEGER)).toThrow(RangeError);
+    expect(() =>
+      checkRasterSize(0xffffffff, 0xffffffff, Number.MAX_SAFE_INTEGER),
+    ).toThrow(RangeError);
   });
 });
 
@@ -81,7 +125,9 @@ describe('resizeCanvas', () => {
       },
     };
 
-    expect(resizeCanvas(canvas, { cssWidth: 80, cssHeight: 40, devicePixelRatio: 1.25 })).toMatchObject({
+    expect(
+      resizeCanvas(canvas, { cssWidth: 80, cssHeight: 40, devicePixelRatio: 1.25 }),
+    ).toMatchObject({
       pixelWidth: 100,
       pixelHeight: 50,
     });
@@ -121,7 +167,12 @@ describe('resizeCanvas', () => {
     const canvas = { width: 10, height: 10 };
 
     expect(() =>
-      resizeCanvas(canvas, { cssWidth: 20, cssHeight: 20, devicePixelRatio: 1, maxRasterBytes: 1599 }),
+      resizeCanvas(canvas, {
+        cssWidth: 20,
+        cssHeight: 20,
+        devicePixelRatio: 1,
+        maxRasterBytes: 1599,
+      }),
     ).toThrow(RangeError);
     expect(canvas).toEqual({ width: 10, height: 10 });
   });

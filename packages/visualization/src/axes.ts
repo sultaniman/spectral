@@ -1,6 +1,9 @@
+/** Constructs time and frequency cell axes from analysis metadata. */
+
 import { matchesPrecision, type UniformAxis } from '@spectral/core';
 import type { NumericRange } from './ranges.js';
 
+/** Axis coordinates, cell boundaries, and coordinate-to-index lookup in the stated unit. */
 export interface AxisModel<Unit extends 'seconds' | 'hertz'> {
   readonly unit: Unit;
   readonly count: number;
@@ -10,22 +13,26 @@ export interface AxisModel<Unit extends 'seconds' | 'hertz'> {
   indexAt(coordinate: number): number | undefined;
 }
 
+/** Require a safe integer cell count and the caller-specific minimum. */
 function validateCount(count: number, minimum: number): void {
   if (!Number.isSafeInteger(count) || count < minimum) {
     throw new RangeError('Invalid axis count');
   }
 }
 
+/** Reject cell indices outside the axis storage bounds. */
 function validateIndex(index: number, count: number): void {
   if (!Number.isSafeInteger(index) || index < 0 || index >= count) {
     throw new RangeError('Axis index out of range');
   }
 }
 
+/** Compute a cell boundary halfway between neighboring coordinates. */
 function midpoint(left: number, right: number): number {
   return left + (right - left) / 2;
 }
 
+/** Build a cell axis whose lookup uses the same boundaries as projection. */
 function makeAxis<Unit extends 'seconds' | 'hertz'>(
   unit: Unit,
   count: number,
@@ -74,14 +81,26 @@ function makeAxis<Unit extends 'seconds' | 'hertz'>(
   };
 }
 
-function validateUniform<Unit extends 'seconds' | 'hertz'>(axis: UniformAxis<Unit>, unit: Unit): void {
-  if (axis.unit !== unit || !Number.isFinite(axis.start) || !Number.isFinite(axis.step) || axis.step <= 0) {
+/** Check the requested unit, finite origin, and positive finite step. */
+function validateUniform<Unit extends 'seconds' | 'hertz'>(
+  axis: UniformAxis<Unit>,
+  unit: Unit,
+): void {
+  if (
+    axis.unit !== unit ||
+    !Number.isFinite(axis.start) ||
+    !Number.isFinite(axis.step) ||
+    axis.step <= 0
+  ) {
     throw new RangeError('Invalid uniform axis');
   }
 }
 
 /** Uniform metadata is copied at construction. Time cells are half-open. */
-export function createTimeAxis(axis: UniformAxis<'seconds'>, frameCount: number): AxisModel<'seconds'> {
+export function createTimeAxis(
+  axis: UniformAxis<'seconds'>,
+  frameCount: number,
+): AxisModel<'seconds'> {
   validateUniform(axis, 'seconds');
   validateCount(frameCount, 0);
   const { start, step } = axis;
@@ -106,7 +125,10 @@ export function createTimeAxis(axis: UniformAxis<'seconds'>, frameCount: number)
 }
 
 /** Uniform metadata is copied at construction. The final frequency endpoint is included. */
-export function createLinearFrequencyAxis(axis: UniformAxis<'hertz'>, binCount: number): AxisModel<'hertz'> {
+export function createLinearFrequencyAxis(
+  axis: UniformAxis<'hertz'>,
+  binCount: number,
+): AxisModel<'hertz'> {
   validateUniform(axis, 'hertz');
   validateCount(binCount, 2);
   const { start, step } = axis;
@@ -135,8 +157,14 @@ export function createLinearFrequencyAxis(axis: UniformAxis<'hertz'>, binCount: 
  * Borrows both arrays; callers must keep them alive and unchanged for the lifetime of the axis.
  * Interior cell boundaries are arithmetic midpoints in hertz, not filter edges.
  */
-export function createMelFrequencyAxis(centersHz: Float64Array, filterPointsHz: Float64Array): AxisModel<'hertz'> {
-  if (!matchesPrecision(centersHz, 'float64') || !matchesPrecision(filterPointsHz, 'float64')) {
+export function createMelFrequencyAxis(
+  centersHz: Float64Array,
+  filterPointsHz: Float64Array,
+): AxisModel<'hertz'> {
+  if (
+    !matchesPrecision(centersHz, 'float64') ||
+    !matchesPrecision(filterPointsHz, 'float64')
+  ) {
     throw new TypeError('Mel coordinates must be Float64Array instances');
   }
 
@@ -149,7 +177,11 @@ export function createMelFrequencyAxis(centersHz: Float64Array, filterPointsHz: 
 
   for (let index = 0; index < filterPointsHz.length; index++) {
     const point = filterPointsHz[index];
-    if (!Number.isFinite(point) || point < 0 || (index > 0 && point <= filterPointsHz[index - 1])) {
+    if (
+      !Number.isFinite(point) ||
+      point < 0 ||
+      (index > 0 && point <= filterPointsHz[index - 1])
+    ) {
       throw new RangeError('Invalid Mel filter points');
     }
 

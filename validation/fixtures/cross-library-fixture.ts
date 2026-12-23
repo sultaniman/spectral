@@ -1,3 +1,5 @@
+/** Load independent cross-library numerical references and associated metadata. */
+
 import { readFileSync } from 'node:fs';
 import {
   decibelSpectrogram,
@@ -19,9 +21,20 @@ import {
   type StftOptions,
   type StftResult,
 } from '../../packages/core/src/index.js';
-import { audioManifest, manifestUrl, readValidationAudio, sha256 } from './audio-fixture.js';
+import {
+  audioManifest,
+  manifestUrl,
+  readValidationAudio,
+  sha256,
+} from './audio-fixture.js';
 
-const frameFeatureQuantities = ['centroid', 'bandwidth', 'rolloff', 'flux', 'rms'] as const;
+const frameFeatureQuantities = [
+  'centroid',
+  'bandwidth',
+  'rolloff',
+  'flux',
+  'rms',
+] as const;
 const realQuantities = [
   'magnitude',
   'power',
@@ -33,9 +46,12 @@ const realQuantities = [
   ...frameFeatureQuantities,
 ] as const;
 const quantities = ['real', 'imaginary', ...realQuantities] as const;
+/** A stored numerical quantity, including complex STFT components. */
 type Quantity = (typeof quantities)[number];
+/** A real-valued quantity produced by a public analysis operation. */
 type RealQuantity = (typeof realQuantities)[number];
 
+/** One independently generated reference case and its input provenance. */
 export interface CrossLibraryFixture {
   name: string;
   precision: Precision;
@@ -44,7 +60,14 @@ export interface CrossLibraryFixture {
   binCount: number;
   source:
     | { kind: 'synthetic'; channels: number[][] }
-    | { kind: 'wav'; file: string; sha256: string; startFrame: number; frameCount: number; channelCount: number };
+    | {
+        kind: 'wav';
+        file: string;
+        sha256: string;
+        startFrame: number;
+        frameCount: number;
+        channelCount: number;
+      };
   options: Omit<StftOptions, 'precision'>;
   stftReference: string;
   melOptions: MelOptions;
@@ -55,6 +78,7 @@ export interface CrossLibraryFixture {
   channels: Record<Quantity, number[]>[];
 }
 
+/** Versioned reference data used by the cross-library comparison suite. */
 export const crossLibraryReferences = JSON.parse(
   readFileSync(new URL('./cross-library.json', import.meta.url), 'utf8'),
 ) as {
@@ -66,13 +90,16 @@ export const crossLibraryReferences = JSON.parse(
   fixtures: CrossLibraryFixture[];
 };
 
+/** Reconstruct PCM from synthetic channels or a verified WAV segment. */
 function fixturePcm(fixture: CrossLibraryFixture): PcmSignal {
   const { source, sampleRate, precision } = fixture;
   let channels: readonly ArrayLike<number>[];
   let sampleCount: number;
 
   if (source.kind === 'wav') {
-    const recording = audioManifest.recordings.find((recording) => recording.file === source.file);
+    const recording = audioManifest.recordings.find(
+      (recording) => recording.file === source.file,
+    );
     if (
       !recording ||
       recording.sha256 !== source.sha256 ||
@@ -93,7 +120,10 @@ function fixturePcm(fixture: CrossLibraryFixture): PcmSignal {
     );
   } else {
     sampleCount = source.channels[0]?.length ?? 0;
-    if (source.channels.length === 0 || source.channels.some((channel) => channel.length !== sampleCount)) {
+    if (
+      source.channels.length === 0 ||
+      source.channels.some((channel) => channel.length !== sampleCount)
+    ) {
       throw new Error(`Invalid synthetic channel lengths: ${fixture.name}`);
     }
 
@@ -108,10 +138,19 @@ function fixturePcm(fixture: CrossLibraryFixture): PcmSignal {
   };
 
   return precision === 'float32'
-    ? { ...format, precision, channels: channels.map((channel) => new Float32Array(channel)) }
-    : { ...format, precision, channels: channels.map((channel) => new Float64Array(channel)) };
+    ? {
+        ...format,
+        precision,
+        channels: channels.map((channel) => new Float32Array(channel)),
+      }
+    : {
+        ...format,
+        precision,
+        channels: channels.map((channel) => new Float64Array(channel)),
+      };
 }
 
+/** Validate provenance, precision coverage, dimensions, and finite reference values. */
 export function assertCrossLibrarySources(): void {
   if (sha256(readFileSync(manifestUrl)) !== crossLibraryReferences.audioManifestSha256) {
     throw new Error('Audio manifest changed; regenerate cross-library fixtures');
@@ -136,13 +175,20 @@ export function assertCrossLibrarySources(): void {
 
   // Both storage precisions must be exercised for the synthetic and every real audio source.
   for (const precision of ['float32', 'float64'] as const) {
-    const fixtures = crossLibraryReferences.fixtures.filter((fixture) => fixture.precision === precision);
+    const fixtures = crossLibraryReferences.fixtures.filter(
+      (fixture) => fixture.precision === precision,
+    );
     if (!fixtures.some((fixture) => fixture.source.kind === 'synthetic')) {
       throw new Error(`Missing synthetic ${precision} reference`);
     }
 
     for (const recording of audioManifest.recordings) {
-      if (!fixtures.some((fixture) => fixture.source.kind === 'wav' && fixture.source.file === recording.file)) {
+      if (
+        !fixtures.some(
+          (fixture) =>
+            fixture.source.kind === 'wav' && fixture.source.file === recording.file,
+        )
+      ) {
         throw new Error(`Missing ${precision} reference for ${recording.id}`);
       }
     }
@@ -179,7 +225,10 @@ export function assertCrossLibrarySources(): void {
 
     for (const channel of fixture.channels) {
       for (const quantity of quantities) {
-        if (channel[quantity]?.length !== sizes[quantity] || !channel[quantity].every(Number.isFinite)) {
+        if (
+          channel[quantity]?.length !== sizes[quantity] ||
+          !channel[quantity].every(Number.isFinite)
+        ) {
           throw new Error(`Invalid ${quantity} reference values: ${fixture.name}`);
         }
       }
@@ -187,6 +236,7 @@ export function assertCrossLibrarySources(): void {
   }
 }
 
+/** Rebuild a typed STFT result from the stored complex coefficients. */
 function referenceStft(result: StftResult, fixture: CrossLibraryFixture): StftResult {
   if (result.precision === 'float32') {
     return {
@@ -207,19 +257,21 @@ function referenceStft(result: StftResult, fixture: CrossLibraryFixture): StftRe
   };
 }
 
-function referenceChannels<T extends { precision: Precision; channels: readonly PcmSamples[] }>(
-  result: T,
-  fixture: CrossLibraryFixture,
-  quantity: RealQuantity,
-): T {
+/** Supply stored real channels while retaining the computed result metadata. */
+function referenceChannels<
+  T extends { precision: Precision; channels: readonly PcmSamples[] },
+>(result: T, fixture: CrossLibraryFixture, quantity: RealQuantity): T {
   return {
     ...result,
     channels: fixture.channels.map((channel) =>
-      result.precision === 'float32' ? new Float32Array(channel[quantity]) : new Float64Array(channel[quantity]),
+      result.precision === 'float32'
+        ? new Float32Array(channel[quantity])
+        : new Float64Array(channel[quantity]),
     ),
   };
 }
 
+/** One output path and its channels for comparison with a reference. */
 interface Comparison {
   quantity: Quantity;
   path: 'end-to-end' | 'isolated';
@@ -229,7 +281,8 @@ interface Comparison {
 /** Evaluate the entire public pipeline, then isolate transforms using the reference inputs. */
 export function evaluateCrossLibrary(fixture: CrossLibraryFixture) {
   const pcm = fixturePcm(fixture);
-  const { options, precision, melOptions, decibel, coefficientCount, rolloffFraction } = fixture;
+  const { options, precision, melOptions, decibel, coefficientCount, rolloffFraction } =
+    fixture;
   const spectrum = stft(pcm, { ...options, precision });
   const magnitude = magnitudeSpectrogram(spectrum);
   const power = powerSpectrogram(spectrum);
@@ -248,9 +301,14 @@ export function evaluateCrossLibrary(fixture: CrossLibraryFixture) {
     bandwidth: spectralBandwidth(magnitude),
     rolloff: spectralRolloff(power, rolloffOptions),
     flux: spectralFlux(magnitude),
-    rms: rmsEnergy(pcm, { windowLength: options.windowLength, hopSize: options.hopSize, precision }),
+    rms: rmsEnergy(pcm, {
+      windowLength: options.windowLength,
+      hopSize: options.hopSize,
+      precision,
+    }),
   };
 
+  // Each isolated operation receives stored inputs at the same precision as its public output.
   const expectedStft = referenceStft(spectrum, fixture);
   const expectedMagnitude = referenceChannels(magnitude, fixture, 'magnitude');
   const expectedPower = referenceChannels(power, fixture, 'power');
@@ -271,20 +329,37 @@ export function evaluateCrossLibrary(fixture: CrossLibraryFixture) {
   };
 
   const comparisons: Comparison[] = [
-    { quantity: 'real', path: 'end-to-end', channels: spectrum.channels.map((channel) => channel.real) },
-    { quantity: 'imaginary', path: 'end-to-end', channels: spectrum.channels.map((channel) => channel.imaginary) },
+    {
+      quantity: 'real',
+      path: 'end-to-end',
+      channels: spectrum.channels.map((channel) => channel.real),
+    },
+    {
+      quantity: 'imaginary',
+      path: 'end-to-end',
+      channels: spectrum.channels.map((channel) => channel.imaginary),
+    },
   ];
 
   for (const quantity of realQuantities) {
-    comparisons.push({ quantity, path: 'end-to-end', channels: endToEnd[quantity].channels });
+    comparisons.push({
+      quantity,
+      path: 'end-to-end',
+      channels: endToEnd[quantity].channels,
+    });
     if (quantity !== 'rms') {
-      comparisons.push({ quantity, path: 'isolated', channels: isolated[quantity].channels });
+      comparisons.push({
+        quantity,
+        path: 'isolated',
+        channels: isolated[quantity].channels,
+      });
     }
   }
 
   return { pcm, spectrum, endToEnd, isolated, comparisons };
 }
 
+/** Tolerance constants keyed by output storage precision. */
 type PrecisionEpsilon = Record<Precision, number>;
 
 const spectralEpsilon: PrecisionEpsilon = { float32: 2e-6, float64: 2e-12 };
@@ -296,8 +371,13 @@ const decibelEpsilon: Record<Comparison['path'], PrecisionEpsilon> = {
 };
 
 /** Error allowances for stored reference values, including absolute error near zero. */
-function tolerance(comparison: Comparison, precision: Precision, expected: number): number {
+function tolerance(
+  comparison: Comparison,
+  precision: Precision,
+  expected: number,
+): number {
   const { quantity, path } = comparison;
+  // Rolloff selects a discrete bin, so its stored frequency must match exactly.
   if (quantity === 'rolloff') return 0;
   if (quantity === 'magnitudeDb' || quantity === 'powerDb' || quantity === 'melDb')
     return decibelEpsilon[path][precision];
@@ -312,7 +392,10 @@ function tolerance(comparison: Comparison, precision: Precision, expected: numbe
 }
 
 /** Compute errors for every value and retain the worst tolerance utilization for gating. */
-export function measureCrossLibrary(fixture: CrossLibraryFixture, comparison: Comparison) {
+export function measureCrossLibrary(
+  fixture: CrossLibraryFixture,
+  comparison: Comparison,
+) {
   const { quantity, channels } = comparison;
   if (channels.length !== fixture.channels.length) {
     throw new Error(`Invalid actual channel count: ${fixture.name} ${quantity}`);
@@ -327,17 +410,22 @@ export function measureCrossLibrary(fixture: CrossLibraryFixture, comparison: Co
   for (const [channelIndex, channel] of channels.entries()) {
     const expected = fixture.channels[channelIndex]![quantity];
     if (channel.length !== expected.length) {
-      throw new Error(`Invalid actual value count: ${fixture.name} ${quantity} channel ${channelIndex}`);
+      throw new Error(
+        `Invalid actual value count: ${fixture.name} ${quantity} channel ${channelIndex}`,
+      );
     }
 
     for (const [index, reference] of expected.entries()) {
       const actual = channel[index]!;
       const error = Math.abs(actual - reference);
       if (!Number.isFinite(error)) {
-        throw new Error(`Nonfinite value: ${fixture.name} ${quantity} channel ${channelIndex} index ${index}`);
+        throw new Error(
+          `Nonfinite value: ${fixture.name} ${quantity} channel ${channelIndex} index ${index}`,
+        );
       }
 
       const allowed = tolerance(comparison, fixture.precision, reference);
+      // Exact matches remain valid for quantities with a zero tolerance.
       const ratio = error === 0 ? 0 : error / allowed;
       if (ratio > maxToleranceRatio) {
         worst = `channel ${channelIndex} index ${index}: actual ${actual}, reference ${reference}, tolerance ${allowed}`;

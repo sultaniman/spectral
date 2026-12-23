@@ -1,5 +1,10 @@
+/** Compare acoustic-feature results with independent fixtures and write the numerical validation report. */
+
 import { writeFileSync } from 'node:fs';
-import { assertAcousticFeatureSources, evaluateAcousticFeatures } from '../fixtures/acoustic-feature-fixture.js';
+import {
+  assertAcousticFeatureSources,
+  evaluateAcousticFeatures,
+} from '../fixtures/acoustic-feature-fixture.js';
 import references from '../fixtures/acoustic-features.json';
 
 assertAcousticFeatureSources();
@@ -10,6 +15,7 @@ for (const fixture of references.fixtures) {
 
   for (const { feature, path, result } of paths) {
     const key = `${feature} / ${path} / ${result.precision}`;
+    // Keep each feature, execution path, and output precision separate.
     const maximum = (maxima[key] ??= { absolute: 0, scaled: 0 });
 
     for (const [channelIndex, reference] of fixture.channels.entries()) {
