@@ -85,7 +85,12 @@ export interface ControllerSnapshot {
   readonly cursor: Cursor | undefined;
   readonly selections: readonly Selection[];
   readonly selectionPreview: Selection | undefined;
+  /** Validated, immutable annotation records available for persistence and playback. */
   readonly annotations: readonly Annotation[];
+  /** ID of the focused committed annotation, if any. */
+  readonly activeAnnotationId: string | undefined;
+  /** Transient record displayed in place of its committed counterpart, if present. */
+  readonly annotationPreview: Annotation | undefined;
   readonly playback: PlaybackState;
   readonly disposed: boolean;
 }
@@ -127,7 +132,18 @@ export interface SpectralController {
   setCursor(cursor: Cursor | undefined): void;
   setSelections(selections: readonly Selection[]): void;
   updateSelection(update: SelectionUpdate): void;
+  /** Replace the committed collection with validated snapshots of uniquely identified records. */
   setAnnotations(annotations: readonly Annotation[]): void;
+  /** Append an annotation with a unique ID. */
+  addAnnotation(annotation: Annotation): void;
+  /** Replace an existing record by its stable ID. Throws if the ID is unknown. */
+  updateAnnotation(annotation: Annotation): void;
+  /** Remove a committed record and clear its focus or preview, if active. */
+  removeAnnotation(id: string): void;
+  /** Focus an existing annotation independently of the current selection. */
+  setActiveAnnotation(id: string | undefined): void;
+  /** Publish a validated, temporary annotation across linked views. Pass undefined to clear it. */
+  setAnnotationPreview(annotation: Annotation | undefined): void;
   setPlayback(playback: PlaybackState): void;
   seek(timeSeconds: number): void;
   setPlaying(playing: boolean): void;

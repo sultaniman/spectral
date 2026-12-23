@@ -83,6 +83,8 @@ function emptySnapshot(display = createDefaultDisplay()): ControllerSnapshot {
     selections: NO_SELECTIONS,
     selectionPreview: undefined,
     annotations: NO_ANNOTATIONS,
+    activeAnnotationId: undefined,
+    annotationPreview: undefined,
     playback: INITIAL_PLAYBACK,
     disposed: false,
   };
@@ -630,6 +632,43 @@ export function createController(options: ControllerOptions = {}): SpectralContr
     }
   }
 
+  /** Validate and publish annotations, retaining focus only while its record exists. */
+  function setAnnotations(annotations: readonly Annotation[]): void {
+    const previous = active();
+    if (previous.annotations === annotations) {
+      return;
+    }
+
+    const next = snapshotAnnotations(annotations);
+    const activeAnnotationId = next.some(
+      (item) => item.id === previous.activeAnnotationId,
+    )
+      ? previous.activeAnnotationId
+      : undefined;
+    const preview = previous.annotationPreview;
+    const annotationPreview =
+      preview &&
+      previous.annotations.some((item) => item.id === preview.id) &&
+      !next.some((item) => item.id === preview.id)
+        ? undefined
+        : preview;
+    patch({ annotations: next, activeAnnotationId, annotationPreview });
+  }
+
+  /** Find the record required by a single-annotation action. */
+  function annotationIndex(annotations: readonly Annotation[], id: string): number {
+    if (typeof id !== 'string') {
+      throw new TypeError('Annotation requires an ID');
+    }
+
+    const index = annotations.findIndex((annotation) => annotation.id === id);
+    if (index < 0) {
+      throw new RangeError('Unknown annotation ID');
+    }
+
+    return index;
+  }
+
   /** Validate and publish shared playback state within source bounds. */
   function setPlayback(playback: PlaybackState): void {
     const previous = active();
@@ -796,13 +835,36 @@ export function createController(options: ControllerOptions = {}): SpectralContr
     },
     setSelections,
     updateSelection,
-    setAnnotations(annotations) {
+    setAnnotations,
+    addAnnotation(annotation) {
+      setAnnotations([...active().annotations, annotation]);
+    },
+    updateAnnotation(annotation) {
+      const { annotations } = active();
+      const index = annotationIndex(annotations, annotation?.id);
+      const next = annotations.slice();
+      next[index] = annotation;
+      setAnnotations(next);
+    },
+    removeAnnotation(id) {
+      const { annotations } = active();
+      const index = annotationIndex(annotations, id);
+      const next = annotations.slice();
+      next.splice(index, 1);
+      setAnnotations(next);
+    },
+    setActiveAnnotation(id) {
+      const { annotations } = active();
+      if (id !== undefined) annotationIndex(annotations, id);
+      patch({ activeAnnotationId: id });
+    },
+    setAnnotationPreview(annotation) {
       const previous = active();
-      if (previous.annotations === annotations) {
-        return;
-      }
+      if (previous.annotationPreview === annotation) return;
 
-      patch({ annotations: snapshotAnnotations(annotations) });
+      const annotationPreview =
+        annotation === undefined ? undefined : snapshotAnnotations([annotation])[0];
+      patch({ annotationPreview });
     },
     setPlayback,
     seek(timeSeconds) {

@@ -24,6 +24,12 @@ source, cancelling or disposing invalidates active analysis. Executors receive a
 providers load viewport-driven detail and optional overviews within configured budgets.
 Unsubscribe listeners and dispose the controller when finished.
 
+`setAnnotations`, `addAnnotation`, `updateAnnotation`, and `removeAnnotation` manage the
+committed collection. `setActiveAnnotation` focuses a record, and `setAnnotationPreview`
+publishes a temporary record across linked views during an edit. Pass `undefined` to clear
+the preview. Persist or export the committed collection. Source replacement clears
+annotation state.
+
 See [headless controller](../../docs/adr/headless-controller.md),
 [shared timeline and selectors](../../docs/adr/shared-timeline-and-selectors.md), and
 [viewport-driven tile cache](../../docs/adr/viewport-driven-tile-cache.md). Package tests

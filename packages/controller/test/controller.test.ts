@@ -265,6 +265,7 @@ describe('headless controller', () => {
         region: { kind: 'time-point', timeSeconds: 0.2 },
       }),
     ]);
+    controller.setActiveAnnotation('urn:test:marker');
     controller.setPlayback({ timeSeconds: 0.3, playing: true });
 
     let finish!: (value: typeof result) => void;
@@ -299,6 +300,7 @@ describe('headless controller', () => {
       cursor: undefined,
       selections: [],
       annotations: [],
+      activeAnnotationId: undefined,
       playback: { timeSeconds: 0, playing: false },
       timeRange: { min: 0, max: 2 },
       analysis: { status: 'idle' },
@@ -422,6 +424,113 @@ describe('headless controller', () => {
     controller.setSource(pcm());
     controller.seek(42);
     expect(controller.getSnapshot().playback.timeSeconds).toBe(1);
+  });
+
+  it('adds, replaces, removes and activates annotations through immutable snapshots', () => {
+    const controller = createController();
+    controller.setSource(pcm(), sourceId);
+    controller.setSelections([{ timeSeconds: { min: 0.1, max: 0.5 } }]);
+    const selections = controller.getSnapshot().selections;
+    const note = createAnnotation({
+      id: 'urn:test:note',
+      source: sourceId,
+      body: createTextualBody('first'),
+      region: { kind: 'time-range', timeSeconds: { min: 0.1, max: 0.5 } },
+      color: '#c0ffee',
+    });
+    const second = createAnnotation({
+      id: 'urn:test:second',
+      source: sourceId,
+      region: { kind: 'time-point', timeSeconds: 0.8 },
+    });
+    const listener = vi.fn();
+    controller.subscribe(listener);
+    controller.addAnnotation(note);
+    controller.addAnnotation(second);
+    controller.setActiveAnnotation(note.id);
+    const before = controller.getSnapshot();
+    expect(before.annotations).toEqual([note, second]);
+    expect(before.annotations[0]).not.toBe(note);
+    expect(Object.isFrozen(before.annotations)).toBe(true);
+    expect(Object.isFrozen(before.annotations[0].region)).toBe(true);
+    expect(Object.isFrozen(before.annotations[0].body)).toBe(true);
+    expect(before.activeAnnotationId).toBe(note.id);
+    expect(before.selections).toBe(selections);
+
+    controller.setActiveAnnotation(note.id);
+    expect(listener).toHaveBeenCalledTimes(3);
+    expect(() => controller.addAnnotation(note)).toThrow('Duplicate annotation ID');
+    expect(() => controller.updateAnnotation({ ...note, id: 'urn:missing' })).toThrow();
+    expect(() => controller.removeAnnotation('urn:missing')).toThrow();
+    expect(() => controller.setActiveAnnotation('urn:missing')).toThrow();
+    expect(() => controller.updateAnnotation({ ...note, color: 'red' })).toThrow();
+    expect(controller.getSnapshot()).toBe(before);
+
+    const replacement = createAnnotation({
+      id: note.id,
+      source: sourceId,
+      region: { kind: 'time-point', timeSeconds: 0.3 },
+      body: createTextualBody('edited'),
+    });
+    controller.updateAnnotation(replacement);
+    expect(controller.getSnapshot().annotations).toEqual([replacement, second]);
+    expect(controller.getSnapshot().activeAnnotationId).toBe(note.id);
+    expect(before.annotations).toEqual([note, second]);
+    controller.removeAnnotation(second.id);
+    expect(controller.getSnapshot().activeAnnotationId).toBe(note.id);
+    controller.setAnnotations([replacement, second]);
+    expect(controller.getSnapshot().activeAnnotationId).toBe(note.id);
+    controller.setAnnotations([second]);
+    expect(controller.getSnapshot().activeAnnotationId).toBeUndefined();
+    controller.setActiveAnnotation(second.id);
+    controller.removeAnnotation(second.id);
+    expect(controller.getSnapshot().annotations).toEqual([]);
+    expect(controller.getSnapshot().activeAnnotationId).toBeUndefined();
+    expect(controller.getSnapshot().selections).toBe(selections);
+  });
+
+  it('keeps annotation previews immutable and independent of committed collection and selection', () => {
+    const controller = createController();
+    controller.setSource(pcm(), sourceId);
+    controller.setSelections([{ timeSeconds: { min: 0.1, max: 0.2 } }]);
+    const annotation = createAnnotation({
+      id: 'urn:test:preview',
+      source: sourceId,
+      region: { kind: 'time-range', timeSeconds: { min: 0.1, max: 0.3 } },
+      body: createTextualBody('draft'),
+    });
+    const initial = controller.getSnapshot();
+    controller.setAnnotationPreview(annotation);
+    const draft = controller.getSnapshot();
+    expect(draft.annotationPreview).toEqual(annotation);
+    expect(draft.annotationPreview).not.toBe(annotation);
+    expect(Object.isFrozen(draft.annotationPreview?.region)).toBe(true);
+    expect(draft.annotations).toBe(initial.annotations);
+    expect(draft.selections).toBe(initial.selections);
+    expect(draft.activeAnnotationId).toBeUndefined();
+    expect(() =>
+      controller.setAnnotationPreview({ ...annotation, color: 'red' }),
+    ).toThrow();
+    expect(controller.getSnapshot()).toBe(draft);
+
+    controller.addAnnotation(annotation);
+    controller.setActiveAnnotation(annotation.id);
+    controller.setAnnotationPreview({
+      ...annotation,
+      region: { kind: 'time-range', timeSeconds: { min: 0.2, max: 0.4 } },
+    });
+    expect(controller.getSnapshot().annotations).toEqual([annotation]);
+    expect(controller.getSnapshot().annotationPreview?.region).toEqual({
+      kind: 'time-range',
+      timeSeconds: { min: 0.2, max: 0.4 },
+    });
+    expect(controller.getSnapshot().activeAnnotationId).toBe(annotation.id);
+    controller.removeAnnotation(annotation.id);
+    expect(controller.getSnapshot().annotationPreview).toBeUndefined();
+    controller.setAnnotationPreview(annotation);
+    controller.setSource(pcm(), 'urn:other:source');
+    expect(controller.getSnapshot().annotationPreview).toBeUndefined();
+    expect(draft.annotationPreview).toEqual(annotation);
   });
 
   it('disposes reentrantly and releases borrowed state and pending work', async () => {
