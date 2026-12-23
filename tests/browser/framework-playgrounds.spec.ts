@@ -68,3 +68,68 @@ test('solid layout handles unknown and trailing-slash routes', async ({ page }) 
   await expect(page.locator('main.studio.player-demo')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Load sample' })).toBeEnabled();
 });
+
+test('solid annotations page opens example regions in a separate editable workspace', async ({
+  page,
+}) => {
+  const origin = await servePlayground(page, 'solid');
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(`${origin}/`);
+  await expect(page.getByTestId('analysis-status')).toContainText('ready');
+  const panel = page.getByRole('region', { name: 'Annotations', exact: true });
+  await expect(panel.getByRole('heading', { name: 'Annotations (0)' })).toBeVisible();
+  const analysisHeadings = ['Display', 'Spectrum', 'Readout'];
+  for (const name of analysisHeadings)
+    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+
+  const annotationsLink = page.getByRole('link', { name: 'Annotations', exact: true });
+  await annotationsLink.click();
+  await expect(annotationsLink).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('heading', { name: 'Annotated timeline' })).toBeVisible();
+  const indicator = page.getByTestId('analysis-indicator');
+  await expect(indicator).toHaveAttribute('data-status', 'ready');
+  await expect(panel.getByRole('heading', { name: 'Annotations (4)' })).toBeVisible();
+  for (const name of analysisHeadings)
+    await expect(page.getByRole('heading', { name, exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Zoom in', exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Audio player' })).toBeVisible();
+
+  for (const label of ['First note', 'Glide', 'Onset', 'Upper band']) {
+    await expect(
+      panel.getByRole('button', { name: new RegExp(`^${label}`) }),
+    ).toBeVisible();
+    await expect(
+      page.locator('[data-annotation-part="label"]').filter({ hasText: label }).first(),
+    ).toBeVisible();
+  }
+  await expect(panel.getByRole('button', { name: /^Glide/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  await panel.getByRole('button', { name: 'Edit selected' }).click();
+  const editor = page.getByRole('form', { name: 'Annotation editor' });
+  await expect(editor.getByLabel('Label', { exact: true })).toHaveValue('Glide');
+  await editor.getByLabel('Label', { exact: true }).fill('Edited glide');
+  await editor.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(panel.getByRole('button', { name: /^Edited glide/ })).toBeVisible();
+
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByLabel('Open audio').setInputFiles({
+    name: 'tone.wav',
+    mimeType: 'audio/wav',
+    buffer: audioFile(),
+  });
+  await expect(indicator).toHaveAttribute('data-status', 'ready');
+  await expect(panel.getByRole('heading', { name: 'Annotations (0)' })).toBeVisible();
+  await page.getByRole('button', { name: 'Load sample' }).click();
+  await expect(panel.getByRole('heading', { name: 'Annotations (4)' })).toBeVisible();
+  await expect(panel.getByRole('button', { name: /^Glide/ })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Analysis', exact: true }).click();
+  await expect(panel.getByRole('heading', { name: 'Annotations (0)' })).toBeVisible();
+  for (const name of analysisHeadings)
+    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});

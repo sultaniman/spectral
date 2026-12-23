@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@ark-ui/solid": "5.40.3",
     "@solidjs/router": "^0.15.4",
     "@spectral/audio-file": "workspace:*",
     "@spectral/controller": "workspace:*",

@@ -51,8 +51,8 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
-function file(name: string): File {
-  return { name, arrayBuffer: async () => new ArrayBuffer(1) } as File;
+function file(name: string, value = 0): File {
+  return { name, arrayBuffer: async () => Uint8Array.of(value).buffer } as File;
 }
 
 afterEach(() => {
@@ -75,9 +75,9 @@ describe('source session', () => {
     const { session, controller, player } = setup();
 
     const old = session.openFile(file('old.wav'));
-    await Promise.resolve();
+    await vi.waitFor(() => expect(mocks.decode).toHaveBeenCalledTimes(1));
     const latest = session.openFile(file('latest.wav'));
-    await Promise.resolve();
+    await vi.waitFor(() => expect(mocks.decode).toHaveBeenCalledTimes(2));
     second.resolve(pcm);
     await latest;
     first.resolve(pcm);
@@ -93,7 +93,7 @@ describe('source session', () => {
     expect(close).toHaveBeenCalledTimes(2);
   });
 
-  it('uses stable sample identity and distinct local recording identities', async () => {
+  it('uses stable sample and encoded content identities', async () => {
     vi.stubGlobal(
       'AudioContext',
       class {
@@ -106,14 +106,64 @@ describe('source session', () => {
     const sampleId = controller.getSnapshot().sourceId;
     await session.openFile(file('same.wav'));
     const firstId = controller.getSnapshot().sourceId;
-    await session.openFile(file('same.wav'));
+    await session.openFile(file('renamed.wav'));
     const secondId = controller.getSnapshot().sourceId;
+    await session.openFile(file('same.wav', 1));
+    const differentId = controller.getSnapshot().sourceId;
     session.loadSample();
 
     expect(sampleId).toBe('urn:spectral:playground:harmonic-study');
     expect(controller.getSnapshot().sourceId).toBe(sampleId);
+    expect(firstId).toBe(
+      'urn:spectral:playground:sha256:6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d',
+    );
+    expect(secondId).toBe(firstId);
+    expect(differentId).not.toBe(firstId);
+  });
+
+  it('uses distinct session identities when browser digest support is unavailable', async () => {
+    vi.stubGlobal('crypto', {});
+    vi.stubGlobal(
+      'AudioContext',
+      class {
+        close = vi.fn().mockResolvedValue(undefined);
+      },
+    );
+    mocks.decode.mockResolvedValue(pcm);
+    const { session, controller } = setup();
+    await session.openFile(file('same.wav'));
+    const firstId = controller.getSnapshot().sourceId;
+    await session.openFile(file('same.wav'));
+
     expect(firstId).toMatch(/^urn:spectral:playground:local:/);
-    expect(secondId).not.toBe(firstId);
+    expect(controller.getSnapshot().sourceId).not.toBe(firstId);
+  });
+
+  it('does not decode after a stale digest finishes', async () => {
+    const digest = deferred<ArrayBuffer>();
+    const callDigest = vi.fn(() => digest.promise);
+    const close = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('crypto', { subtle: { digest: callDigest } });
+    vi.stubGlobal(
+      'AudioContext',
+      class {
+        close = close;
+      },
+    );
+    const { session, controller, player } = setup();
+
+    const opening = session.openFile(file('late.wav'));
+    await vi.waitFor(() => expect(callDigest).toHaveBeenCalledOnce());
+    session.loadSample();
+    digest.resolve(new ArrayBuffer(32));
+    await opening;
+
+    expect(mocks.decode).not.toHaveBeenCalled();
+    expect(controller.getSnapshot().sourceId).toBe(
+      'urn:spectral:playground:harmonic-study',
+    );
+    expect(player.setSource).toHaveBeenCalledTimes(1);
+    expect(close).toHaveBeenCalledOnce();
   });
 
   it('leaves the existing pair intact on decode failure and reports the error', async () => {
@@ -178,7 +228,7 @@ describe('source session', () => {
     const notify = vi.fn();
     session.subscribe(notify);
     const opening = session.openFile(file('late.wav'));
-    await Promise.resolve();
+    await vi.waitFor(() => expect(mocks.decode).toHaveBeenCalledOnce());
     session.dispose();
     pending.resolve(pcm);
     await opening;
@@ -206,7 +256,7 @@ describe('source session', () => {
       opening = session.openFile(file('new.wav'));
     });
     session.loadSample();
-    await Promise.resolve();
+    await vi.waitFor(() => expect(mocks.decode).toHaveBeenCalledOnce());
     expect(controller.getSnapshot().source).toBeDefined();
     expect(session.getSnapshot().fileName).toBe('Harmonic study.wav');
     expect(session.getSnapshot().isOpening).toBe(true);

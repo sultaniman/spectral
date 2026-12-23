@@ -32,6 +32,9 @@ importers:
 
   apps/react-playground:
     dependencies:
+      '@ark-ui/react':
+        specifier: 5.40.3
+        version: 5.40.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@spectral/audio-file':
         specifier: workspace:*
         version: link:../../packages/audio-file
@@ -75,6 +78,9 @@ importers:
 
   apps/shared:
     dependencies:
+      '@spectral/annotations':
+        specifier: workspace:*
+        version: link:../../packages/annotations
       '@spectral/audio-file':
         specifier: workspace:*
         version: link:../../packages/audio-file
@@ -87,12 +93,21 @@ importers:
       '@spectral/player':
         specifier: workspace:*
         version: link:../../packages/player
+      '@spectral/viewer':
+        specifier: workspace:*
+        version: link:../../packages/viewer
+      '@spectral/visualization':
+        specifier: workspace:*
+        version: link:../../packages/visualization
       '@spectral/workers':
         specifier: workspace:*
         version: link:../../packages/workers
 
   apps/solid-playground:
     dependencies:
+      '@ark-ui/solid':
+        specifier: 5.40.3
+        version: 5.40.3(solid-js@1.9.21)
       '@solidjs/router':
         specifier: ^0.15.4
         version: 0.15.4(solid-js@1.9.21)

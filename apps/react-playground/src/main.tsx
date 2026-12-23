@@ -1,8 +1,15 @@
 /** Mount the React analysis workspace and manage its controller and player lifetime. */
-import { StrictMode, useCallback, useState, useSyncExternalStore } from 'react';
+import {
+  StrictMode,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { createRoot } from 'react-dom/client';
 import { createController } from '@spectral/controller';
-import { createPlayer, connectPlayer } from '@spectral/player';
+import { createAnnotationPlayback, createPlayer, connectPlayer } from '@spectral/player';
 import {
   Button,
   Checkbox,
@@ -12,8 +19,11 @@ import {
   PlayerProvider,
   useSpectralController,
   useSpectralSelector,
+  type AnnotationInteractionOptions,
 } from '@spectral/react';
 import { createSourceSession } from '@spectral/playground-shared/source-session';
+import { createAnnotationWorkspace } from '@spectral/playground-shared/annotation-workspace';
+import { createAnnotationAnchors } from '@spectral/playground-shared/annotation-anchors';
 import {
   analysisStatus,
   applyWorkspaceTheme,
@@ -44,18 +54,26 @@ import {
 import { PlotNavigation } from './PlotNavigation.js';
 import { PlayerControls } from './PlayerControls.js';
 import { PlotPane, Readout, SpectrumInspector } from './WorkspaceComponents.js';
+import {
+  AnnotateSelection,
+  WorkspaceAnnotationPanel,
+  WorkspaceAnnotationPopover,
+} from './AnnotationWorkspace.js';
 import '@spectral/react/styles.css';
 import '@spectral/playground-shared/playground.css';
 
 const controller = createController();
 controller.setColorMap('grayscale');
 const player = createPlayer();
+const annotationPlayback = createAnnotationPlayback(player, controller);
 const disconnectPlayer = connectPlayer(player, controller, {
   followPlayback: true,
-  followSelection: true,
+  followSelection: annotationPlayback.followSelection,
 });
 const sourceSession = createSourceSession({ controller, player, mode: 'spectrogram' });
 sourceSession.loadSample();
+const annotationWorkspace = createAnnotationWorkspace(controller);
+const annotationAnchors = createAnnotationAnchors();
 
 /** Bind player controls to the current workspace selection. */
 function WorkspacePlayerControls() {
@@ -84,6 +102,19 @@ function App() {
   const [compare, setCompare] = useState(false);
   const [scales, setScales] = useState(defaultScaleVisibility);
   const [theme, setTheme] = useState<WorkspaceTheme>('dark');
+  const annotationTrigger = useRef<HTMLElement | null>(null);
+  const workspaceElement = useRef<HTMLDivElement>(null);
+  const annotationInteraction = useMemo<AnnotationInteractionOptions>(
+    () => ({
+      onSelect: annotationWorkspace.selectAnnotation,
+      onResize: (event) => {
+        if (event.type === 'start' && !annotationWorkspace.getSnapshot().draft)
+          annotationTrigger.current = null;
+        annotationWorkspace.resizeAnnotation(event);
+      },
+    }),
+    [],
+  );
   const onViewerError = useCallback(
     (cause: unknown) => setError(cause instanceof Error ? cause.message : 'Viewer error'),
     [],
@@ -102,9 +133,20 @@ function App() {
   const dynamicRangeValue = Math.min(80, Math.max(20, dynamicRange));
   const sampleRate = s.source?.sampleRate;
   const status = analysisStatus(s.analysis, opening);
+  const annotationDisabled = opening || !s.source;
+
+  function canReplaceSource() {
+    return (
+      !annotationWorkspace.hasUnsavedAnnotations() ||
+      window.confirm(
+        'Replace this recording? Current annotations and drafts will be discarded. Cancel to export them first.',
+      )
+    );
+  }
 
   /** Open a recording and disable channel comparison when the accepted source is mono. */
   async function openFile(file: File) {
+    if (!canReplaceSource()) return;
     setError(undefined);
     await sourceSession.openFile(file);
     if (
@@ -165,6 +207,7 @@ function App() {
           </label>
           <Button
             onClick={() => {
+              if (!canReplaceSource()) return;
               setError(undefined);
               sourceSession.loadSample();
             }}
@@ -223,6 +266,12 @@ function App() {
           panMode={panMode}
           onPanModeChange={setPanMode}
         />
+        <AnnotateSelection
+          workspace={annotationWorkspace}
+          anchors={annotationAnchors}
+          trigger={annotationTrigger}
+          disabled={annotationDisabled}
+        />
         <span className={`toolbar-window ${toolbarStyles.toolbarWindow}`}>
           {range ? `${range.min.toFixed(2)} – ${range.max.toFixed(2)} s` : '—'}
         </span>
@@ -249,7 +298,7 @@ function App() {
               : String(analysisError))}
         </p>
       )}
-      <div className={`workspace ${workspaceStyles.workspace}`}>
+      <div ref={workspaceElement} className={`workspace ${workspaceStyles.workspace}`}>
         <div className={`main-column ${workspaceStyles.mainColumn}`}>
           <section
             className={`timeline-panel ${workspaceStyles.timelinePanel}`}
@@ -284,6 +333,10 @@ function App() {
                   <>
                     <PlotPane
                       key="left"
+                      anchors={annotationAnchors}
+                      annotationInteraction={
+                        annotationDisabled ? undefined : annotationInteraction
+                      }
                       channel={0}
                       count={channels}
                       waveform={waveform}
@@ -295,6 +348,10 @@ function App() {
                     />
                     <PlotPane
                       key="right"
+                      anchors={annotationAnchors}
+                      annotationInteraction={
+                        annotationDisabled ? undefined : annotationInteraction
+                      }
                       channel={1}
                       count={channels}
                       waveform={waveform}
@@ -308,6 +365,10 @@ function App() {
                 ) : (
                   <PlotPane
                     key="single"
+                    anchors={annotationAnchors}
+                    annotationInteraction={
+                      annotationDisabled ? undefined : annotationInteraction
+                    }
                     count={channels}
                     waveform={waveform}
                     spectrogram={spectrogram}
@@ -350,6 +411,10 @@ function App() {
                   <i className={`key-selection ${workspaceStyles.keySelection}`} />
                   Selection
                 </span>
+                <span>
+                  <i className={`key-annotation ${workspaceStyles.keyAnnotation}`} />
+                  Annotation
+                </span>
               </div>
             </div>
           </section>
@@ -362,6 +427,12 @@ function App() {
             <span className="icon icon-inspector" aria-hidden="true" />
             <h2>Inspector</h2>
           </div>
+          <WorkspaceAnnotationPanel
+            workspace={annotationWorkspace}
+            playback={annotationPlayback}
+            trigger={annotationTrigger}
+            disabled={annotationDisabled}
+          />
           <section
             className={`inspector-section display-section ${inspectorStyles.inspectorSection}`}
           >
@@ -494,6 +565,12 @@ function App() {
         </aside>
       </div>
       <WorkspacePlayerControls />
+      <WorkspaceAnnotationPopover
+        workspace={annotationWorkspace}
+        anchors={annotationAnchors}
+        trigger={annotationTrigger}
+        workspaceElement={workspaceElement}
+      />
     </main>
   );
 }
@@ -510,6 +587,8 @@ root.render(
 );
 if (import.meta.hot)
   import.meta.hot.dispose(() => {
+    annotationPlayback.dispose();
+    annotationWorkspace.dispose();
     sourceSession.dispose();
     root.unmount();
     disconnectPlayer();

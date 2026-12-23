@@ -52,6 +52,44 @@ selection use the updated bounds on release. Creating or resizing a selection du
 playback constrains playback immediately to that time interval. Playback pauses at the
 end, or repeats the interval when Loop is enabled.
 
+The analysis workspaces provide an **Annotations** panel in the inspector. Commit a plot
+selection and choose **Annotate selection** to create a source-relative region, or use
+**Add** to start with a time marker. The editor supports time and frequency regions,
+channel restrictions, text labels, a qualitative color palette and a custom RGB color.
+Theme default removes the annotation color. The editor stays open during plot navigation
+and commits changes only when you choose **Create** or **Save**. Choose a row to activate
+the annotation across applicable plots, then use **Edit selected** to change it,
+**Reveal** to navigate to its geometry, or **Delete** to remove it. Annotation activation
+and editing leave the playback selection independent.
+
+Click an annotation's region or label in selection mode to activate it directly. Drag the
+active annotation's time or frequency edges and corners to resize its draft, or click a
+resize handle to open the editor. Changing valid numeric bounds in the editor also
+previews the geometry in both linked plots. Save commits the changed region, and Cancel
+restores the original annotation.
+
+Choose the **Play** action on a time range or time-frequency annotation to hear the
+original recording over its committed time interval. The row changes to **Stop** while
+playing. Loop and speed use the existing transport settings. Stopping or reaching the end
+restores the Play action, and a time marker provides a **Jump** action to its timestamp.
+Frequency-only annotations have a selection action. The existing playback selection
+remains available for the main player controls.
+
+Use the **Annotations** navigation link in Solid to open `/annotations`. The harmonic
+study starts with four colored example annotations: a time range, a channel-specific
+time-frequency region, a time marker, and a frequency range. Select or edit any of them
+using the same panel and plot popover. The dedicated page keeps the inspector focused on
+annotations, with plot navigation and playback controls available. **Load sample**
+restores the example collection; opening another recording starts a fresh collection for
+that source.
+
+Use **Import** and **Export** in the panel for Web Annotation JSON-LD files. Imports
+report duplicates, unsupported records and mismatched sources. Original imported documents
+remain available for download, and edited imports export in the canonical profile. Reopen
+identical local audio bytes on a browser with SHA-256 support to reimport the
+corresponding annotations. Export annotations before replacing the recording, or cancel
+the replacement prompt to continue editing.
+
 When a recording's complex STFT would exceed the playground's 64 MiB batch budget, the
 playground uses viewport-driven tile analysis at the same transform settings. It opens the
 entire recording in Fit view using the bounded, peak-reduced overview. Zoom in to restore

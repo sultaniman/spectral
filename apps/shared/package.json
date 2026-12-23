@@ -6,6 +6,9 @@
   "exports": {
     "./analysis": "./analysis.ts",
     "./source-session": "./source-session.ts",
+    "./annotation-workspace": "./annotation-workspace.ts",
+    "./annotation-anchors": "./annotation-anchors.ts",
+    "./annotation-popover.css": "./annotation-popover.css",
     "./demo-audio": "./demo-audio.ts",
     "./playground.css": "./playground.css",
     "./shell.module.css": "./shell.module.css",
@@ -18,10 +21,13 @@
     "./waveform-presets": "./waveform-presets.ts"
   },
   "dependencies": {
+    "@spectral/annotations": "workspace:*",
     "@spectral/audio-file": "workspace:*",
     "@spectral/controller": "workspace:*",
     "@spectral/core": "workspace:*",
     "@spectral/player": "workspace:*",
+    "@spectral/viewer": "workspace:*",
+    "@spectral/visualization": "workspace:*",
     "@spectral/workers": "workspace:*"
   }
 }

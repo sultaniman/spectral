@@ -46,7 +46,7 @@ for (const framework of ['react', 'solid'] as const) {
 
     // Replacing a source also verifies that the controller still owns the worker after viewers unmount.
     await page
-      .locator('input[type="file"]')
+      .getByLabel('Open audio', { exact: true })
       .setInputFiles({ name: 'tone.wav', mimeType: 'audio/wav', buffer: audioFile() });
     await expect(page.getByTestId('analysis-status')).toContainText('ready');
     await expect(custom).toBeVisible();

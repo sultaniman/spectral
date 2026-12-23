@@ -8,8 +8,9 @@ import { expect, type Locator, type Page } from '@playwright/test';
 export async function servePlayground(
   page: Page,
   framework: 'react' | 'solid',
+  secure = false,
 ): Promise<string> {
-  const origin = `http://spectral-${framework}.test`;
+  const origin = `${secure ? 'https' : 'http'}://spectral-${framework}.test`;
   const directory = fileURLToPath(
     new URL(`../../../apps/${framework}-playground/dist/`, import.meta.url),
   );

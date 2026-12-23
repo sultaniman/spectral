@@ -18,7 +18,8 @@
     "@spectral/audio-file": "workspace:*",
     "@spectral/visualization": "workspace:*",
     "@spectral/playground-shared": "workspace:*",
-    "@spectral/player": "workspace:*"
+    "@spectral/player": "workspace:*",
+    "@ark-ui/react": "5.40.3"
   },
   "devDependencies": {
     "@types/react": "^19.3.4",

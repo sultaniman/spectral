@@ -1,4 +1,9 @@
-/** Generate the deterministic sample recording and its default spectrogram plan. */
+/** Generate the deterministic sample recording, analysis plan and example annotations. */
+import {
+  createAnnotation,
+  createTextualBody,
+  type Annotation,
+} from '@spectral/annotations';
 import type { PcmSignal } from '@spectral/core';
 import type { SpectrogramAnalysisPlan } from '@spectral/workers';
 
@@ -14,6 +19,45 @@ export const defaultSpectrogramPlan = {
   },
   decibels: { reference: 65536, floorDb: -80 },
 } as const satisfies SpectrogramAnalysisPlan;
+
+/** Provide examples of each annotation region on the harmonic study. */
+export function createDemoAnnotations(source: string): Annotation[] {
+  return [
+    createAnnotation({
+      id: 'urn:spectral:playground:annotation:first-note',
+      source,
+      region: { kind: 'time-range', timeSeconds: { min: 0.14, max: 1.18 } },
+      body: createTextualBody('First note', { purpose: 'tagging' }),
+      color: '#EAB308',
+    }),
+    createAnnotation({
+      id: 'urn:spectral:playground:annotation:glide',
+      source,
+      region: {
+        kind: 'time-frequency',
+        timeSeconds: { min: 1.62, max: 2.86 },
+        frequencyHz: { min: 2300, max: 4400 },
+        channelIndex: 0,
+      },
+      body: createTextualBody('Glide', { purpose: 'tagging' }),
+      color: '#22D3EE',
+    }),
+    createAnnotation({
+      id: 'urn:spectral:playground:annotation:onset',
+      source,
+      region: { kind: 'time-point', timeSeconds: 3 },
+      body: createTextualBody('Onset', { purpose: 'tagging' }),
+      color: '#F472B6',
+    }),
+    createAnnotation({
+      id: 'urn:spectral:playground:annotation:upper-band',
+      source,
+      region: { kind: 'frequency-range', frequencyHz: { min: 6200, max: 7300 } },
+      body: createTextualBody('Upper band', { purpose: 'tagging' }),
+      color: '#A78BFA',
+    }),
+  ];
+}
 
 /** A short deterministic stereo study with harmonics, glides and transients. */
 export function createDemoPcm(): PcmSignal {

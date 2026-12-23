@@ -1,5 +1,5 @@
 /** Compose Solid plot surfaces, overlays, and inspector readouts. */
-import { createMemo, For, Show } from 'solid-js';
+import { createMemo, createRenderEffect, For, onCleanup, Show } from 'solid-js';
 import {
   Button,
   RangeSlider,
@@ -16,8 +16,10 @@ import {
   AnnotationLayer,
   LoadingIndicator,
   createSpectralSelector,
+  usePlotContext,
   useSpectralController,
   type WaveformStyle,
+  type AnnotationInteractionOptions,
 } from '@spectral/solid';
 import { defaultSpectrogramPlan } from '@spectral/playground-shared/demo-audio';
 import {
@@ -32,6 +34,7 @@ import {
 } from '@spectral/playground-shared/workspace';
 import workspaceStyles from '@spectral/playground-shared/workspace.module.css';
 import inspectorStyles from '@spectral/playground-shared/inspector.module.css';
+import type { AnnotationAnchors } from '@spectral/playground-shared/annotation-anchors';
 
 /** Render a frequency profile at the current cursor or viewport midpoint. */
 export function SpectrumInspector(props: { showFrequencyAxis: boolean }) {
@@ -114,6 +117,16 @@ export function SpectrumInspector(props: { showFrequencyAxis: boolean }) {
   );
 }
 
+/** Register the mounted plot while its framework context exists. */
+function RegisterAnnotationPlot(props: { anchors: AnnotationAnchors }) {
+  const root = usePlotContext();
+  createRenderEffect(() => {
+    const mounted = root();
+    onCleanup(props.anchors.register(mounted.plot, mounted.root));
+  });
+  return null;
+}
+
 /** Compose waveform or spectrogram primitives with shared interactions. */
 export function PlotPane(props: {
   channel?: number;
@@ -124,6 +137,8 @@ export function PlotPane(props: {
   waveformStyle: WaveformStyle;
   panMode: boolean;
   onError: (cause: unknown) => void;
+  annotationAnchors?: AnnotationAnchors;
+  annotationInteraction?: AnnotationInteractionOptions;
 }) {
   const display = createMemo(() =>
     props.channel === undefined ? undefined : { channelIndex: props.channel },
@@ -161,6 +176,7 @@ export function PlotPane(props: {
             display={display()}
             axes={waveformAxes()}
             dragMode={props.panMode ? 'pan' : 'select'}
+            annotationInteraction={props.annotationInteraction}
             wheelZoom
             waveformStyle={props.waveformStyle}
             onError={props.onError}
@@ -172,6 +188,9 @@ export function PlotPane(props: {
             <CursorLayer />
             <SelectionLayer />
             <AnnotationLayer />
+            <Show when={props.annotationAnchors}>
+              {(anchors) => <RegisterAnnotationPlot anchors={anchors()} />}
+            </Show>
             <LoadingIndicator />
           </WaveformRoot>
         </section>
@@ -189,6 +208,7 @@ export function PlotPane(props: {
             display={display()}
             axes={spectrogramAxes()}
             dragMode={props.panMode ? 'pan' : 'select'}
+            annotationInteraction={props.annotationInteraction}
             wheelZoom
             onError={props.onError}
           >
@@ -199,6 +219,9 @@ export function PlotPane(props: {
             <CursorLayer />
             <SelectionLayer />
             <AnnotationLayer />
+            <Show when={props.annotationAnchors}>
+              {(anchors) => <RegisterAnnotationPlot anchors={anchors()} />}
+            </Show>
             <LoadingIndicator />
           </SpectrogramRoot>
         </section>

@@ -18,6 +18,7 @@ import {
   useSpectralController,
   useSpectralSelector,
   type WaveformStyle,
+  type AnnotationInteractionOptions,
 } from '@spectral/react';
 import { defaultSpectrogramPlan } from '@spectral/playground-shared/demo-audio';
 import {
@@ -32,6 +33,8 @@ import {
 } from '@spectral/playground-shared/workspace';
 import workspaceStyles from '@spectral/playground-shared/workspace.module.css';
 import inspectorStyles from '@spectral/playground-shared/inspector.module.css';
+import type { AnnotationAnchors } from '@spectral/playground-shared/annotation-anchors';
+import { AnnotationPlotAnchor } from './AnnotationWorkspace.js';
 
 /** Render a frequency profile at the current cursor or viewport midpoint. */
 export function SpectrumInspector({ showFrequencyAxis }: { showFrequencyAxis: boolean }) {
@@ -122,6 +125,8 @@ export function PlotPane({
   scales,
   waveformStyle,
   panMode,
+  anchors,
+  annotationInteraction,
   onError,
 }: {
   channel?: number;
@@ -131,6 +136,8 @@ export function PlotPane({
   scales: ScaleVisibility;
   waveformStyle: WaveformStyle;
   panMode: boolean;
+  anchors: AnnotationAnchors;
+  annotationInteraction?: AnnotationInteractionOptions;
   onError: (cause: unknown) => void;
 }) {
   const display = useMemo(
@@ -170,6 +177,7 @@ export function PlotPane({
             display={display}
             axes={waveformAxes}
             dragMode={panMode ? 'pan' : 'select'}
+            annotationInteraction={annotationInteraction}
             wheelZoom
             waveformStyle={waveformStyle}
             onError={onError}
@@ -181,6 +189,7 @@ export function PlotPane({
             <CursorLayer />
             <SelectionLayer />
             <AnnotationLayer />
+            <AnnotationPlotAnchor anchors={anchors} />
             <LoadingIndicator />
           </WaveformRoot>
         </section>
@@ -198,6 +207,7 @@ export function PlotPane({
             display={display}
             axes={spectrogramAxes}
             dragMode={panMode ? 'pan' : 'select'}
+            annotationInteraction={annotationInteraction}
             wheelZoom
             onError={onError}
           >
@@ -208,6 +218,7 @@ export function PlotPane({
             <CursorLayer />
             <SelectionLayer />
             <AnnotationLayer />
+            <AnnotationPlotAnchor anchors={anchors} />
             <LoadingIndicator />
           </SpectrogramRoot>
         </section>

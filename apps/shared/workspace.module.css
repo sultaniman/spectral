@@ -179,6 +179,12 @@
   background: color-mix(in srgb, var(--selection) 20%, transparent);
 }
 
+.keyAnnotation {
+  block-size: 9px;
+  border: 1px solid #22d3ee;
+  background: color-mix(in srgb, #22d3ee 12%, transparent);
+}
+
 .timelineEmpty {
   display: grid;
   flex: 1;

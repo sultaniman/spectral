@@ -12,7 +12,7 @@ test('solid standalone spectrogram opens long recordings fitted to their full du
     'Analysis ready',
   );
   const sampleRate = 44100;
-  await page.locator('input[type="file"]').setInputFiles({
+  await page.getByLabel('Open audio', { exact: true }).setInputFiles({
     name: 'long-stereo.wav',
     mimeType: 'audio/wav',
     buffer: audioFile({ sampleRate, frames: sampleRate * 60, channels: 2 }),
@@ -80,7 +80,7 @@ for (const framework of ['react', 'solid'] as const) {
       };
     });
     const sampleRate = 44100;
-    await page.locator('input[type="file"]').setInputFiles({
+    await page.getByLabel('Open audio', { exact: true }).setInputFiles({
       name: 'long-stereo.wav',
       mimeType: 'audio/wav',
       buffer: audioFile({ sampleRate, frames: sampleRate * 60, channels: 2 }),

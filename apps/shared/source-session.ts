@@ -38,8 +38,21 @@ export interface SourceSession {
 const sampleId = 'urn:spectral:playground:harmonic-study';
 let localSequence = 0;
 
-/** Give a loaded local recording a session-scoped identity, without promising persistence across reloads. */
-function localSourceId(): string {
+/** Identify encoded content before decoding, which may detach the input buffer. */
+async function localSourceId(encoded: ArrayBuffer): Promise<string> {
+  try {
+    const digest = await globalThis.crypto?.subtle?.digest('SHA-256', encoded);
+    if (digest) {
+      const hex = Array.from(new Uint8Array(digest), (byte) =>
+        byte.toString(16).padStart(2, '0'),
+      ).join('');
+      return `urn:spectral:playground:sha256:${hex}`;
+    }
+  } catch {
+    // Digest support can be restricted by the browser or context.
+  }
+
+  // The fallback remains scoped to this session and is unique per replacement.
   localSequence++;
   return `urn:spectral:playground:local:${Date.now().toString(36)}-${localSequence.toString(36)}-${Math.random().toString(36).slice(2)}`;
 }
@@ -222,8 +235,14 @@ export function createSourceSession(options: SourceSessionOptions): SourceSessio
     let failed = false;
     try {
       context = new AudioContext();
-      const pcm = await decodeAudio(await file.arrayBuffer(), context);
-      if (current(request)) applySource(pcm, file, file.name, localSourceId(), request);
+      const encoded = await file.arrayBuffer();
+      if (!current(request)) return;
+
+      const sourceId = await localSourceId(encoded);
+      if (!current(request)) return;
+
+      const pcm = await decodeAudio(encoded, context);
+      if (current(request)) applySource(pcm, file, file.name, sourceId, request);
     } catch (cause) {
       failed = true;
       if (current(request))

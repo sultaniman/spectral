@@ -1,0 +1,56 @@
+/* Shared playground placement and styling for the plot-anchored editor. */
+.annotation-popover-positioner {
+  z-index: 20;
+}
+
+.annotation-popover-content {
+  inline-size: min(270px, var(--available-width, 90vw));
+  max-block-size: min(var(--available-height, 90vh), 90vh);
+  overflow: auto;
+  color: var(--spectral-foreground, #111);
+  background: var(--spectral-surface, #f5f5f5);
+  border: 1px solid var(--spectral-border-strong, #767676);
+  border-radius: var(--spectral-panel-radius, var(--spectral-radius, 0px));
+  box-shadow: 0 4px 18px #0005;
+}
+
+.annotation-popover-arrow {
+  --arrow-size: 10px;
+  --arrow-background: var(--spectral-surface, #f5f5f5);
+}
+
+.annotation-popover-arrow-tip {
+  border: 1px solid var(--spectral-border-strong, #767676);
+}
+
+.annotation-popover-title {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.annotation-workspace-feedback {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-block-end: 1px solid var(--border-faint);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.annotation-original-actions {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-block-end: 1px solid var(--border-faint);
+  min-inline-size: 0;
+}
+
+.annotation-original-actions button {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  justify-content: flex-start;
+  min-inline-size: 0;
+}
