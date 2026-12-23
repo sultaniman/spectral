@@ -8,6 +8,7 @@ import {
   drawSelectionHandles,
 } from '@spectral/render-svg';
 import {
+  annotationSelection,
   createAmplitudeTicks,
   createFrequencyTicks,
   createTimeTicks,
@@ -30,6 +31,7 @@ export interface ViewerLayerElements {
   readonly selectionHandles: SVGGElement;
   readonly cursor: SVGGElement;
   readonly annotations: SVGGElement;
+  readonly annotationHandles: SVGGElement;
   readonly playback: SVGGElement;
   readonly timeAxis: SVGGElement;
   readonly verticalAxis: SVGGElement;
@@ -51,6 +53,7 @@ export function createViewerLayers(elements: ViewerLayerElements) {
     selectionHandles,
     cursor,
     annotations,
+    annotationHandles,
     playback,
     timeAxis,
     verticalAxis,
@@ -65,6 +68,7 @@ export function createViewerLayers(elements: ViewerLayerElements) {
         selections: 'selection',
         preview: 'selection',
         handles: 'selection',
+        'annotation-handles': 'annotations',
         playback: 'playhead',
       } as Record<string, ViewerLayerPart>
     )[name] ?? (name as ViewerLayerPart);
@@ -90,7 +94,11 @@ export function createViewerLayers(elements: ViewerLayerElements) {
       if (!enabled)
         for (const element of elements.partNodes[part]) element.replaceChildren();
     },
-    draw(view: PlotSnapshot, hideSelectionHandles: boolean) {
+    draw(
+      view: PlotSnapshot,
+      hideSelectionHandles: boolean,
+      interactiveAnnotations = false,
+    ) {
       if (disposed) return;
       const s = view.controller;
       const current = view.scales;
@@ -105,17 +113,20 @@ export function createViewerLayers(elements: ViewerLayerElements) {
             ['selection', selectionHandles],
             ['cursor', cursor],
             ['annotations', annotations],
+            ['annotations', annotationHandles],
             ['playhead', playback],
             ['time-axis', timeAxis],
             ['vertical-axis', verticalAxis],
           ] as const)
             if (active.has(part)) element.replaceChildren();
+          annotationHandles.removeAttribute('data-annotation-id');
           for (const key of [
             'selections',
             'preview',
             'handles',
             'cursor',
             'annotations',
+            'annotation-handles',
             'playback',
             'time-axis',
             'vertical-axis',
@@ -154,27 +165,78 @@ export function createViewerLayers(elements: ViewerLayerElements) {
           vertical,
         });
       }
+      const activeId = s.annotationPreview?.id ?? s.activeAnnotationId;
+      const activeAnnotation =
+        s.annotationPreview ??
+        (interactiveAnnotations && activeId
+          ? s.annotations.find(({ id }) => id === activeId)
+          : undefined);
+      const annotationView = s.sourceId
+        ? {
+            source: s.sourceId,
+            channelIndex: view.channelIndex,
+            activeAnnotationId: activeId,
+            scales: current,
+            vertical,
+          }
+        : undefined;
       if (
         changed('annotations', [
           current,
           height,
           s.sourceId,
           s.annotations,
+          s.activeAnnotationId,
+          s.annotationPreview,
           view.channelIndex,
+          interactiveAnnotations,
         ])
       ) {
-        const projections = s.sourceId
-          ? s.annotations.flatMap((annotation) => {
-              const projected = projectAnnotation(annotation, {
-                source: s.sourceId!,
-                channelIndex: view.channelIndex,
-                scales: current,
-                vertical,
-              });
+        const draft = s.annotationPreview;
+        const records = draft
+          ? [...s.annotations.filter(({ id }) => id !== draft.id), draft]
+          : s.annotations;
+        const projections = annotationView
+          ? records.flatMap((annotation) => {
+              const projected = projectAnnotation(annotation, annotationView);
               return projected ? [projected] : [];
             })
           : [];
-        drawAnnotations(annotations, projections);
+        drawAnnotations(annotations, projections, {
+          interactive: interactiveAnnotations,
+        });
+      }
+      if (
+        changed('annotation-handles', [
+          current,
+          height,
+          s.sourceId,
+          activeAnnotation,
+          view.channelIndex,
+          interactiveAnnotations,
+          hideSelectionHandles,
+        ])
+      ) {
+        const selection =
+          interactiveAnnotations &&
+          !hideSelectionHandles &&
+          activeAnnotation &&
+          annotationView
+            ? annotationSelection(activeAnnotation, annotationView)
+            : undefined;
+        const handles = projectSelectionHandles(selection, current, vertical).filter(
+          (handle) => activeAnnotation?.region.kind !== 'frequency-range' || !handle.time,
+        );
+        if (activeAnnotation && handles.length)
+          annotationHandles.setAttribute('data-annotation-id', activeAnnotation.id);
+        else annotationHandles.removeAttribute('data-annotation-id');
+
+        drawSelectionHandles(
+          annotationHandles,
+          projectSelection(selection, current, vertical),
+          handles,
+          'annotation',
+        );
       }
       if (
         changed('playback', [current, height, s.playback.playing, s.playback.timeSeconds])
@@ -254,6 +316,7 @@ export function createViewerLayers(elements: ViewerLayerElements) {
         selectionHandles,
         cursor,
         annotations,
+        annotationHandles,
         playback,
         timeAxis,
         verticalAxis,

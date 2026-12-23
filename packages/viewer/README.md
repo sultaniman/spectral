@@ -30,6 +30,13 @@ detail loads. Spectrogram content uses Canvas2D and a raster cache; waveform and
 use SVG. Local plot display overrides can differ while navigation and interactions remain
 shared.
 
+The annotation layer renders committed records and the controller's transient preview.
+Supply `annotationInteraction` to enable plot selection and resize handles. The host
+receives annotation IDs and physical regions through `onSelect` and `onResize`, and owns
+the edit draft. The resize phases are `start`, `preview`, `commit`, `cancel`, and `tap`
+for stationary handle clicks. See the
+[annotation components guide](../README.md#controlled-annotation-panels-and-editors).
+
 See
 [resource queries and composable plots](../../docs/adr/resource-queries-and-composable-plots.md),
 [plot handle and local display](../../docs/adr/plot-handle-and-local-display.md), and

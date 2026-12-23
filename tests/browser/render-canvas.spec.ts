@@ -9,11 +9,11 @@ test.beforeEach(async ({ page }) => {
   await page.route(`${origin}/`, (route) =>
     route.fulfill({
       contentType: 'text/html',
-      body: '<!doctype html><script type="importmap">{"imports":{"@spectral/core":"/core.js","@spectral/visualization":"/visualization.js"}}</script>',
+      body: '<!doctype html><script type="importmap">{"imports":{"@spectral/core":"/core.js","@spectral/annotations":"/annotations.js","@spectral/visualization":"/visualization.js"}}</script>',
     }),
   );
 
-  for (const name of ['core', 'visualization', 'render-canvas']) {
+  for (const name of ['core', 'annotations', 'visualization', 'render-canvas']) {
     const path = fileURLToPath(
       new URL(`../../packages/${name}/dist/index.js`, import.meta.url),
     );

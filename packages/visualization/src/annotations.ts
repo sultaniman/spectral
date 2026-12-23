@@ -1,6 +1,6 @@
 /** Projects persistent annotations into a particular plot view. */
 
-import type { Annotation, JsonObject, JsonValue } from '@spectral/annotations';
+import { annotationTextualLabel, type Annotation } from '@spectral/annotations';
 import type { CursorScales } from './cursor.js';
 import type { PositionRange } from './ranges.js';
 import {
@@ -13,6 +13,7 @@ import {
 export interface AnnotationView {
   readonly source: string;
   readonly channelIndex?: number;
+  readonly activeAnnotationId?: string;
   readonly scales: CursorScales;
   readonly vertical: PositionRange;
 }
@@ -20,6 +21,8 @@ export interface AnnotationView {
 interface AnnotationProjectionMetadata {
   readonly id: string;
   readonly label?: string;
+  readonly color?: string;
+  readonly active?: boolean;
 }
 
 /** Visible annotation marker or region with optional text label. */
@@ -29,44 +32,58 @@ export type AnnotationProjection = AnnotationProjectionMetadata &
     | { readonly kind: 'region'; readonly rect: SelectionProjection }
   );
 
-/** Find the first supported textual annotation body for the overlay label. */
-function textualLabel(body: JsonValue | undefined): string | undefined {
-  const bodies = Array.isArray(body) ? body : [body];
-
-  for (const item of bodies) {
-    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
-
-    const body = item as JsonObject;
-    if (body['@context'] !== undefined) continue;
-
-    const { type, value } = body;
-    const types = Array.isArray(type) ? type : [type];
-    if (
-      typeof value === 'string' &&
-      (types.includes('TextualBody') ||
-        types.includes('http://www.w3.org/ns/oa#TextualBody'))
-    ) {
-      return value;
-    }
-  }
-
-  return undefined;
+function annotationApplies(annotation: Annotation, view: AnnotationView): boolean {
+  const { source, region } = annotation;
+  return (
+    source === view.source &&
+    (!('channelIndex' in region) ||
+      region.channelIndex === undefined ||
+      region.channelIndex === view.channelIndex)
+  );
 }
 
-/** Project a persistent annotation into a view of its source and optional channel. */
+/**
+ * Convert an applicable interval annotation into physical time/frequency selection geometry.
+ * Frequency-only regions span the visible time domain. Markers have point geometry.
+ */
+export function annotationSelection(
+  annotation: Annotation,
+  view: AnnotationView,
+): Selection | undefined {
+  const { region } = annotation;
+  if (!annotationApplies(annotation, view) || region.kind === 'time-point')
+    return undefined;
+
+  if (region.kind !== 'frequency-range') {
+    return {
+      timeSeconds: region.timeSeconds,
+      ...(region.kind === 'time-frequency' ? { frequencyHz: region.frequencyHz } : {}),
+    };
+  }
+
+  const { scales } = view;
+  if (!scales.frequency || scales.time.domain.max <= 0) return undefined;
+
+  return {
+    timeSeconds: {
+      min: Math.max(0, scales.time.domain.min),
+      max: scales.time.domain.max,
+    },
+    frequencyHz: region.frequencyHz,
+  };
+}
+
+/**
+ * Project an annotation into the supplied view's position ranges.
+ * Returns undefined for annotations outside the visible domain or source/channel scope.
+ */
 export function projectAnnotation(
   annotation: Annotation,
   view: AnnotationView,
 ): AnnotationProjection | undefined {
-  const { id, source, region } = annotation;
-  if (source !== view.source) return undefined;
+  if (!annotationApplies(annotation, view)) return undefined;
 
-  if (
-    'channelIndex' in region &&
-    region.channelIndex !== undefined &&
-    region.channelIndex !== view.channelIndex
-  )
-    return undefined;
+  const { id, region } = annotation;
 
   const { scales, vertical } = view;
   if (
@@ -76,8 +93,13 @@ export function projectAnnotation(
   )
     return undefined;
 
-  const label = textualLabel(annotation.body);
-  const metadata = { id, ...(label !== undefined ? { label } : {}) };
+  const label = annotationTextualLabel(annotation.body);
+  const metadata = {
+    id,
+    ...(label !== undefined ? { label } : {}),
+    ...(annotation.color !== undefined ? { color: annotation.color } : {}),
+    ...(id === view.activeAnnotationId ? { active: true } : {}),
+  };
 
   if (region.kind === 'time-point') {
     const { timeSeconds } = region;
@@ -93,22 +115,7 @@ export function projectAnnotation(
     };
   }
 
-  let selection: Selection;
-  if (region.kind === 'frequency-range') {
-    if (!scales.frequency || scales.time.domain.max <= 0) return undefined;
-
-    selection = {
-      timeSeconds: {
-        min: Math.max(0, scales.time.domain.min),
-        max: scales.time.domain.max,
-      },
-      frequencyHz: region.frequencyHz,
-    };
-  } else {
-    selection = region;
-  }
-
-  const rect = projectSelection(selection, scales, vertical);
+  const rect = projectSelection(annotationSelection(annotation, view), scales, vertical);
 
   return rect ? { ...metadata, kind: 'region', rect } : undefined;
 }

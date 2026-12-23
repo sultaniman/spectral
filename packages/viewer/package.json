@@ -8,9 +8,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./styles.css": "./styles.css"
+    "./styles.css": "./styles.css",
+    "./annotation-controls.css": "./annotation-controls.css"
   },
   "dependencies": {
+    "@spectral/annotations": "workspace:*",
     "@spectral/controller": "workspace:*",
     "@spectral/core": "workspace:*",
     "@spectral/render-canvas": "workspace:*",

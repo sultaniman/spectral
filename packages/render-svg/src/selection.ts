@@ -43,6 +43,7 @@ export function drawSelectionHandles(
   group: SVGGElement,
   projection: SelectionProjection | undefined,
   handles: readonly SelectionHandleProjection[],
+  part: 'selection' | 'annotation' = 'selection',
 ): void {
   if (!projection) {
     group.replaceChildren();
@@ -72,7 +73,7 @@ export function drawSelectionHandles(
       .filter(Boolean)
       .join('-');
     const hit = doc.createElementNS(SVG_NAMESPACE, 'rect');
-    hit.setAttribute('data-spectral-part', 'selection-handle-hitbox');
+    hit.setAttribute('data-spectral-part', `${part}-handle-hitbox`);
     hit.setAttribute('data-spectral-handle', id);
     if (handle.time) hit.setAttribute('data-time-edge', handle.time);
     if (handle.frequency) hit.setAttribute('data-frequency-edge', handle.frequency);
@@ -99,7 +100,7 @@ export function drawSelectionHandles(
           : 'ns-resize';
 
     const marker = doc.createElementNS(SVG_NAMESPACE, 'rect');
-    marker.setAttribute('data-spectral-part', 'selection-handle');
+    marker.setAttribute('data-spectral-part', `${part}-handle`);
     marker.setAttribute('data-spectral-handle', id);
     marker.setAttribute('x', String(handle.x - size / 2));
     marker.setAttribute('y', String(handle.y - size / 2));

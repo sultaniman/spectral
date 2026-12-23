@@ -512,7 +512,8 @@
   :where(
     [data-spectral-part='selection'][data-spectral-component],
     [data-spectral-part='selection-preview'][data-spectral-component],
-    [data-spectral-part='selection-handles'][data-spectral-component]
+    [data-spectral-part='selection-handles'][data-spectral-component],
+    [data-spectral-part='annotation-handles'][data-spectral-component]
   ) {
     color: var(--spectral-selection, var(--spectral-accent, #111));
   }
@@ -530,7 +531,8 @@
       [data-spectral-part='selection'],
       [data-spectral-part='selection-preview'],
       [data-spectral-part='selection-handles'],
-      [data-spectral-part='annotations']
+      [data-spectral-part='annotations'],
+      [data-spectral-part='annotation-handles']
     )
   ) {
     color: var(--spectral-raster-selection, #fff);
@@ -538,6 +540,16 @@
 
   :where([data-spectral-component='spectrogram-viewer'][data-spectral-part='overlay']) {
     filter: drop-shadow(0 0 1px #000);
+  }
+
+  :where(
+    [data-spectral-component='spectrogram-viewer'][data-spectral-part='annotations']
+  ) {
+    --spectral-annotation-default-label-color: #000;
+  }
+
+  :where([data-spectral-part='annotations']) [data-annotation-part='label'] {
+    font-size: var(--spectral-annotation-font-size, var(--spectral-text-sm, 12px));
   }
 
   :where([data-spectral-component][data-spectral-part='playhead']) line {
@@ -563,7 +575,10 @@
     stroke-width: 1px;
   }
 
-  :where([data-spectral-part='selection-handle']) {
+  :where(
+    [data-spectral-part='selection-handle'],
+    [data-spectral-part='annotation-handle']
+  ) {
     rx: var(--spectral-selection-handle-radius, var(--spectral-radius, 0px));
     fill: var(--spectral-selection-handle-fill, currentColor);
     stroke: var(

@@ -24,6 +24,11 @@ each plot element's bounding rectangle, so the element must cover the plot conte
 They report cursor or selection events without storing application state; call the
 returned disposer to remove listeners and end any active gesture.
 
+`drawAnnotations` renders projected regions, markers, and labels into a dedicated group.
+Set `interactive: true` to enable pointer hit targets for labels and geometry. The
+`@spectral/viewer` package composes these overlays with resize handles and interaction
+callbacks.
+
 Waveform drawing borrows the envelope during the call. SVG uses DOM APIs and is intended
 for browser environments. Browser interaction coverage lives in
 [the browser tests](../../tests/browser/), with shared projection tests in

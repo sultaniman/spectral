@@ -18,6 +18,10 @@ half-open; frequency axes include their final endpoint. Visible cell ranges have
 ends. Cursor time can be shared across views, while cursor frequency is projected only
 into its originating view.
 
+`projectAnnotation` projects a native annotation into the supplied source, channel, and
+scale context. `annotationSelection` resolves interval geometry in source coordinates for
+resize handles, with frequency-only regions spanning the view's time domain.
+
 `createSpectrogramModel` borrows the result and buffers, which must stay alive and
 unchanged. `createTiledSpectrogramModel` snapshots tile records but borrows their results
 and buffers; exact queries return no value for unloaded cells. An optional overview

@@ -1,0 +1,318 @@
+/* Optional shared annotation controls for the React and Solid adapters. */
+@layer spectral {
+  :where(
+    [data-spectral-component='annotation-panel'],
+    [data-spectral-component='annotation-editor']
+  ) {
+    min-inline-size: 0;
+    color: var(--spectral-foreground, #111);
+    font: var(--spectral-font-weight-normal, 400) var(--spectral-text-sm, 12px) /
+      var(--spectral-line-height-normal, 1.4)
+      var(--spectral-font-family, system-ui, sans-serif);
+  }
+
+  :where([data-spectral-component='annotation-panel']) {
+    display: grid;
+    gap: var(--spectral-space-2, 8px);
+    padding: var(--spectral-space-3, 12px);
+    background: var(--spectral-surface, #f5f5f5);
+    border-block-end: 1px solid var(--spectral-border, #bdbdbd);
+  }
+
+  :where(
+    [data-spectral-component='annotation-panel'] [data-spectral-part='heading'],
+    [data-spectral-component='annotation-editor'] [data-spectral-part='heading']
+  ) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spectral-space-2, 8px);
+  }
+
+  :where(
+    [data-spectral-component='annotation-panel'] h2,
+    [data-spectral-component='annotation-editor'] h3
+  ) {
+    margin: 0;
+    font-size: var(--spectral-text-md, 13px);
+    font-weight: var(--spectral-font-weight-semibold, 600);
+  }
+
+  :where(
+    [data-spectral-component='annotation-panel'] [data-spectral-part='actions'],
+    [data-spectral-component='annotation-editor'] [data-spectral-part='actions']
+  ) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spectral-space-1, 4px);
+  }
+
+  :where(
+    [data-spectral-component='annotation-panel']
+      [data-spectral-part='actions']
+      > button:first-child
+  ) {
+    flex: 1;
+  }
+
+  :where([data-spectral-component='annotation-panel'] [data-spectral-part='list']) {
+    display: grid;
+    max-block-size: 15rem;
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+    list-style: none;
+    border-block: 1px solid var(--spectral-border, #bdbdbd);
+  }
+
+  :where([data-spectral-component='annotation-panel'] [data-spectral-part='item']) {
+    display: grid;
+    grid-template-columns: 9px minmax(0, 1fr);
+    align-items: center;
+    gap: var(--spectral-space-2, 8px);
+    inline-size: 100%;
+    padding: var(--spectral-space-2, 8px) 7px;
+    text-align: start;
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    border-block-end: 1px solid var(--spectral-border, #bdbdbd);
+    cursor: pointer;
+  }
+
+  :where([data-spectral-component='annotation-panel'] [data-spectral-part='item']:hover) {
+    background: var(--spectral-surface-hover, #e8e8e8);
+  }
+
+  :where(
+    [data-spectral-component='annotation-panel']
+      [data-spectral-part='item'][aria-pressed='true']
+  ) {
+    box-shadow: inset 2px 0 var(--spectral-annotation-color, currentColor);
+    background-color: var(--spectral-plot-background, #fff);
+  }
+
+  :where(
+    [data-spectral-component='annotation-panel']
+      [data-spectral-part='list'][data-spectral-playback]
+      > li
+  ) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--spectral-annotation-playback-size, 40px);
+    border-block-end: 1px solid var(--spectral-border, #bdbdbd);
+  }
+
+  :where(
+    [data-spectral-component='annotation-panel']
+      [data-spectral-part='list'][data-spectral-playback]
+      > li:has(> [data-spectral-part='item'][aria-pressed='true'])
+  ) {
+    background-color: var(--spectral-plot-background, #fff);
+  }
+
+  :where(
+    [data-spectral-component='annotation-panel']
+      [data-spectral-part='list'][data-spectral-playback]
+      [data-spectral-part='item']
+  ) {
+    min-inline-size: 0;
+    border-block-end: 0;
+  }
+
+  :where(
+    [data-spectral-component='annotation-panel'] [data-spectral-part='playback-action']
+  ) {
+    display: grid;
+    place-items: center;
+    min-block-size: var(--spectral-annotation-playback-size, 40px);
+    padding: 0;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+  }
+
+  :where(
+    [data-spectral-component='annotation-panel']
+      [data-spectral-part='playback-action']:hover:not(:disabled)
+  ) {
+    background-color: var(--spectral-surface-hover, #e8e8e8);
+  }
+
+  :where(
+    [data-spectral-component='annotation-panel']
+      [data-spectral-part='playback-action']:disabled
+  ) {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  :where([data-spectral-component='annotation-panel'] [data-spectral-part='swatch']) {
+    inline-size: 9px;
+    block-size: 9px;
+    background: var(--spectral-annotation-color, currentColor);
+  }
+
+  :where([data-spectral-component='annotation-panel'] [data-spectral-part='item-text']) {
+    min-inline-size: 0;
+    display: grid;
+    gap: 2px;
+  }
+
+  :where([data-spectral-component='annotation-panel'] [data-spectral-part='item-label']) {
+    font-weight: var(--spectral-font-weight-semibold, 600);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :where(
+    [data-spectral-component='annotation-panel'] [data-spectral-part='item-detail']
+  ) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--spectral-muted, #595959);
+    font: var(--spectral-text-xxs, 10px) var(--spectral-font-mono, monospace);
+  }
+
+  :where(
+    [data-spectral-component='annotation-panel'] [data-spectral-part='empty'],
+    [data-spectral-component='annotation-editor'] [data-spectral-part='label']
+  ) {
+    color: var(--spectral-muted, #595959);
+    font-size: var(--spectral-text-xs, 11px);
+  }
+
+  :where([data-spectral-component='annotation-editor']) {
+    display: grid;
+    gap: var(--spectral-space-2, 8px);
+    padding: var(--spectral-space-3, 12px);
+    background: var(--spectral-surface, #f5f5f5);
+  }
+
+  :where([data-spectral-component='annotation-editor'] [data-spectral-part='fields']) {
+    display: grid;
+    gap: var(--spectral-space-2, 8px);
+    min-inline-size: 0;
+    padding: 0;
+    margin: 0;
+    border: 0;
+  }
+
+  :where([data-spectral-component='annotation-editor'] [data-spectral-part='field']) {
+    display: grid;
+    gap: 3px;
+    min-inline-size: 0;
+  }
+
+  :where([data-spectral-component='annotation-editor'] [data-spectral-part='field-row']) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--spectral-space-2, 8px);
+  }
+
+  :where(
+    [data-spectral-component='annotation-editor'] [data-spectral-part='field'] input,
+    [data-spectral-component='annotation-editor'] [data-spectral-part='field'] select
+  ) {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: var(--spectral-control-height-sm, 26px);
+    border: 1px solid var(--spectral-border-strong, #767676);
+    color: inherit;
+    background-color: var(--spectral-plot-background, #fff);
+    border-radius: var(--spectral-radius, 0px);
+    font: inherit;
+    padding: 3px 6px;
+  }
+
+  :where(
+    [data-spectral-component='annotation-editor'] [data-spectral-part='field'] select
+  ) {
+    padding-inline-end: var(--spectral-select-padding-end, 24px);
+  }
+
+  :where([data-spectral-component='annotation-editor'] [data-spectral-part='palette']) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  :where(
+    [data-spectral-component='annotation-editor'] [data-spectral-part='color-option']
+  ) {
+    inline-size: 22px;
+    block-size: 22px;
+    padding: 0;
+    border: 1px solid var(--spectral-border-strong, #767676);
+    background: var(--spectral-annotation-color);
+    cursor: pointer;
+  }
+
+  :where(
+    [data-spectral-component='annotation-editor']
+      [data-spectral-part='color-option'][aria-pressed='true']
+  ) {
+    outline: 1px solid var(--spectral-foreground, #111);
+    outline-offset: 2px;
+  }
+
+  :where(
+    [data-spectral-component='annotation-editor'] input[data-spectral-part='custom-color']
+  ) {
+    box-sizing: border-box;
+    inline-size: 22px;
+    block-size: 22px;
+    min-block-size: 0;
+    padding: 2px;
+    background: var(--spectral-plot-background, #fff);
+    border: 1px solid var(--spectral-border-strong, #767676);
+    cursor: pointer;
+  }
+
+  :where(
+    [data-spectral-component='annotation-editor'] [data-spectral-part='color-details']
+  ) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spectral-space-1, 4px);
+    color: var(--spectral-muted, #595959);
+    font-size: var(--spectral-text-xxs, 10px);
+  }
+
+  :where([data-spectral-component='annotation-editor'] [data-spectral-part='actions']) {
+    justify-content: flex-end;
+  }
+
+  :where([data-spectral-component='annotation-editor'] [data-spectral-part='delete']) {
+    margin-inline-end: auto;
+  }
+
+  :where([data-spectral-component='annotation-editor'] [data-spectral-part='feedback']) {
+    margin: 0;
+    padding: var(--spectral-space-2, 8px);
+    border: 1px solid var(--spectral-border-strong, #767676);
+    color: var(--spectral-foreground, #111);
+    font-size: var(--spectral-text-xs, 11px);
+  }
+
+  :where(
+    [data-spectral-component='annotation-panel'] button:focus-visible,
+    [data-spectral-component='annotation-editor'] :is(button, input, select):focus-visible
+  ) {
+    outline: 2px solid var(--spectral-focus, var(--spectral-accent, #111));
+    outline-offset: 1px;
+  }
+
+  :where(
+    [data-spectral-component='annotation-panel']
+      [data-spectral-part='playback-action']:focus-visible
+  ) {
+    outline-offset: -2px;
+  }
+}

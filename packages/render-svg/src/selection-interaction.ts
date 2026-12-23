@@ -21,12 +21,19 @@ export interface SelectionPlot extends CursorPlot {
   readonly getBounds?: () => SelectionBounds | undefined;
   /** Resolve a resize handle under the primary pointer, when the plot supplies one. */
   readonly getResizeTarget?: (pointer: PointerEvent) => SelectionResizeTarget | undefined;
+  /** Capture an action for a stationary primary-pointer tap without intercepting drag selection. */
+  readonly getTapAction?: (pointer: PointerEvent) => (() => void) | undefined;
 }
 
 /** Existing selection and the edge or corner being dragged. */
 export interface SelectionResizeTarget {
   readonly selection: Selection;
   readonly handle: SelectionResizeHandle;
+  readonly bounds?: SelectionBounds;
+  /** Handle a resize independently of the plot's ordinary selection changes. */
+  readonly onChange?: (event: SelectionInteractionEvent) => void;
+  /** Complete a stationary handle tap without emitting a resize cancellation. */
+  readonly onTap?: () => void;
 }
 
 /** Preview, commit, clear, or cancel event emitted by a pointer gesture. */
@@ -58,6 +65,7 @@ interface Gesture {
     readonly offsetX: number;
     readonly offsetY: number;
   };
+  readonly tap?: () => void;
   crossed: boolean;
 }
 
@@ -78,7 +86,7 @@ export function bindSelectionInteraction(
     throw new RangeError('Invalid minimum drag distance');
 
   let gesture: Gesture | undefined;
-  const finish = (event: SelectionInteractionEvent): void => {
+  const finish = (event?: SelectionInteractionEvent): void => {
     const current = gesture;
     if (!current) return;
     gesture = undefined;
@@ -87,7 +95,7 @@ export function bindSelectionInteraction(
       current.plot.element.releasePointerCapture(current.pointerId);
     }
 
-    onChange(event);
+    if (event) (current.resize?.onChange ?? onChange)(event);
   };
   const listeners = plots.map((plot) => {
     const down = (event: Event): void => {
@@ -124,7 +132,7 @@ export function bindSelectionInteraction(
             : 0,
       };
 
-      const sourceBounds = plot.getBounds?.();
+      const sourceBounds = target?.bounds ?? plot.getBounds?.();
       const bounds = sourceBounds && {
         ...(sourceBounds.timeSeconds !== undefined && {
           timeSeconds: { ...sourceBounds.timeSeconds },
@@ -158,6 +166,7 @@ export function bindSelectionInteraction(
         mode,
         bounds,
         resize,
+        tap: resize ? undefined : plot.getTapAction?.(pointer),
         crossed: false,
       };
       if (resize) {
@@ -172,7 +181,11 @@ export function bindSelectionInteraction(
               : 'ns-resize';
         plot.element.setAttribute('data-spectral-resize-active', cursor);
       }
-      onChange({ type: 'preview', viewId: plot.viewId, selection: undefined });
+      (resize?.onChange ?? onChange)({
+        type: 'preview',
+        viewId: plot.viewId,
+        selection: undefined,
+      });
     };
     const update = (event: Event, final: boolean): void => {
       const pointer = event as PointerEvent;
@@ -216,8 +229,18 @@ export function bindSelectionInteraction(
         Math.hypot(pointer.clientX - current.startX, pointer.clientY - current.startY) >
         threshold;
       if (!current.crossed) {
-        if (final)
-          finish({ type: current.resize ? 'cancel' : 'clear', viewId: plot.viewId });
+        if (final) {
+          if (current.resize?.onTap) {
+            finish();
+            current.resize.onTap();
+          } else {
+            finish({
+              type: current.resize || current.tap ? 'cancel' : 'clear',
+              viewId: plot.viewId,
+            });
+            current.tap?.();
+          }
+        }
         return;
       }
 
@@ -241,7 +264,11 @@ export function bindSelectionInteraction(
             : { type: 'cancel', viewId: plot.viewId },
         );
       } else {
-        onChange({ type: 'preview', viewId: plot.viewId, selection });
+        (current.resize?.onChange ?? onChange)({
+          type: 'preview',
+          viewId: plot.viewId,
+          selection,
+        });
       }
     };
     const move = (event: Event): void => update(event, false);
@@ -257,6 +284,8 @@ export function bindSelectionInteraction(
     const key = (event: Event): void => {
       if ((event as KeyboardEvent).key === 'Escape' && gesture?.plot === plot) {
         event.preventDefault();
+        // A custom resize gesture owns Escape until its pointer has been released.
+        if (gesture.resize?.onChange) event.stopImmediatePropagation();
         finish({ type: 'cancel', viewId: plot.viewId });
       }
     };
@@ -267,7 +296,7 @@ export function bindSelectionInteraction(
     plot.element.addEventListener('pointerup', up);
     plot.element.addEventListener('pointercancel', cancel);
     plot.element.addEventListener('lostpointercapture', cancel);
-    document.addEventListener('keydown', key);
+    document.addEventListener('keydown', key, true);
     return { plot, document, down, move, up, cancel, key };
   });
 
@@ -282,7 +311,7 @@ export function bindSelectionInteraction(
       plot.element.removeEventListener('pointerup', up);
       plot.element.removeEventListener('pointercancel', cancel);
       plot.element.removeEventListener('lostpointercapture', cancel);
-      document.removeEventListener('keydown', key);
+      document.removeEventListener('keydown', key, true);
     }
 
     if (gesture) finish({ type: 'cancel', viewId: gesture.plot.viewId });

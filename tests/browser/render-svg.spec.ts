@@ -11,11 +11,11 @@ test('renders waveform bars, redraws, and preserves the SVG on invalid input', a
   await page.route(`${origin}/`, (route) =>
     route.fulfill({
       contentType: 'text/html',
-      body: '<!doctype html><script type="importmap">{"imports":{"@spectral/core":"/core.js","@spectral/visualization":"/visualization.js"}}</script>',
+      body: '<!doctype html><script type="importmap">{"imports":{"@spectral/core":"/core.js","@spectral/annotations":"/annotations.js","@spectral/visualization":"/visualization.js"}}</script>',
     }),
   );
 
-  for (const name of ['core', 'visualization', 'render-svg']) {
+  for (const name of ['core', 'annotations', 'visualization', 'render-svg']) {
     const path = fileURLToPath(
       new URL(`../../packages/${name}/dist/index.js`, import.meta.url),
     );

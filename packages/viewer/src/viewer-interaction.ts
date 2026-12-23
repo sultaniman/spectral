@@ -1,16 +1,90 @@
 /** Connects plot pointer gestures to shared cursor and selection state. */
 
+import type { Annotation, AnnotationRegion } from '@spectral/annotations';
 import type { ControllerSnapshot, SpectralController } from '@spectral/controller';
-import { bindCursorInteraction, bindSelectionInteraction } from '@spectral/render-svg';
-import type { AxisZoom, SelectionResizeHandle } from '@spectral/visualization';
+import {
+  bindCursorInteraction,
+  bindSelectionInteraction,
+  type SelectionResizeTarget,
+} from '@spectral/render-svg';
+import {
+  annotationSelection,
+  type AxisZoom,
+  type Selection,
+  type SelectionBounds,
+  type SelectionResizeHandle,
+} from '@spectral/visualization';
 import { bindPlotPan, type PlotDragMode } from './pan.js';
 import type { PlotHandle, PlotKind } from './plot.js';
 import { bindPlotTap } from './tap.js';
+
+/** A captured resize gesture for one annotation, independent of playback selections. */
+export interface AnnotationResizeUpdate {
+  /** Start, zero or more previews, then a terminal commit, cancel, or stationary tap. */
+  readonly type: 'start' | 'preview' | 'commit' | 'cancel' | 'tap';
+  readonly annotationId: string;
+  readonly viewId: string;
+  /** Physical annotation coordinates, preserving region kind and channel. */
+  readonly region: AnnotationRegion;
+}
+
+/** Opt in to direct selection and resize gestures. The host owns annotation edits. */
+export interface AnnotationInteractionOptions {
+  /** Select the annotation hit by a stationary plot tap. */
+  readonly onSelect: (id: string, viewId: string) => void;
+  /** Preview an interval resize and let the host commit, cancel, or edit the resulting draft. */
+  readonly onResize: (event: AnnotationResizeUpdate) => void;
+}
 
 interface InteractionOptions {
   readonly dragMode?: PlotDragMode;
   readonly selectionMode?: 'time' | 'time-frequency';
   readonly wheelZoom?: boolean;
+  readonly annotationInteraction?: AnnotationInteractionOptions;
+}
+
+/** Translate a handle hit box into physical edges. */
+function resizeHandle(hit: Element): SelectionResizeHandle {
+  const time = hit.getAttribute('data-time-edge');
+  const frequency = hit.getAttribute('data-frequency-edge');
+  return {
+    ...(time === 'min' || time === 'max' ? { time } : {}),
+    ...(frequency === 'min' || frequency === 'max' ? { frequency } : {}),
+  };
+}
+
+/** Keep the annotation kind and channel when converting a resized selection. */
+function resizedRegion(region: AnnotationRegion, selection: Selection): AnnotationRegion {
+  switch (region.kind) {
+    case 'time-point':
+      return region;
+    case 'time-range':
+      return { ...region, timeSeconds: selection.timeSeconds };
+    case 'frequency-range':
+      return { ...region, frequencyHz: selection.frequencyHz ?? region.frequencyHz };
+    case 'time-frequency':
+      return {
+        ...region,
+        timeSeconds: selection.timeSeconds,
+        frequencyHz: selection.frequencyHz ?? region.frequencyHz,
+      };
+  }
+}
+
+/** Full physical source bounds for annotation gestures, independent of display scale. */
+function annotationBounds(snapshot: ControllerSnapshot): SelectionBounds {
+  const duration = snapshot.sourceDurationSeconds;
+  const sampleRate = snapshot.source?.sampleRate;
+  return {
+    timeSeconds:
+      duration !== undefined && duration > 0
+        ? { min: 0, max: duration }
+        : snapshot.viewportModel?.bounds.timeSeconds,
+    frequencyHz:
+      sampleRate !== undefined && sampleRate > 0
+        ? { min: 0, max: sampleRate / 2 }
+        : snapshot.viewportModel?.bounds.frequencyHz,
+  };
 }
 
 /** Distinguish source replacements from ordinary controller updates, including result-only plots. */
@@ -26,6 +100,7 @@ function sameSource(a: ControllerSnapshot, b: ControllerSnapshot): boolean {
 export function createViewerInteraction(
   plot: HTMLElement,
   selectionHandles: SVGGElement,
+  annotationHandles: SVGGElement,
   controller: SpectralController,
   kind: PlotKind,
   handle: PlotHandle,
@@ -33,6 +108,7 @@ export function createViewerInteraction(
 ) {
   const win = plot.ownerDocument.defaultView!;
   let stopped = false;
+  let annotationResizing = false;
   let ownedPreview: ReturnType<SpectralController['getSnapshot']>['selectionPreview'];
   const id = handle.viewId;
   const scales = () => handle.getSnapshot().scales;
@@ -44,6 +120,84 @@ export function createViewerInteraction(
     () => !!scales(),
     () => cancelWheel(),
   );
+  const annotationFor = (target: Element | null): Annotation | undefined => {
+    const item = target?.closest('[data-annotation-id]');
+    const annotationId = item?.getAttribute('data-annotation-id');
+    if (!item || !plot.contains(item) || !annotationId) return undefined;
+
+    const snapshot = controller.getSnapshot();
+    return snapshot.annotationPreview?.id === annotationId
+      ? snapshot.annotationPreview
+      : snapshot.annotations.find((annotation) => annotation.id === annotationId);
+  };
+  const annotationResizeTarget = (
+    pointer: PointerEvent,
+  ): SelectionResizeTarget | undefined => {
+    const options = getOptions().annotationInteraction;
+    const hit = (pointer.target as Element | null)?.closest?.(
+      '[data-spectral-part="annotation-handle-hitbox"]',
+    );
+    if (!options || !hit || !annotationHandles.contains(hit)) return undefined;
+
+    const annotation = annotationFor(hit);
+    const view = handle.getSnapshot();
+    if (!annotation || !view.scales || !view.sourceId) return undefined;
+
+    const selection = annotationSelection(annotation, {
+      source: view.sourceId,
+      channelIndex: view.channelIndex,
+      scales: view.scales,
+      vertical: { start: 0, end: view.height },
+    });
+    if (!selection) return undefined;
+
+    const region = annotation.region;
+    let started = false;
+    return {
+      selection,
+      handle: resizeHandle(hit),
+      bounds: annotationBounds(view.controller),
+      onTap() {
+        annotationResizing = false;
+        options.onResize({
+          type: 'tap',
+          annotationId: annotation.id,
+          viewId: id,
+          region,
+        });
+      },
+      onChange(event) {
+        if (!started) {
+          started = true;
+          annotationResizing = true;
+          cancelWheel();
+          tap.reset();
+          options.onResize({
+            type: 'start',
+            annotationId: annotation.id,
+            viewId: id,
+            region,
+          });
+        } else if (event.type === 'preview') {
+          options.onResize({
+            type: 'preview',
+            annotationId: annotation.id,
+            viewId: id,
+            region: event.selection ? resizedRegion(region, event.selection) : region,
+          });
+        } else {
+          annotationResizing = false;
+          const commit = event.type === 'commit';
+          options.onResize({
+            type: commit ? 'commit' : 'cancel',
+            annotationId: annotation.id,
+            viewId: id,
+            region: commit ? resizedRegion(region, event.selection) : region,
+          });
+        }
+      },
+    };
+  };
   const interaction = {
     element: plot,
     viewId: id,
@@ -60,17 +214,24 @@ export function createViewerInteraction(
         : undefined;
     },
     getResizeTarget: (pointer: PointerEvent) => {
+      const annotationTarget = annotationResizeTarget(pointer);
+      if (annotationTarget) return annotationTarget;
+
       const target = pointer.target as Element | null;
       const hit = target?.closest?.('[data-spectral-part="selection-handle-hitbox"]');
       const selection = controller.getSnapshot().selections.at(-1);
       if (!hit || !selectionHandles.contains(hit) || !selection) return undefined;
-      const time = hit.getAttribute('data-time-edge');
-      const frequency = hit.getAttribute('data-frequency-edge');
-      const handle: SelectionResizeHandle = {
-        ...(time === 'min' || time === 'max' ? { time } : {}),
-        ...(frequency === 'min' || frequency === 'max' ? { frequency } : {}),
+      return { selection, handle: resizeHandle(hit) };
+    },
+    getTapAction: (pointer: PointerEvent) => {
+      const options = getOptions().annotationInteraction;
+      const annotation = options && annotationFor(pointer.target as Element | null);
+      if (!options || !annotation) return undefined;
+
+      return () => {
+        tap.reset();
+        options.onSelect(annotation.id, id);
       };
-      return { selection, handle };
     },
   };
   const uncursor = bindCursorInteraction([interaction], (value) => {
@@ -148,7 +309,8 @@ export function createViewerInteraction(
     wheelTime = undefined;
     wheelFrequency = undefined;
     const snapshot = controller.getSnapshot();
-    if (stopped || snapshot.disposed || snapshot.selectionPreview) return;
+    if (stopped || snapshot.disposed || snapshot.selectionPreview || annotationResizing)
+      return;
 
     try {
       controller.zoom({ time, frequency });
@@ -162,6 +324,7 @@ export function createViewerInteraction(
     if (
       snapshot.disposed ||
       snapshot.selectionPreview ||
+      annotationResizing ||
       event.buttons !== 0 ||
       !scales() ||
       event.deltaY === 0 ||
@@ -225,6 +388,13 @@ export function createViewerInteraction(
     isDragging: pan.isDragging,
     updateOptions() {
       pan.updateMode();
+      if (
+        annotationResizing &&
+        (!getOptions().annotationInteraction || getOptions().dragMode === 'pan')
+      ) {
+        unselection();
+        unselection = bindSelectionInteraction([interaction], onSelection);
+      }
       applyWheelZoom();
     },
     dispose() {

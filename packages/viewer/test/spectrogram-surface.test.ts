@@ -26,6 +26,44 @@ afterEach(() => {
 });
 
 describe('spectrogram surface', () => {
+  it('does not redraw the raster when annotations or active focus change', () => {
+    const canvas = {
+      ownerDocument: { defaultView: { setTimeout, clearTimeout } },
+      getContext: () => ({ clearRect: vi.fn() }),
+    } as unknown as HTMLCanvasElement;
+    const surface = createSpectrogramSurface(canvas, vi.fn());
+    const view = {
+      width: 100,
+      height: 50,
+      devicePixelRatio: 1,
+      channelIndex: 0,
+      intensity: {},
+      colorMap: {},
+      controller: { disposed: false, source: {}, spectrogram: {}, viewport: {} },
+    } as unknown as PlotSnapshot;
+    expect(surface.draw(view, false).contentDrawn).toBe(true);
+    const annotation = {
+      id: 'urn:annotation:one',
+      source: 'urn:source:one',
+      region: { kind: 'time-point', timeSeconds: 1 },
+    } as const;
+    expect(
+      surface.draw(
+        {
+          ...view,
+          controller: {
+            ...view.controller,
+            annotations: [annotation],
+            activeAnnotationId: annotation.id,
+          },
+        },
+        false,
+      ).contentDrawn,
+    ).toBe(false);
+    expect(mocks.draw).toHaveBeenCalledOnce();
+    surface.dispose();
+  });
+
   it('retries failed draws and redraws an earlier view after a failed change', () => {
     const canvas = {
       ownerDocument: { defaultView: { setTimeout, clearTimeout } },

@@ -7,6 +7,7 @@ import {
   type AnnotationRegion,
 } from '@spectral/annotations';
 import {
+  annotationSelection,
   createFrequencyScale,
   createLinearScale,
   projectAnnotation,
@@ -67,6 +68,27 @@ describe('annotation projection', () => {
     expect(projectAnnotation(region, { ...spectrum, channelIndex: 1 })).toBeUndefined();
   });
 
+  it('projects native color and active focus across applicable plots', () => {
+    const marker = createAnnotation({
+      ...annotation({ kind: 'time-point', timeSeconds: 1 }),
+      color: '#e08223',
+    });
+    for (const view of [spectrum, wave]) {
+      expect(
+        projectAnnotation(marker, { ...view, activeAnnotationId: marker.id }),
+      ).toMatchObject({
+        color: '#E08223',
+        active: true,
+      });
+      const projection = projectAnnotation(marker, {
+        ...view,
+        activeAnnotationId: 'urn:other',
+      });
+      expect(projection?.color).toBe('#E08223');
+      expect(projection?.active).toBeUndefined();
+    }
+  });
+
   it('displays frequency-only regions on spectrograms and time-only regions in both views', () => {
     const band = annotation({
       kind: 'frequency-range',
@@ -85,5 +107,34 @@ describe('annotation projection', () => {
     expect(projectAnnotation(segment, spectrum)).toEqual(
       projectAnnotation(segment, wave),
     );
+  });
+
+  it('represents resizeable intervals in physical coordinates, with a viewport proxy for frequency-only bounds', () => {
+    const band = annotation({
+      kind: 'frequency-range',
+      frequencyHz: { min: 20, max: 500 },
+      channelIndex: 0,
+    });
+    expect(annotationSelection(band, spectrum)).toEqual({
+      timeSeconds: { min: 0, max: 2 },
+      frequencyHz: { min: 20, max: 500 },
+    });
+    expect(annotationSelection(band, wave)).toBeUndefined();
+    expect(annotationSelection(band, { ...spectrum, channelIndex: 1 })).toBeUndefined();
+    const region = annotation({
+      kind: 'time-frequency',
+      timeSeconds: { min: 0.5, max: 3 },
+      frequencyHz: { min: 0, max: 100 },
+    });
+    expect(annotationSelection(region, wave)).toMatchObject({
+      timeSeconds: { min: 0.5, max: 3 },
+      frequencyHz: { min: 0, max: 100 },
+    });
+    expect(
+      annotationSelection(region, { ...wave, source: 'urn:other:source' }),
+    ).toBeUndefined();
+    expect(
+      annotationSelection(annotation({ kind: 'time-point', timeSeconds: 1 }), spectrum),
+    ).toBeUndefined();
   });
 });

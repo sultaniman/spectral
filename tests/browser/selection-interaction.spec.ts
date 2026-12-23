@@ -12,14 +12,20 @@ test('shares committed and preview selections across differently sized plots', a
     route.fulfill({
       contentType: 'text/html',
       body: `<!doctype html>
-      <script type="importmap">{"imports":{"@spectral/core":"/core.js","@spectral/visualization":"/visualization.js"}}</script>
+      <script type="importmap">{"imports":{"@spectral/core":"/core.js","@spectral/annotations":"/annotations.js","@spectral/visualization":"/visualization.js"}}</script>
       <style>body { margin-left: 32px } .panel { position: relative; height: 100px } .overlay { position: absolute; inset: 0; pointer-events: none }</style>
       <div class="panel" style="width:200px"><canvas id="spectrum" width="400" height="200" style="width:200px;height:100px"></canvas><svg class="overlay" width="200" height="100"><g id="s-committed"></g><g id="s-preview"></g><g id="cursor"></g></svg></div>
       <div class="panel" style="width:400px"><svg id="wave" width="400" height="100"></svg><svg class="overlay" width="400" height="100"><g id="w-committed"></g><g id="w-preview"></g></svg></div>
       <output id="state"></output>`,
     }),
   );
-  for (const name of ['core', 'visualization', 'render-svg', 'render-canvas']) {
+  for (const name of [
+    'core',
+    'annotations',
+    'visualization',
+    'render-svg',
+    'render-canvas',
+  ]) {
     const path = fileURLToPath(
       new URL(`../../packages/${name}/dist/index.js`, import.meta.url),
     );
@@ -247,4 +253,139 @@ test('shares committed and preview selections across differently sized plots', a
   expect(JSON.parse((await page.locator('#state').textContent())!).plotsPreserved).toBe(
     true,
   );
+});
+
+test('routes optional annotation taps and resize gestures without changing the ordinary selection', async ({
+  page,
+}) => {
+  await page.route(`${origin}/`, (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html>
+      <script type="importmap">{"imports":{"@spectral/core":"/core.js","@spectral/annotations":"/annotations.js","@spectral/visualization":"/visualization.js"}}</script>
+      <div id="plot" style="position:relative;width:200px;height:100px;touch-action:none">
+        <div id="annotation" style="position:absolute;left:40px;width:60px;height:100%"></div>
+        <div id="handle" style="position:absolute;left:96px;top:46px;width:8px;height:8px"></div>
+      </div>
+      <output id="state"></output>`,
+    }),
+  );
+  for (const name of ['core', 'annotations', 'visualization', 'render-svg']) {
+    const path = fileURLToPath(
+      new URL(`../../packages/${name}/dist/index.js`, import.meta.url),
+    );
+    await page.route(`${origin}/${name}.js`, (route) =>
+      route.fulfill({ contentType: 'text/javascript', path }),
+    );
+  }
+  await page.goto(`${origin}/`);
+  await page.evaluate(async () => {
+    const visualizationUrl = '/visualization.js';
+    const svgUrl = '/render-svg.js';
+    const { createLinearScale } = (await import(
+      visualizationUrl
+    )) as typeof import('../../packages/visualization/src/index.js');
+    const { bindSelectionInteraction } = (await import(
+      svgUrl
+    )) as typeof import('../../packages/render-svg/src/index.js');
+    type Selection = import('../../packages/visualization/src/index.js').Selection;
+    const plot = document.querySelector<HTMLElement>('#plot')!;
+    const annotationElement = document.querySelector<HTMLElement>('#annotation')!;
+    const handle = document.querySelector<HTMLElement>('#handle')!;
+    const scales = {
+      time: createLinearScale({ min: 0, max: 10 }, { start: 0, end: 200 }),
+    };
+    let selection: Selection | undefined = { timeSeconds: { min: 1, max: 4 } };
+    let annotation: Selection = { timeSeconds: { min: 2, max: 5 } };
+    const ordinary: string[] = [];
+    const resize: string[] = [];
+    let taps = 0;
+    const report = () => {
+      document.querySelector('#state')!.textContent = JSON.stringify({
+        selection,
+        annotation,
+        ordinary,
+        resize,
+        taps,
+      });
+    };
+    bindSelectionInteraction(
+      [
+        {
+          element: plot,
+          viewId: 'test',
+          getScales: () => scales,
+          getMode: () => 'time',
+          getTapAction: (pointer) =>
+            pointer.target === annotationElement
+              ? () => {
+                  taps++;
+                  report();
+                }
+              : undefined,
+          getResizeTarget: (pointer) =>
+            pointer.target === handle
+              ? {
+                  selection: annotation,
+                  handle: { time: 'max' },
+                  bounds: { timeSeconds: { min: 0, max: 8 } },
+                  onChange(event) {
+                    resize.push(event.type);
+                    if (event.type === 'commit') {
+                      annotation = event.selection;
+                      handle.style.left = `${annotation.timeSeconds.max * 20 - 4}px`;
+                    }
+                    report();
+                  },
+                }
+              : undefined,
+        },
+      ],
+      (event) => {
+        ordinary.push(event.type);
+        if (event.type === 'clear') selection = undefined;
+        if (event.type === 'commit') selection = event.selection;
+        report();
+      },
+    );
+    report();
+  });
+
+  const plot = (await page.locator('#plot').boundingBox())!;
+  const state = async () => JSON.parse((await page.locator('#state').textContent())!);
+  const drag = async (from: number, to: number, cancel = false) => {
+    await page.mouse.move(plot.x + from, plot.y + 50);
+    await page.mouse.down();
+    await page.mouse.move(plot.x + to, plot.y + 50);
+    if (cancel) await page.keyboard.press('Escape');
+    await page.mouse.up();
+  };
+  await page.mouse.click(plot.x + 60, plot.y + 50);
+  expect(await state()).toMatchObject({
+    selection: { timeSeconds: { min: 1, max: 4 } },
+    ordinary: ['preview', 'cancel'],
+    taps: 1,
+  });
+  await drag(60, 140);
+  expect(await state()).toMatchObject({
+    selection: { timeSeconds: { min: 3, max: 7 } },
+    annotation: { timeSeconds: { min: 2, max: 5 } },
+    taps: 1,
+  });
+  const previous = await state();
+
+  await drag(100, 190);
+  expect(await state()).toMatchObject({
+    selection: previous.selection,
+    ordinary: previous.ordinary,
+    annotation: { timeSeconds: { min: 2, max: 8 } },
+    resize: ['preview', 'preview', 'commit'],
+  });
+  await drag(160, 130, true);
+  expect(await state()).toMatchObject({
+    selection: previous.selection,
+    ordinary: previous.ordinary,
+    annotation: { timeSeconds: { min: 2, max: 8 } },
+    resize: ['preview', 'preview', 'commit', 'preview', 'preview', 'cancel'],
+  });
 });

@@ -1,7 +1,7 @@
 /** Tests for viewer viewer layers behavior. */
 
 import { describe, expect, it } from 'vitest';
-import { createLinearScale } from '@spectral/visualization';
+import { createFrequencyScale, createLinearScale } from '@spectral/visualization';
 import type { PlotSnapshot } from '../src/plot.js';
 import { createViewerLayers, type ViewerLayerElements } from '../src/viewer-layers.js';
 
@@ -13,6 +13,9 @@ class ElementStub {
   constructor(readonly ownerDocument: DocumentStub) {}
   setAttribute(name: string, value: string) {
     this.attributes.set(name, value);
+  }
+  removeAttribute(name: string) {
+    this.attributes.delete(name);
   }
   append(...children: ElementStub[]) {
     this.children.push(...children);
@@ -50,6 +53,7 @@ function fixture() {
     selectionHandles: group(),
     cursor: group(),
     annotations: group(),
+    annotationHandles: group(),
     playback: group(),
     timeAxis: group(),
     verticalAxis: group(),
@@ -82,7 +86,7 @@ function fixture() {
   const partNodes = {
     selection: [elements.selections, elements.preview, elements.selectionHandles],
     cursor: [elements.cursor],
-    annotations: [elements.annotations],
+    annotations: [elements.annotations, elements.annotationHandles],
     playhead: [elements.playback],
     'time-axis': [elements.timeAxis],
     'vertical-axis': [elements.verticalAxis],
@@ -148,5 +152,134 @@ describe('viewer layers', () => {
     layers.draw(view, false);
     expect(elements.timeAxis.attributes.get('transform')).toBe('translate(12 10)');
     expect(elements.verticalAxis.attributes.get('transform')).toBe('translate(12 10)');
+  });
+
+  it('updates annotation focus and color without invalidating unrelated overlays', () => {
+    const { elements, view, layers } = fixture();
+    layers.draw(view, false);
+    const unchanged = [
+      elements.selections,
+      elements.cursor,
+      elements.playback,
+      elements.timeAxis,
+    ];
+    const children = unchanged.map((element) => element.children);
+    const annotations = elements.annotations.children;
+    const focused = {
+      ...view,
+      controller: { ...view.controller, activeAnnotationId: 'annotation' },
+    };
+    layers.draw(focused, false);
+    expect(elements.annotations.children).not.toBe(annotations);
+    const item = elements.annotations.children[0]?.children[0];
+    expect(item?.attributes.has('data-active')).toBe(true);
+    expect(item?.children[0]?.attributes.get('stroke-width')).toBe('3');
+    unchanged.forEach((element, index) => expect(element.children).toBe(children[index]));
+
+    layers.draw(
+      {
+        ...focused,
+        controller: {
+          ...focused.controller,
+          annotations: [{ ...focused.controller.annotations[0], color: '#AA0000' }],
+        },
+      },
+      false,
+    );
+    expect(
+      elements.annotations.children[0]?.children[0]?.children[0]?.attributes.get(
+        'stroke',
+      ),
+    ).toContain('light-dark(');
+    unchanged.forEach((element, index) => expect(element.children).toBe(children[index]));
+  });
+
+  it('projects replacement and new drafts without redrawing committed playback selection', () => {
+    const { elements, view, layers } = fixture();
+    layers.draw(view, false);
+    const selection = elements.selections.children;
+    const initial = view.controller.annotations[0];
+    const draft = {
+      ...initial,
+      region: { kind: 'time-range', timeSeconds: { min: 2, max: 6 } },
+    } as const;
+    const editing = {
+      ...view,
+      controller: { ...view.controller, annotationPreview: draft },
+    };
+    layers.draw(editing, false, true);
+    const annotation = elements.annotations.children[0].children;
+    expect(annotation).toHaveLength(1);
+    expect(annotation[0].attributes.get('data-annotation-id')).toBe(initial.id);
+    expect(annotation[0].attributes.has('data-active')).toBe(true);
+    expect(annotation[0].children[0].attributes.get('width')).toBe('160');
+    expect(annotation[0].children[0].attributes.get('pointer-events')).toBe('all');
+    expect(elements.annotationHandles.attributes.get('data-annotation-id')).toBe(
+      draft.id,
+    );
+    const hits = elements.annotationHandles.children[0].children.filter(
+      (child) =>
+        child.attributes.get('data-spectral-part') === 'annotation-handle-hitbox',
+    );
+    expect(hits.map((hit) => hit.attributes.get('data-spectral-handle'))).toEqual([
+      'time-min',
+      'time-max',
+    ]);
+    expect(elements.selections.children).toBe(selection);
+
+    layers.draw(
+      {
+        ...editing,
+        controller: { ...editing.controller, annotationPreview: { ...draft, id: 'new' } },
+      },
+      false,
+      true,
+    );
+    expect(elements.annotations.children[0].children).toHaveLength(2);
+    expect(elements.annotationHandles.attributes.get('data-annotation-id')).toBe('new');
+    expect(elements.selections.children).toBe(selection);
+
+    layers.draw(view, false);
+    expect(elements.annotations.children[0].children).toHaveLength(1);
+    expect(elements.annotationHandles.children).toHaveLength(0);
+  });
+
+  it('exposes frequency edges only for frequency-range annotations', () => {
+    const { elements, view, layers } = fixture();
+    const annotation = {
+      ...view.controller.annotations[0],
+      region: { kind: 'frequency-range', frequencyHz: { min: 20, max: 500 } },
+    } as const;
+    const focused = {
+      ...view,
+      scales: {
+        time: view.scales!.time,
+        frequency: createFrequencyScale(
+          { min: 10, max: 1000 },
+          { start: 100, end: 0 },
+          'log',
+        ),
+      },
+      controller: {
+        ...view.controller,
+        annotations: [annotation],
+        activeAnnotationId: annotation.id,
+      },
+    };
+    layers.draw(focused, false, true);
+    const hits = elements.annotationHandles.children[0].children.filter(
+      (child) =>
+        child.attributes.get('data-spectral-part') === 'annotation-handle-hitbox',
+    );
+    expect(hits.map((hit) => hit.attributes.get('data-spectral-handle'))).toEqual([
+      'frequency-min',
+      'frequency-max',
+    ]);
+    layers.draw(focused, true, true);
+    expect(elements.annotationHandles.children).toHaveLength(0);
+    layers.draw(focused, false, true);
+    expect(elements.annotationHandles.children[0].children).toHaveLength(4);
+    layers.draw({ ...focused, scales: view.scales }, false, true);
+    expect(elements.annotationHandles.children).toHaveLength(0);
   });
 });

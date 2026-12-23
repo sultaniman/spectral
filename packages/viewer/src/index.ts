@@ -7,7 +7,14 @@ import {
   type ViewerPart,
 } from './viewer-root.js';
 export type { PlotAxisVisibility, ViewerPart } from './viewer-root.js';
-import { createViewerInteraction } from './viewer-interaction.js';
+import {
+  createViewerInteraction,
+  type AnnotationInteractionOptions,
+} from './viewer-interaction.js';
+export type {
+  AnnotationInteractionOptions,
+  AnnotationResizeUpdate,
+} from './viewer-interaction.js';
 import { createSpectrogramSurface } from './spectrogram-surface.js';
 import { createWaveformSurface } from './waveform-surface.js';
 import { createViewerLayers, type ViewerLayerPart } from './viewer-layers.js';
@@ -75,6 +82,8 @@ export interface SpectrogramViewerOptions {
   readonly dragMode?: PlotDragMode;
   /** Zoom around the pointer with the wheel. Shift limits zoom to time, Alt to frequency. */
   readonly wheelZoom?: boolean;
+  /** Enable annotation selection and interval resize gestures, with edits owned by the host. */
+  readonly annotationInteraction?: AnnotationInteractionOptions;
   readonly onError?: (error: unknown) => void;
   readonly onRender?: (sample: ViewRenderSample) => void;
 }
@@ -89,6 +98,8 @@ export interface WaveformViewerOptions {
   readonly dragMode?: PlotDragMode;
   /** Zoom the time axis around the pointer with the wheel. */
   readonly wheelZoom?: boolean;
+  /** Enable annotation selection and time-interval resize gestures, with edits owned by the host. */
+  readonly annotationInteraction?: AnnotationInteractionOptions;
   readonly onError?: (error: unknown) => void;
   readonly onRender?: (sample: ViewRenderSample) => void;
   readonly envelope?: WaveformEnvelopeResult;
@@ -147,7 +158,7 @@ function mountRoot(
   let options = initialOptions;
   const win = host.ownerDocument.defaultView!;
   const anatomy = createViewerRoot(host, kind);
-  const { root, plot, surface, selectionHandles, setBusy } = anatomy;
+  const { root, plot, surface, selectionHandles, annotationHandles, setBusy } = anatomy;
   const active = new Set<ViewerPart>();
   const applyAxes = () =>
     anatomy.applyAxisVisibility({
@@ -166,6 +177,7 @@ function mountRoot(
   const interaction = createViewerInteraction(
     plot,
     selectionHandles,
+    annotationHandles,
     controller,
     kind,
     handle,
@@ -266,7 +278,11 @@ function mountRoot(
             : !!s.spectrogram
           : !!waveformResource?.getSnapshot().envelope,
       );
-      layers.draw(view, options.dragMode === 'pan' || interaction.isDragging());
+      layers.draw(
+        view,
+        options.dragMode === 'pan' || interaction.isDragging(),
+        !!options.annotationInteraction,
+      );
     } catch (error) {
       setBusy(false);
       if (options.onError) options.onError(error);
@@ -432,3 +448,20 @@ export function mountWaveform(
 ): MountedViewer<WaveformViewerOptions> {
   return mountDefaults(mountWaveformRoot(host, controller, options));
 }
+
+export {
+  annotationChannelOptions,
+  annotationNumberField,
+  annotationPalette,
+  annotationRegionOptions,
+  annotationRow,
+  annotationPlaybackAction,
+  annotationEditorError,
+} from './annotation-controls.js';
+export type {
+  AnnotationNumberFieldKey,
+  AnnotationPanelOptions,
+  AnnotationEditorOptions,
+  AnnotationDraft,
+  AnnotationDraftBounds,
+} from './annotation-controls.js';

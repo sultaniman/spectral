@@ -79,6 +79,8 @@ export function createViewerRoot(host: HTMLElement, kind: PlotKind) {
   cursor.setAttribute('data-layer', 'cursor');
   const annotations = doc.createElementNS(ns, 'g');
   annotations.setAttribute('data-layer', 'annotations');
+  const annotationHandles = doc.createElementNS(ns, 'g');
+  annotationHandles.setAttribute('data-layer', 'annotation-handles');
   const playback = doc.createElementNS(ns, 'g');
   playback.setAttribute('data-layer', 'playback');
   const timeAxis = doc.createElementNS(ns, 'g');
@@ -124,6 +126,7 @@ export function createViewerRoot(host: HTMLElement, kind: PlotKind) {
     ['selection-handles', selectionHandles],
     ['cursor', cursor],
     ['annotations', annotations],
+    ['annotation-handles', annotationHandles],
     ['playhead', playback],
     ['time-axis', timeAxis],
     ['vertical-axis', verticalAxis],
@@ -136,7 +139,7 @@ export function createViewerRoot(host: HTMLElement, kind: PlotKind) {
     loading: [loading],
     selection: [selections, preview, selectionHandles],
     cursor: [cursor],
-    annotations: [annotations],
+    annotations: [annotations, annotationHandles],
     playhead: [playback],
     'time-axis': [timeAxis],
     'vertical-axis': [verticalAxis],
@@ -148,6 +151,7 @@ export function createViewerRoot(host: HTMLElement, kind: PlotKind) {
     partNodes.playhead[0],
     partNodes.cursor[0],
     partNodes.selection[2],
+    partNodes.annotations[1],
   ];
   plot.append(overlay);
   root.append(plot, axes);
@@ -172,6 +176,7 @@ export function createViewerRoot(host: HTMLElement, kind: PlotKind) {
     selectionHandles,
     cursor,
     annotations,
+    annotationHandles,
     playback,
     timeAxis,
     verticalAxis,

@@ -79,5 +79,5 @@ export type {
   SelectionResizeHandle,
   SelectionHandleProjection,
 } from './selection.js';
-export { projectAnnotation } from './annotations.js';
+export { annotationSelection, projectAnnotation } from './annotations.js';
 export type { AnnotationProjection, AnnotationView } from './annotations.js';
