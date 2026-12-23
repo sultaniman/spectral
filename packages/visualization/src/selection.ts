@@ -28,6 +28,17 @@ export interface SelectionProjection {
   readonly height: number;
 }
 
+/** Physical edges of a selection; a corner changes both axes. */
+export interface SelectionResizeHandle {
+  readonly time?: 'min' | 'max';
+  readonly frequency?: 'min' | 'max';
+}
+
+export interface SelectionHandleProjection extends SelectionResizeHandle {
+  readonly x: number;
+  readonly y: number;
+}
+
 function validateMode(mode: SelectionMode): void {
   if (mode !== 'time' && mode !== 'time-frequency') throw new RangeError('Invalid selection mode');
 }
@@ -142,6 +153,76 @@ export function projectSelection(
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return undefined;
 
   return { x: Math.min(x1, x2), y: Math.min(y1, y2), width, height };
+}
+
+/** Locate handles only on real selection edges visible in the current viewport. */
+export function projectSelectionHandles(
+  selection: Selection | undefined,
+  scales: CursorScales,
+  vertical: PositionRange,
+): readonly SelectionHandleProjection[] {
+  const projection = projectSelection(selection, scales, vertical);
+  if (!selection || !projection) return [];
+
+  const centerX = projection.x + projection.width / 2;
+  const centerY = projection.y + projection.height / 2;
+  const visible = (value: number, domain: NumericRange) => value >= domain.min && value <= domain.max;
+  const timeHandles: SelectionHandleProjection[] = [];
+  const frequencyHandles: SelectionHandleProjection[] = [];
+
+  for (const edge of ['min', 'max'] as const) {
+    const time = selection.timeSeconds[edge];
+    if (visible(time, scales.time.domain)) {
+      timeHandles.push({ time: edge, x: scales.time.toPosition(time), y: centerY });
+    }
+    const frequency = selection.frequencyHz?.[edge];
+    if (frequency !== undefined && scales.frequency && visible(frequency, scales.frequency.domain)) {
+      frequencyHandles.push({ frequency: edge, x: centerX, y: scales.frequency.toPosition(frequency) });
+    }
+  }
+
+  const corners = timeHandles.flatMap((time) =>
+    frequencyHandles.map((frequency) => ({
+      time: time.time,
+      frequency: frequency.frequency,
+      x: time.x,
+      y: frequency.y,
+    })),
+  );
+  return [...timeHandles, ...frequencyHandles, ...corners];
+}
+
+/** Move the selected edges while keeping the opposite edges and unused axis fixed. */
+export function resizeSelection(
+  selection: Selection,
+  handle: SelectionResizeHandle,
+  focus: SelectionPoint,
+  bounds?: SelectionBounds,
+): Selection | undefined {
+  validateSelection(selection);
+  if (bounds?.timeSeconds) validateRange(bounds.timeSeconds);
+  if (bounds?.frequencyHz) validateRange(bounds.frequencyHz);
+  const resizeRange = (
+    range: NumericRange,
+    edge: 'min' | 'max' | undefined,
+    coordinate: number | undefined,
+    bound?: NumericRange,
+  ): NumericRange | undefined => {
+    if (!edge) return range;
+    if (coordinate === undefined || !Number.isFinite(coordinate) || coordinate < 0) return undefined;
+    const fixed = range[edge === 'min' ? 'max' : 'min'];
+    const moving = bound ? clamp(coordinate, bound.min, bound.max) : coordinate;
+    if (fixed === moving) return undefined;
+    const next = { min: Math.min(fixed, moving), max: Math.max(fixed, moving) };
+    return bound ? intersect(next, bound) : next;
+  };
+
+  const timeSeconds = resizeRange(selection.timeSeconds, handle.time, focus.timeSeconds, bounds?.timeSeconds);
+  if (!timeSeconds) return undefined;
+  if (!selection.frequencyHz) return { timeSeconds };
+
+  const frequencyHz = resizeRange(selection.frequencyHz, handle.frequency, focus.frequencyHz, bounds?.frequencyHz);
+  return frequencyHz ? { timeSeconds, frequencyHz } : undefined;
 }
 
 /** Return all cells with positive intersection with the selection. */

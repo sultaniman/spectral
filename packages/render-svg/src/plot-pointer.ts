@@ -30,7 +30,7 @@ export function plotPosition(
   element: Element,
   scales: CursorScales,
   pointer: PointerEvent,
-  clamp: boolean,
+  allowOutside: boolean,
 ): { x: number; y: number } | undefined {
   const rect = element.getBoundingClientRect();
   if (
@@ -46,12 +46,9 @@ export function plotPosition(
     return undefined;
   }
 
-  let x = (pointer.clientX - rect.left) / rect.width;
-  let y = (pointer.clientY - rect.top) / rect.height;
-  if (!clamp && (x < 0 || x > 1 || y < 0 || y > 1)) return undefined;
-
-  x = Math.max(0, Math.min(1, x));
-  y = Math.max(0, Math.min(1, y));
+  const x = (pointer.clientX - rect.left) / rect.width;
+  const y = (pointer.clientY - rect.top) / rect.height;
+  if (!allowOutside && (x < 0 || x > 1 || y < 0 || y > 1)) return undefined;
 
   const time = scales.time.range;
   const frequency = scales.frequency?.range;

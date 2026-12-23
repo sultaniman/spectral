@@ -106,6 +106,53 @@ describe('tiled analysis session', () => {
     expect(session.getSnapshot().cachedTiles).toBe(1);
   });
 
+  it('prefetches a single overview without blocking detail tiles or cancelling it during navigation', async () => {
+    const { source, provider } = setup();
+    let resolve!: (value: { framesPerBucket: number; channels: Float32Array[] }) => void;
+    const loadOverview = vi.fn(
+      (request: OverviewLoadRequest) =>
+        new Promise<{ framesPerBucket: number; channels: Float32Array[] }>((done) => {
+          resolve = done;
+          request.reportProgress(0.25);
+        }),
+    );
+    const change = vi.fn();
+    const session = createTiledAnalysisSession(
+      source,
+      {
+        provider: { ...provider, loadOverview },
+        framesPerTile: 4,
+        maxTiles: 1,
+        overview: { maxBuckets: 5, prefetch: true },
+      },
+      change,
+    );
+    session.request({ start: 0, endExclusive: 4 });
+    await flush();
+    expect(loadOverview).toHaveBeenCalledOnce();
+    expect(session.getSnapshot().cachedTiles).toBe(1);
+    expect(change.mock.lastCall?.[1]).toEqual({ status: 'running', progress: 0.625 });
+
+    const request = loadOverview.mock.calls[0][0];
+    session.request({ start: 0, endExclusive: 20 });
+    session.request({ start: 16, endExclusive: 20 });
+    await flush();
+    expect(request.signal.aborted).toBe(false);
+    expect(session.getSnapshot().model.valueAt(0, 16, 0)).toBe(0);
+    expect(change.mock.lastCall?.[1]).toEqual({ status: 'running', progress: 0.625 });
+
+    resolve({ framesPerBucket: request.framesPerBucket, channels: [new Float32Array(15).fill(9)] });
+    await flush();
+    expect(session.getSnapshot().model.displayValueAt(0, 0, 0)).toBe(9);
+    expect(session.getSnapshot().model.displayValueAt(0, 16, 0)).toBe(0);
+    expect(change.mock.lastCall?.[1]).toEqual({ status: 'ready' });
+    session.request({ start: 0, endExclusive: 20 });
+    await flush();
+    expect(loadOverview).toHaveBeenCalledOnce();
+    expect(session.getSnapshot().model.overviewActive).toBe(true);
+    session.dispose();
+  });
+
   it('starts empty and handles empty requests without loading', async () => {
     const { source, provider } = setup();
     const change = vi.fn();

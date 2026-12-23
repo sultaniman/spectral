@@ -98,6 +98,8 @@ export interface SpectralController {
   panTime(fraction: number): void;
   /** Show the entire current timeline domain. */
   fitTime(): void;
+  /** Fit the latest committed or supplied selection within the timeline and frequency bounds. */
+  fitSelection(selection?: Selection): void;
   setViewportOptions(options: ViewportOptions): void;
   setViewport(viewport: Viewport): void;
   zoom(options: ViewportZoomOptions): void;

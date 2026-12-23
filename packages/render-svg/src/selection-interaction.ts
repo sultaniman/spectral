@@ -1,23 +1,38 @@
 import {
   createSelection,
+  resizeSelection,
   selectionPointFromPosition,
   type Selection,
   type SelectionBounds,
   type SelectionMode,
   type SelectionPoint,
+  type SelectionResizeHandle,
 } from '@spectral/visualization';
 import type { CursorPlot } from './cursor.js';
 import { plotPosition, validatePlots } from './plot-pointer.js';
 
 export interface SelectionPlot extends CursorPlot {
-  readonly getMode: () => SelectionMode;
+  /** Return undefined while another tool owns the primary pointer. */
+  readonly getMode: () => SelectionMode | undefined;
   /** Source-coordinate limits, captured at the start of the drag. */
   readonly getBounds?: () => SelectionBounds | undefined;
+  /** Resolve a resize handle under the primary pointer, when the plot supplies one. */
+  readonly getResizeTarget?: (pointer: PointerEvent) => SelectionResizeTarget | undefined;
+}
+
+export interface SelectionResizeTarget {
+  readonly selection: Selection;
+  readonly handle: SelectionResizeHandle;
 }
 
 export type SelectionInteractionEvent =
   | { readonly type: 'preview'; readonly viewId: string; readonly selection: Selection | undefined }
-  | { readonly type: 'commit'; readonly viewId: string; readonly selection: Selection }
+  | {
+      readonly type: 'commit';
+      readonly viewId: string;
+      readonly selection: Selection;
+      readonly originalSelection?: Selection;
+    }
   | { readonly type: 'clear' | 'cancel'; readonly viewId: string };
 
 const DEFAULT_MIN_DRAG_DISTANCE = 3;
@@ -30,6 +45,7 @@ interface Gesture {
   readonly anchor: SelectionPoint;
   readonly mode: SelectionMode;
   readonly bounds: SelectionBounds | undefined;
+  readonly resize?: SelectionResizeTarget & { readonly offsetX: number; readonly offsetY: number };
   crossed: boolean;
 }
 
@@ -53,6 +69,7 @@ export function bindSelectionInteraction(
     const current = gesture;
     if (!current) return;
     gesture = undefined;
+    current.plot.element.removeAttribute('data-spectral-resize-active');
     if (current.plot.element.hasPointerCapture(current.pointerId)) {
       current.plot.element.releasePointerCapture(current.pointerId);
     }
@@ -76,7 +93,19 @@ export function bindSelectionInteraction(
 
       const position = plotPosition(plot.element, scales, pointer, false);
       const anchor = position && selectionPointFromPosition(scales, position, mode);
-      if (!anchor) return;
+      if (!anchor || !position) return;
+
+      const target = plot.getResizeTarget?.(pointer);
+      const resize = target && {
+        ...target,
+        offsetX: target.handle.time
+          ? scales.time.toPosition(target.selection.timeSeconds[target.handle.time]) - position.x
+          : 0,
+        offsetY:
+          target.handle.frequency && target.selection.frequencyHz && scales.frequency
+            ? scales.frequency.toPosition(target.selection.frequencyHz[target.handle.frequency]) - position.y
+            : 0,
+      };
 
       const sourceBounds = plot.getBounds?.();
       const bounds = sourceBounds && {
@@ -107,8 +136,15 @@ export function bindSelectionInteraction(
         anchor,
         mode,
         bounds,
+        resize,
         crossed: false,
       };
+      if (resize) {
+        const { time, frequency } = resize.handle;
+        const cursor =
+          time && frequency ? (time === frequency ? 'nesw-resize' : 'nwse-resize') : time ? 'ew-resize' : 'ns-resize';
+        plot.element.setAttribute('data-spectral-resize-active', cursor);
+      }
       onChange({ type: 'preview', viewId: plot.viewId, selection: undefined });
     };
     const update = (event: Event, final: boolean): void => {
@@ -117,13 +153,23 @@ export function bindSelectionInteraction(
       if (!current || current.plot !== plot || current.pointerId !== pointer.pointerId) return;
 
       const scales = plot.getScales();
-      if (!scales || (current.mode === 'time-frequency' && !scales.frequency) || plot.getMode() !== current.mode) {
+      const focusMode = current.resize ? (current.resize.handle.frequency ? 'time-frequency' : 'time') : current.mode;
+      if (!scales || (focusMode === 'time-frequency' && !scales.frequency) || plot.getMode() !== current.mode) {
         finish({ type: 'cancel', viewId: plot.viewId });
         return;
       }
 
       const position = plotPosition(plot.element, scales, pointer, true);
-      const focus = position && selectionPointFromPosition(scales, position, current.mode);
+      const focus =
+        position &&
+        selectionPointFromPosition(
+          scales,
+          {
+            x: position.x + (current.resize?.offsetX ?? 0),
+            y: position.y + (current.resize?.offsetY ?? 0),
+          },
+          focusMode,
+        );
       if (!focus) {
         finish({ type: 'cancel', viewId: plot.viewId });
         return;
@@ -131,14 +177,23 @@ export function bindSelectionInteraction(
 
       current.crossed ||= Math.hypot(pointer.clientX - current.startX, pointer.clientY - current.startY) > threshold;
       if (!current.crossed) {
-        if (final) finish({ type: 'clear', viewId: plot.viewId });
+        if (final) finish({ type: current.resize ? 'cancel' : 'clear', viewId: plot.viewId });
         return;
       }
 
-      const selection = createSelection(current.anchor, focus, current.mode, current.bounds);
+      const selection = current.resize
+        ? resizeSelection(current.resize.selection, current.resize.handle, focus, current.bounds)
+        : createSelection(current.anchor, focus, current.mode, current.bounds);
       if (final) {
         finish(
-          selection ? { type: 'commit', viewId: plot.viewId, selection } : { type: 'cancel', viewId: plot.viewId },
+          selection
+            ? {
+                type: 'commit',
+                viewId: plot.viewId,
+                selection,
+                ...(current.resize && { originalSelection: current.resize.selection }),
+              }
+            : { type: 'cancel', viewId: plot.viewId },
         );
       } else {
         onChange({ type: 'preview', viewId: plot.viewId, selection });

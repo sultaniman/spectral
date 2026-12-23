@@ -1,0 +1,99 @@
+const DOUBLE_TAP_INTERVAL = 350;
+const TAP_MOVEMENT = 3;
+
+interface Tap {
+  readonly x: number;
+  readonly y: number;
+  readonly time: number;
+  readonly pointerType: string;
+}
+
+/** Recognize two stationary primary-pointer taps without consuming selection or pan drags. */
+export function bindPlotTap(plot: HTMLElement, onDoubleTap: () => void) {
+  const win = plot.ownerDocument.defaultView!;
+  let pressed: (Tap & { pointerId: number }) | undefined;
+  let previous: Tap | undefined;
+  let clearTimer: number | undefined;
+
+  function cancelClear() {
+    if (clearTimer !== undefined) win.clearTimeout(clearTimer);
+    clearTimer = undefined;
+  }
+
+  function down(event: PointerEvent) {
+    if (!event.isPrimary || event.button !== 0) {
+      pressed = undefined;
+      previous = undefined;
+      return;
+    }
+
+    pressed = {
+      x: event.clientX,
+      y: event.clientY,
+      time: event.timeStamp,
+      pointerType: event.pointerType,
+      pointerId: event.pointerId,
+    };
+  }
+
+  function move(event: PointerEvent) {
+    if (pressed?.pointerId !== event.pointerId) return;
+    if (Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) > TAP_MOVEMENT) {
+      pressed = undefined;
+      previous = undefined;
+    }
+  }
+
+  function up(event: PointerEvent) {
+    move(event);
+    if (pressed?.pointerId !== event.pointerId) return;
+    const tap = pressed;
+    pressed = undefined;
+
+    if (event.timeStamp - tap.time > DOUBLE_TAP_INTERVAL) {
+      previous = undefined;
+      return;
+    }
+
+    const distance = tap.pointerType === 'touch' ? 24 : 8;
+    const isDoubleTap =
+      previous &&
+      previous.pointerType === tap.pointerType &&
+      event.timeStamp - previous.time <= DOUBLE_TAP_INTERVAL &&
+      Math.hypot(tap.x - previous.x, tap.y - previous.y) <= distance;
+    if (isDoubleTap) {
+      previous = undefined;
+      cancelClear();
+      onDoubleTap();
+    } else {
+      previous = { ...tap, time: event.timeStamp };
+    }
+  }
+
+  function cancel() {
+    pressed = undefined;
+    previous = undefined;
+  }
+
+  plot.addEventListener('pointerdown', down, true);
+  plot.addEventListener('pointermove', move, true);
+  plot.addEventListener('pointerup', up);
+  plot.addEventListener('pointercancel', cancel);
+
+  return {
+    deferClear(clear: () => void) {
+      cancelClear();
+      clearTimer = win.setTimeout(() => {
+        clearTimer = undefined;
+        clear();
+      }, DOUBLE_TAP_INTERVAL);
+    },
+    dispose() {
+      cancelClear();
+      plot.removeEventListener('pointerdown', down, true);
+      plot.removeEventListener('pointermove', move, true);
+      plot.removeEventListener('pointerup', up);
+      plot.removeEventListener('pointercancel', cancel);
+    },
+  };
+}

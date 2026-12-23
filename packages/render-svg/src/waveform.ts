@@ -24,6 +24,7 @@ export function drawWaveform(svg: SVGSVGElement, options: DrawWaveformOptions): 
     rect.setAttribute('width', String(bar.width));
     rect.setAttribute('height', String(bar.height));
     rect.setAttribute('rx', String(bar.radius));
+    rect.style.setProperty('--spectral-waveform-rendered-radius', `${bar.radius}px`);
     rect.setAttribute('fill', 'currentColor');
     rect.setAttribute('data-spectral-part', 'bar');
     fragment.append(rect);

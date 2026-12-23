@@ -31,6 +31,10 @@ Configure the selection mode for each plot. A single primary pointer starts a ge
 
 The interaction uses the plot content rectangle, shared with the cursor pointer binding. CSS layout and the `touch-action` policy belong to the caller. `drawSelection` replaces a dedicated overlay group's children with a translucent SVG rectangle using `currentColor`. Use pointer-transparent overlay SVGs so gestures reach their corresponding plots.
 
+`projectSelectionHandles` exposes visible physical time and frequency edges and corners. `resizeSelection` changes the dragged edges while retaining the other endpoints, and normalizes a drag across the opposite edge. The built-in viewers render separate handle markers and edge hit areas and pass resize targets to `bindSelectionInteraction`. Time-only regions and waveform projections expose time edges, while spectrogram rectangles expose both axes and corners. A resize uses the same preview, commit, and cancellation lifecycle as a new selection, preserves the pointer's initial offset from the dragged edge, and retains committed selections on cancellation. Resizing through a waveform preserves any existing frequency bounds shared with the spectrogram.
+
+Built-in viewers recognize a double-click or double-tap on the plot in selection and pan modes. A waveform fits the full time range, and a spectrogram fits the full time and frequency viewport. A single tap delays selection clearing briefly so the double-tap gesture can preserve the selection. Drag gestures retain their existing selection, resize, or pan behavior.
+
 ## Verification
 
 Unit tests cover reverse drags, exact endpoints, source bounds, degenerate ranges, clipping before nonlinear projection, half-open spectral cell lookup, and cross-view geometry. Chromium tests cover shared previews and commits, drags outside the plot, source duration clipping, Escape, click clearing, competing pointer IDs, cursor coexistence, and disposal while preserving the original data plots.

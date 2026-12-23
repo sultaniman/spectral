@@ -51,8 +51,18 @@ export {
   createSelection,
   selectionPointFromPosition,
   projectSelection,
+  projectSelectionHandles,
+  resizeSelection,
   selectedSpectrogramCells,
 } from './selection.js';
-export type { Selection, SelectionMode, SelectionPoint, SelectionBounds, SelectionProjection } from './selection.js';
+export type {
+  Selection,
+  SelectionMode,
+  SelectionPoint,
+  SelectionBounds,
+  SelectionProjection,
+  SelectionResizeHandle,
+  SelectionHandleProjection,
+} from './selection.js';
 export { projectAnnotation } from './annotations.js';
 export type { AnnotationProjection, AnnotationView } from './annotations.js';

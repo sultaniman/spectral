@@ -10,9 +10,13 @@ Tiled analysis providers may implement `loadOverview`. When the visible frame ra
 
 The worker provider streams the original scalar analysis in bounded chunks and computes the maximum value per channel, frequency bin, and time bucket. It retains the original transform settings, precision, quantity, frequency coordinates, and decibel reference. The peak reduction preserves narrow transients that might otherwise disappear when sampling a wide view. The complete overview is cached for the current source and plan. An obsolete in-flight overview request can be cancelled when returning to detail or replacing the source.
 
+The playgrounds enable `overview.prefetch` for tiled recordings. The controller starts one independently bounded overview job alongside the detail tile queue, keeps it running through viewport changes, and publishes it as soon as it is complete. Detail tiles remain visible while both jobs progress. The combined analysis status becomes ready once the overview and current detail tiles are available. This makes the overview available for rapid zooming and for missing detail tiles as soon as the reduction finishes. Background overview failure leaves detail analysis available, and a wide view may retry the overview.
+
+Wheel-enabled viewers render the available overview consistently during rapid viewport changes, then restore detail after 100 ms of inactivity. This avoids switching repeatedly between peak-reduced and full-resolution tiles during navigation.
+
 `TiledSpectrogramModel.overview` exposes the reduced-resolution buffers and their frame stride. `displayValueAt` samples the overview consistently when the requested view exceeds the tile budget. At detail zoom it uses loaded full-resolution values, with overview values available as a visual fallback while missing tiles load. `valueAt` and `query` continue to expose exact, loaded analysis cells. Canvas2D uses the display accessor when present.
 
-The controller's snapshot reports whether overview rendering is active and its retained byte count. Both playgrounds provide a **Fit view** action using the full source-relative time domain and existing frequency bounds, and identify overview mode in their readouts. Providers without an overview capability retain the original limited-view behavior.
+The controller's snapshot reports whether overview rendering is active and its retained byte count. Both playgrounds open recordings at their full source-relative time domain and existing frequency bounds, using the overview for wide views. Their **Fit view** action returns to that domain, and their readouts identify overview mode. Providers without an overview capability retain the original limited-view behavior.
 
 ## Verification
 

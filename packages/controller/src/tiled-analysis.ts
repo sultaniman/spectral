@@ -44,7 +44,14 @@ export interface TiledAnalysisOptions {
   /** Maximum retained tile backing-buffer bytes, in addition to the count limit. */
   readonly maxBytes?: number;
   /** Optional independent bound on the complete, peak-reduced overview. */
-  readonly overview?: false | { readonly maxBuckets?: number; readonly maxBytes?: number };
+  readonly overview?:
+    | false
+    | {
+        readonly maxBuckets?: number;
+        readonly maxBytes?: number;
+        /** Prepare the bounded overview alongside detail tiles for interactive navigation. */
+        readonly prefetch?: boolean;
+      };
 }
 export interface TiledAnalysisSnapshot {
   readonly model: TiledSpectrogramModel;
@@ -62,9 +69,8 @@ export interface TiledAnalysisSnapshot {
   readonly overviewBytes: number;
 }
 
-type PendingWork =
-  | { readonly kind: 'tile'; readonly start: number; readonly controller: AbortController }
-  | { readonly kind: 'overview'; readonly controller: AbortController };
+type PendingTile = { readonly start: number; readonly controller: AbortController };
+type PendingOverview = { readonly controller: AbortController };
 
 /** Tile buffers are borrowed; cache accounting excludes the separately retained description. */
 export function createTiledAnalysisSession(
@@ -79,6 +85,7 @@ export function createTiledAnalysisSession(
     options.overview === false ? defaultMaxOverviewBytes : (options.overview?.maxBytes ?? defaultMaxOverviewBytes);
   const maxOverviewBuckets =
     options.overview === false ? defaultOverviewBuckets : (options.overview?.maxBuckets ?? defaultOverviewBuckets);
+  const prefetchOverview = options.overview !== false && options.overview?.prefetch === true;
   for (const n of [framesPerTile, maxTiles, maxBytes, maxOverviewBytes, maxOverviewBuckets]) {
     if (!Number.isSafeInteger(n) || n < 1) {
       throw new RangeError('Tile budgets must be positive safe integers');
@@ -124,7 +131,9 @@ export function createTiledAnalysisSession(
   let target: IndexRange = visible;
   let limited = false;
   let disposed = false;
-  let pending: PendingWork | undefined;
+  let pending: PendingTile | undefined;
+  let pendingOverview: PendingOverview | undefined;
+  let overviewPrefetchFailed = false;
   let overview: SpectrogramOverview | undefined;
   let overviewBytes = 0;
   let overviewActive = false;
@@ -189,6 +198,20 @@ export function createTiledAnalysisSession(
     }
     return found / count;
   };
+  const detailState = (): AnalysisState => {
+    const fraction = progress();
+    if (
+      prefetchOverview &&
+      loadOverview &&
+      framesPerBucket !== undefined &&
+      !overview &&
+      !overviewPrefetchFailed &&
+      target.start < target.endExclusive
+    ) {
+      return { status: 'running', progress: (fraction + overviewProgress) / 2 };
+    }
+    return fraction === 1 ? { status: 'ready' } : { status: 'running', progress: fraction };
+  };
   const schedule = () => {
     const version = generation;
     queueMicrotask(() => {
@@ -196,15 +219,24 @@ export function createTiledAnalysisSession(
     });
   };
   const pumpOverview = () => {
-    if (!loadOverview || framesPerBucket === undefined || overview) return;
+    if (!loadOverview || framesPerBucket === undefined || overview || pendingOverview) return;
 
     const controller = new AbortController();
-    const work: PendingWork = { kind: 'overview', controller };
-    pending = work;
+    const work: PendingOverview = { controller };
+    pendingOverview = work;
     overviewProgress = 0;
+    const failed = (error: unknown) => {
+      overviewPrefetchFailed = true;
+      if (overviewActive) {
+        stopped = true;
+        publish({ status: 'error', error });
+      } else if (!stopped) {
+        publish(detailState());
+      }
+    };
     Promise.resolve()
       .then(() => {
-        if (disposed || pending !== work) return undefined;
+        if (disposed || pendingOverview !== work) return undefined;
         return loadOverview({
           source,
           framesPerBucket,
@@ -213,21 +245,22 @@ export function createTiledAnalysisSession(
           reportProgress(fraction) {
             if (
               disposed ||
-              pending !== work ||
+              pendingOverview !== work ||
               !Number.isFinite(fraction) ||
               fraction <= overviewProgress ||
               fraction > 1
             )
               return;
             overviewProgress = fraction;
-            publish({ status: 'running', progress: fraction });
+            if (overviewActive) publish({ status: 'running', progress: fraction });
+            else if (!stopped) publish(detailState());
           },
         });
       })
       .then(
         (result) => {
-          if (disposed || pending !== work) return;
-          pending = undefined;
+          if (disposed || pendingOverview !== work) return;
+          pendingOverview = undefined;
           try {
             if (!result || result.framesPerBucket !== framesPerBucket)
               throw new RangeError('Invalid overview resolution');
@@ -238,28 +271,28 @@ export function createTiledAnalysisSession(
             if (size > maxOverviewBytes) throw new RangeError('Spectrogram overview exceeds its byte budget');
             overview = result;
             overviewBytes = size;
-            publish({ status: 'ready' });
+            publish(overviewActive ? { status: 'ready' } : stopped ? lastState : detailState());
           } catch (error) {
-            stopped = true;
-            publish({ status: 'error', error });
+            failed(error);
           }
         },
         (error) => {
-          if (disposed || pending !== work) return;
-          pending = undefined;
-          stopped = true;
-          publish({ status: 'error', error });
+          if (disposed || pendingOverview !== work) return;
+          pendingOverview = undefined;
+          failed(error);
         },
       );
   };
   const pump = () => {
-    if (pending || disposed || stopped) {
+    if (disposed || stopped) {
       return;
     }
     if (overviewActive) {
       pumpOverview();
       return;
     }
+    if (prefetchOverview && !overviewPrefetchFailed && target.start < target.endExclusive) pumpOverview();
+    if (pending) return;
     const count = Math.ceil((target.endExclusive - target.start) / framesPerTile);
     // Load near the center first, so a partially available viewport has useful data quickly.
     let left = Math.floor((count - 1) / 2);
@@ -286,7 +319,7 @@ export function createTiledAnalysisSession(
       return;
     }
     const controller = new AbortController();
-    const work = { kind: 'tile' as const, start, controller };
+    const work = { start, controller };
     pending = work;
     const end = Math.min(start + framesPerTile, totalFrames);
     Promise.resolve()
@@ -336,7 +369,7 @@ export function createTiledAnalysisSession(
             }
             cache.set(work.start, { tile, bytes: size });
             bytes += size;
-            publish(progress() === 1 ? { status: 'ready' } : { status: 'running', progress: progress() });
+            publish(detailState());
             schedule();
           } catch (error) {
             stopped = true;
@@ -417,30 +450,29 @@ export function createTiledAnalysisSession(
           cache.delete(key);
           cache.set(key, entry);
         }
-      const obsolete =
-        pending && (pending.kind === 'overview' ? !overviewActive : overviewActive || !inTarget(pending.start))
-          ? pending
-          : undefined;
+      const obsolete = pending && (overviewActive || !inTarget(pending.start)) ? pending : undefined;
       if (obsolete) {
         pending = undefined;
       }
+      const obsoleteOverview = !overviewActive && !prefetchOverview ? pendingOverview : undefined;
+      if (obsoleteOverview) pendingOverview = undefined;
 
       const revision = ++generation;
       stopped = false;
       try {
         if (overviewActive) {
-          const fraction = pending?.kind === 'overview' ? overviewProgress : 0;
+          const fraction = pendingOverview ? overviewProgress : 0;
           publish(overview ? { status: 'ready' } : { status: 'running', progress: fraction });
         } else if (count === 0 && last > first) {
           stopped = true;
           publish({ status: 'error', error: new RangeError('Tile exceeds cache budget') });
         } else {
-          const fraction = progress();
-          publish(fraction === 1 ? { status: 'ready' } : { status: 'running', progress: fraction });
+          publish(detailState());
         }
       } finally {
         // Abort listeners can reenter the scheduler. They must observe the newer target.
         obsolete?.controller.abort();
+        obsoleteOverview?.controller.abort();
       }
 
       if (generation === revision && !stopped && !disposed) schedule();
@@ -452,11 +484,14 @@ export function createTiledAnalysisSession(
       generation++;
       stopped = true;
       const old = pending;
+      const oldOverview = pendingOverview;
       pending = undefined;
+      pendingOverview = undefined;
       try {
         publish({ status: 'cancelled' });
       } finally {
         old?.controller.abort();
+        oldOverview?.controller.abort();
       }
     },
     dispose() {
@@ -466,7 +501,9 @@ export function createTiledAnalysisSession(
       disposed = true;
       generation++;
       const old = pending;
+      const oldOverview = pendingOverview;
       pending = undefined;
+      pendingOverview = undefined;
       cache.clear();
       bytes = 0;
       overview = undefined;
@@ -474,6 +511,7 @@ export function createTiledAnalysisSession(
       overviewActive = false;
       snapshot = makeSnapshot();
       old?.controller.abort();
+      oldOverview?.controller.abort();
     },
   };
 }

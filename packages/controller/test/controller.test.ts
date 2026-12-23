@@ -68,6 +68,40 @@ describe('headless controller', () => {
     expect(controller.getSnapshot().timeRange).toEqual({ min: 0, max: 1.5 });
   });
 
+  it('fits a committed selection on both axes and preserves frequency for time-only selections', () => {
+    const controller = createController();
+    const source = pcm(16);
+    controller.setSource(source);
+    controller.setResult(power(source));
+    const selected = { timeSeconds: { min: 0.5, max: 1 }, frequencyHz: { min: 1, max: 3 } };
+    controller.updateSelection({ type: 'commit', selection: selected });
+    controller.fitSelection();
+    expect(controller.getSnapshot().viewport).toEqual({
+      timeSeconds: selected.timeSeconds,
+      frequencyHz: selected.frequencyHz,
+    });
+    expect(controller.getSnapshot().selections).toEqual([selected]);
+
+    controller.fitSelection({ timeSeconds: { min: 0.75, max: 3 } });
+    expect(controller.getSnapshot().viewport).toEqual({
+      timeSeconds: { min: 0.75, max: 2 },
+      frequencyHz: selected.frequencyHz,
+    });
+    controller.fitSelection({ timeSeconds: { min: 1, max: 3 }, frequencyHz: { min: 2, max: 6 } });
+    expect(controller.getSnapshot().viewport).toEqual({
+      timeSeconds: { min: 1, max: 2 },
+      frequencyHz: { min: 2, max: 4 },
+    });
+
+    const before = controller.getSnapshot();
+    controller.fitSelection({ timeSeconds: { min: 0, max: 1 }, frequencyHz: { min: 5, max: 6 } });
+    expect(controller.getSnapshot()).toBe(before);
+    controller.setSource(source, 'waveform');
+    controller.fitSelection({ timeSeconds: { min: 0.5, max: 1.5 } });
+    expect(controller.getSnapshot().timeRange).toEqual({ min: 0.5, max: 1.5 });
+    expect(controller.getSnapshot().viewport).toBeUndefined();
+  });
+
   it('retains the latest waveform window when asynchronous analysis completes', async () => {
     const controller = createController();
     const input = pcm(16);

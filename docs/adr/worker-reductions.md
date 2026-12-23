@@ -16,6 +16,8 @@ A persistent overview worker uses blocks of up to 512 analysis frames, further c
 
 The built-in waveform viewer requests envelopes asynchronously. For dense PCM, its request covers the visible frame range with the existing width-based bucket count. For known-length seekable sources, it requests a whole-recording envelope with up to 2,048 buckets and reuses it during navigation. Explicit envelopes supplied by integrations take precedence. Sequential sources can provide an envelope or custom loader. React and Solid forward the optional custom envelope loader. Obsolete requests are aborted and completions are checked against the current source, range, and viewer lifecycle before publishing.
 
+During navigation, the viewer reprojects its latest available envelope and retains a whole-recording envelope when available to cover zooming out. Precise viewport-specific extraction resumes after an 80 ms pause in navigation. Source or loader replacement clears both representations. Wheel events accumulate into one controller viewport update per animation frame.
+
 The worker's execution and reduction durations contribute to the existing `onPerformance` job sample. Input bytes accumulate across acknowledged blocks and output bytes measure the final compact result. Source reading, transfer preparation and browser drawing retain separately measurable costs.
 
 ## Verification

@@ -185,6 +185,97 @@ test('viewer reports content and overlay draws without observer errors disruptin
   );
 });
 
+test('waveform retains and reprojects data while a zoomed envelope is pending', async ({ page }) => {
+  await serveViewerModules(page);
+  const result = await page.evaluate(async () => {
+    const { createController } = (await import(
+      '/controller.js' as string
+    )) as typeof import('../../packages/controller/src/index.js');
+    const { mountWaveform } = (await import(
+      '/viewer.js' as string
+    )) as typeof import('../../packages/viewer/src/index.js');
+    const { waveformEnvelope } = (await import(
+      '/core.js' as string
+    )) as typeof import('../../packages/core/src/index.js');
+    const source = {
+      precision: 'float32' as const,
+      frameCount: 1000,
+      sampleRate: 100,
+      sampleUnit: null,
+      channels: [new Float32Array(1000).fill(0.5)],
+    };
+    const controller = createController();
+    controller.setSource(source);
+    const requests: {
+      options: import('../../packages/core/src/index.js').WaveformEnvelopeOptions;
+      signal: AbortSignal;
+      resolve: (value: ReturnType<typeof waveformEnvelope>) => void;
+    }[] = [];
+    const stop = mountWaveform(document.querySelector('#host')!, controller, {
+      loadEnvelope: (_source, options, execution) =>
+        new Promise((resolve) => requests.push({ options, signal: execution!.signal!, resolve })),
+    });
+    const tick = () =>
+      new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    const count = () => document.querySelectorAll('.spectral-waveform-svg rect').length;
+    const root = document.querySelector('[data-spectral-component="waveform-viewer"][data-spectral-part="root"]')!;
+    const loading = root.querySelector('[data-spectral-part="loading"]') as HTMLElement;
+    const busy = () => ({ busy: root.getAttribute('aria-busy'), labelVisible: !loading.hidden });
+    const finish = (index: number) => requests[index].resolve(waveformEnvelope(source, requests[index].options));
+    await tick();
+    const initialBusy = busy();
+    finish(0);
+    await tick();
+    const initial = count();
+    const initialReady = busy();
+
+    controller.setTimeRange({ min: 2, max: 6 });
+    await tick();
+    const during = count();
+    const refining = busy();
+    controller.setTimeRange({ min: 3, max: 5 });
+    await tick();
+    const duringSecond = count();
+    const callsDuringGesture = requests.length;
+    await new Promise((resolve) => setTimeout(resolve, 120));
+    const refinedRequest = requests[1]?.options;
+    finish(1);
+    await tick();
+    const refined = count();
+    const refinedReady = busy();
+
+    controller.fitTime();
+    await tick();
+    const zoomOut = count();
+    stop();
+    controller.dispose();
+    return {
+      initial,
+      during,
+      duringSecond,
+      callsDuringGesture,
+      refinedRequest,
+      refined,
+      zoomOut,
+      initialBusy,
+      initialReady,
+      refining,
+      refinedReady,
+    };
+  });
+  expect(result.initialBusy).toEqual({ busy: 'true', labelVisible: true });
+  expect(result.initialReady).toEqual({ busy: 'false', labelVisible: false });
+  expect(result.refining).toEqual({ busy: 'true', labelVisible: false });
+  expect(result.refinedReady).toEqual({ busy: 'false', labelVisible: false });
+  expect(result.initial).toBeGreaterThan(0);
+  expect(result.during).toBeGreaterThan(0);
+  expect(result.duringSecond).toBeGreaterThan(0);
+  expect(result.callsDuringGesture).toBe(1);
+  expect(result.refinedRequest).toMatchObject({ startFrame: 300, endFrame: 500 });
+  expect(result.refined).toBeGreaterThan(result.duringSecond);
+  expect(result.zoomOut).toBe(result.initial);
+});
+
 test('spectrogram viewer skips progress-only rasterization and reuses columns on viewport changes', async ({
   page,
 }) => {

@@ -4,6 +4,8 @@ import { createFrequencyScale, createLinearScale } from '../src/scales.js';
 import {
   createSelection,
   projectSelection,
+  projectSelectionHandles,
+  resizeSelection,
   selectedSpectrogramCells,
   selectionPointFromPosition,
 } from '../src/selection.js';
@@ -77,6 +79,47 @@ describe('selection', () => {
     expect(projectSelection(region, { time, frequency: cropped }, { start: 200, end: 0 })).toBeUndefined();
     expect(projectSelection(region, { time }, { start: 0, end: 50 })?.height).toBe(50);
     expect(region).toEqual({ timeSeconds: { min: 0.1, max: 0.6 }, frequencyHz: { min: 10, max: 100 } });
+  });
+
+  it('projects only visible real edges and corners, including descending log scales', () => {
+    const region = { timeSeconds: { min: 0.25, max: 0.75 }, frequencyHz: { min: 10, max: 100 } };
+    const log = createFrequencyScale({ min: 10, max: 1000 }, { start: 200, end: 0 }, 'log');
+    const vertical = { start: 0, end: 200 };
+    const handles = projectSelectionHandles(region, { time, frequency: log }, vertical);
+    expect(handles).toHaveLength(8);
+    const corner = handles.find((handle) => handle.time === 'min' && handle.frequency === 'max')!;
+    expect(corner.x).toBeCloseTo(75);
+    expect(corner.y).toBeCloseTo(100);
+    expect(projectSelectionHandles(region, { time }, vertical)).toEqual([
+      { time: 'min', x: 75, y: 100 },
+      { time: 'max', x: 25, y: 100 },
+    ]);
+
+    const clippedTime = createLinearScale({ min: 0.5, max: 1 }, { start: 0, end: 100 });
+    const clippedFrequency = createFrequencyScale({ min: 20, max: 1000 }, { start: 200, end: 0 }, 'log');
+    const clipped = projectSelectionHandles(region, { time: clippedTime, frequency: clippedFrequency }, vertical);
+    expect(clipped).toHaveLength(3);
+    expect(clipped.every((handle) => handle.time !== 'min' && handle.frequency !== 'min')).toBe(true);
+  });
+
+  it('resizes time and frequency independently and normalizes crossed edges', () => {
+    const selection = { timeSeconds: { min: 1, max: 3 }, frequencyHz: { min: 100, max: 400 } };
+    expect(resizeSelection(selection, { time: 'min' }, { timeSeconds: 2 })).toEqual({
+      timeSeconds: { min: 2, max: 3 },
+      frequencyHz: selection.frequencyHz,
+    });
+    expect(resizeSelection(selection, { frequency: 'max' }, { timeSeconds: 0, frequencyHz: 500 })).toEqual({
+      timeSeconds: selection.timeSeconds,
+      frequencyHz: { min: 100, max: 500 },
+    });
+    expect(
+      resizeSelection(selection, { time: 'max', frequency: 'min' }, { timeSeconds: 0.5, frequencyHz: 500 }),
+    ).toEqual({ timeSeconds: { min: 0.5, max: 1 }, frequencyHz: { min: 400, max: 500 } });
+    expect(
+      resizeSelection(selection, { time: 'max' }, { timeSeconds: 10 }, { timeSeconds: { min: 0, max: 5 } }),
+    ).toEqual({ timeSeconds: { min: 1, max: 5 }, frequencyHz: selection.frequencyHz });
+    expect(resizeSelection(selection, { time: 'min' }, { timeSeconds: 3 })).toBeUndefined();
+    expect(selection.timeSeconds).toEqual({ min: 1, max: 3 });
   });
 
   it('returns cells with positive intersection', () => {

@@ -80,6 +80,12 @@ function emptySnapshot(display = createDefaultDisplay()): ControllerSnapshot {
   };
 }
 
+function intersectRange(range: NumericRange, bounds: NumericRange): NumericRange | undefined {
+  const min = Math.max(range.min, bounds.min);
+  const max = Math.min(range.max, bounds.max);
+  return min < max ? { min, max } : undefined;
+}
+
 function sameRange(left: NumericRange | undefined, right: NumericRange | undefined): boolean {
   return (
     left === right || (left !== undefined && right !== undefined && left.min === right.min && left.max === right.max)
@@ -525,6 +531,24 @@ export function createController(options: ControllerOptions = {}): SpectralContr
     fitTime() {
       const bounds = timeBounds(active());
       if (bounds) setTimeRange(bounds);
+    },
+    fitSelection(selection) {
+      const snapshot = active();
+      const selected = selection ?? snapshot.selections.at(-1);
+      const bounds = timeBounds(snapshot);
+      if (!selected || !bounds) return;
+
+      const region = snapshotSelection(selected);
+      const time = intersectRange(region.timeSeconds, bounds);
+      if (!time) return;
+
+      const { viewport, viewportModel } = snapshot;
+      if (region.frequencyHz && viewport && viewportModel) {
+        const frequency = intersectRange(region.frequencyHz, viewportModel.bounds.frequencyHz);
+        if (frequency) setViewport({ timeSeconds: time, frequencyHz: frequency });
+      } else {
+        setTimeRange(time);
+      }
     },
     setViewportOptions,
     setViewport,
