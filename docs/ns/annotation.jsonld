@@ -1,0 +1,65 @@
+{
+  "@context": {
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "oa": "http://www.w3.org/ns/oa#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "spectral": "https://sultaniman.github.io/spectral/ns/annotation.jsonld#"
+  },
+  "@graph": [
+    {
+      "@id": "spectral:FrequencyRangeSelector",
+      "@type": "rdfs:Class",
+      "rdfs:label": "Frequency range selector",
+      "rdfs:comment": "Selects a half-open frequency interval in the source audio. Bounds are finite numbers in hertz with 0 <= minFrequencyHz < maxFrequencyHz. The selector may refine a temporal FragmentSelector and may restrict a source channel.",
+      "rdfs:subClassOf": { "@id": "oa:Selector" }
+    },
+    {
+      "@id": "spectral:TimePointSelector",
+      "@type": "rdfs:Class",
+      "rdfs:label": "Time point selector",
+      "rdfs:comment": "Selects a single source-relative time marker, at a finite nonnegative time in seconds. A time point applies to all source channels.",
+      "rdfs:subClassOf": { "@id": "oa:Selector" }
+    },
+    {
+      "@id": "spectral:minFrequencyHz",
+      "@type": "rdf:Property",
+      "rdfs:label": "Minimum frequency",
+      "rdfs:comment": "Inclusive lower bound in hertz. The value is finite, nonnegative, and smaller than maxFrequencyHz.",
+      "rdfs:domain": { "@id": "spectral:FrequencyRangeSelector" },
+      "rdfs:range": { "@id": "rdfs:Literal" }
+    },
+    {
+      "@id": "spectral:maxFrequencyHz",
+      "@type": "rdf:Property",
+      "rdfs:label": "Maximum frequency",
+      "rdfs:comment": "Exclusive upper bound in hertz. The value is finite and greater than minFrequencyHz.",
+      "rdfs:domain": { "@id": "spectral:FrequencyRangeSelector" },
+      "rdfs:range": { "@id": "rdfs:Literal" }
+    },
+    {
+      "@id": "spectral:channelIndex",
+      "@type": "rdf:Property",
+      "rdfs:label": "Channel index",
+      "rdfs:comment": "Optional zero-based source channel ordinal in the PCM channel order. The value is a nonnegative safe integer. Without it, the frequency range applies to all source channels.",
+      "rdfs:domain": { "@id": "spectral:FrequencyRangeSelector" },
+      "rdfs:range": { "@id": "xsd:integer" }
+    },
+    {
+      "@id": "spectral:timeSeconds",
+      "@type": "rdf:Property",
+      "rdfs:label": "Time in seconds",
+      "rdfs:comment": "A finite nonnegative number of seconds relative to the start of the source audio.",
+      "rdfs:domain": { "@id": "spectral:TimePointSelector" },
+      "rdfs:range": { "@id": "rdfs:Literal" }
+    },
+    {
+      "@id": "spectral:color",
+      "@type": "rdf:Property",
+      "rdfs:label": "Annotation color",
+      "rdfs:comment": "Optional RGB presentation color as a string containing a hash and six hexadecimal digits (#RRGGBB). Omit the property to use the renderer's default color.",
+      "rdfs:domain": { "@id": "oa:Annotation" },
+      "rdfs:range": { "@id": "xsd:string" }
+    }
+  ]
+}

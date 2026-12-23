@@ -3,6 +3,7 @@
 import { cloneJson, cloneJsonObject, type JsonObject, type JsonValue } from './json.js';
 import {
   createAnnotation,
+  isAnnotationColor,
   validateAnnotation,
   type Annotation,
   type AnnotationRegion,
@@ -12,9 +13,19 @@ import {
 export const W3C_ANNOTATION_CONTEXT = 'http://www.w3.org/ns/anno.jsonld';
 /** Media Fragments specification IRI used by temporal selectors. */
 export const MEDIA_FRAGMENTS_IRI = 'http://www.w3.org/TR/media-frags/';
-/** Vocabulary namespace for Spectral-specific selectors. */
+/** Companion JSON-LD context identifier for the Spectral annotation vocabulary. */
+export const SPECTRAL_ANNOTATION_CONTEXT =
+  'https://sultaniman.github.io/spectral/ns/annotation-context.jsonld';
+/** Canonical vocabulary namespace for Spectral-specific selectors and annotation color. */
 export const SPECTRAL_ANNOTATION_NAMESPACE =
+  'https://sultaniman.github.io/spectral/ns/annotation.jsonld#';
+const LEGACY_SPECTRAL_ANNOTATION_NAMESPACE =
   'https://github.com/sultaniman/spectral/blob/main/docs/specs/annotation-vocabulary.md#';
+// The compact profile gives recognized legacy and canonical terms the same native semantics.
+const SPECTRAL_NAMESPACES = [
+  SPECTRAL_ANNOTATION_NAMESPACE,
+  LEGACY_SPECTRAL_ANNOTATION_NAMESPACE,
+];
 const OA = 'http://www.w3.org/ns/oa#';
 
 /** Preserved Web Annotation document and optional supported native interpretation. */
@@ -47,7 +58,8 @@ export function isWebAnnotationType(document: JsonObject, type: string): boolean
 function safeContext(context: JsonValue | undefined): boolean {
   if (context === undefined) return true;
   if (Array.isArray(context)) return context.every(safeContext);
-  if (typeof context === 'string') return context === W3C_ANNOTATION_CONTEXT;
+  if (typeof context === 'string')
+    return context === W3C_ANNOTATION_CONTEXT || context === SPECTRAL_ANNOTATION_CONTEXT;
   if (!object(context)) return false;
 
   const reserved = new Set([
@@ -77,8 +89,14 @@ function safeContext(context: JsonValue | undefined): boolean {
     '@base',
   ]);
   return Object.entries(context).every(([key, value]) => {
-    if (key === 'spectral') return value === SPECTRAL_ANNOTATION_NAMESPACE;
-    if (reserved.has(key) || key.startsWith('spectral:') || key.startsWith('@'))
+    if (key === 'spectral')
+      return typeof value === 'string' && SPECTRAL_NAMESPACES.includes(value);
+    if (
+      reserved.has(key) ||
+      key.startsWith('spectral:') ||
+      key.startsWith('@') ||
+      SPECTRAL_NAMESPACES.some((namespace) => key.startsWith(namespace))
+    )
       return false;
 
     // Permit independent extension vocabulary terms without allowing aliases for our selectors or targets.
@@ -86,7 +104,7 @@ function safeContext(context: JsonValue | undefined): boolean {
       typeof value === 'string' &&
       /^(?:https?:\/\/|urn:)/.test(value) &&
       !value.startsWith(OA) &&
-      !value.startsWith(SPECTRAL_ANNOTATION_NAMESPACE) &&
+      !SPECTRAL_NAMESPACES.some((namespace) => value.startsWith(namespace)) &&
       !value.startsWith('http://www.w3.org/1999/02/22-rdf-syntax-ns#')
     );
   });
@@ -117,22 +135,31 @@ function usesCompactSpectral(value: JsonValue | undefined): boolean {
   );
 }
 
+/** Collect explicitly supplied spellings of a supported Spectral property. */
+function extensionValues(obj: JsonObject, key: string, compact = true): JsonValue[] {
+  const keys = [
+    ...(compact ? [`spectral:${key}`] : []),
+    ...SPECTRAL_NAMESPACES.map((namespace) => namespace + key),
+  ];
+  return keys.filter((name) => Object.hasOwn(obj, name)).map((name) => obj[name]);
+}
+
 /** Read a compact or expanded Spectral property. */
-function extension(obj: JsonObject, key: string): JsonValue | undefined {
-  return obj[`spectral:${key}`] ?? obj[SPECTRAL_ANNOTATION_NAMESPACE + key];
+function extension(obj: JsonObject, key: string, compact = true): JsonValue | undefined {
+  return extensionValues(obj, key, compact)[0];
 }
 
 /** Detect inconsistent compact and expanded property values. */
-function conflictingExtension(obj: JsonObject, key: string): boolean {
-  const compact = obj[`spectral:${key}`];
-  const full = obj[SPECTRAL_ANNOTATION_NAMESPACE + key];
-  return compact !== undefined && full !== undefined && compact !== full;
+function conflictingExtension(obj: JsonObject, key: string, compact = true): boolean {
+  const values = extensionValues(obj, key, compact);
+  return values.some((value) => value !== values[0]);
 }
 
 /** Match a Spectral selector type in compact or expanded form. */
 function extensionType(obj: JsonObject, type: string): boolean {
   return (
-    obj.type === `spectral:${type}` || obj.type === SPECTRAL_ANNOTATION_NAMESPACE + type
+    obj.type === `spectral:${type}` ||
+    SPECTRAL_NAMESPACES.some((namespace) => obj.type === namespace + type)
   );
 }
 
@@ -249,7 +276,7 @@ function selectorRegion(selector: JsonObject): AnnotationRegion | undefined {
 }
 
 /** Derive a native annotation only when target and body semantics are supported. */
-function derive(doc: JsonObject): Annotation | undefined {
+function derive(doc: JsonObject, spectral: boolean): Annotation | undefined {
   const target =
     Array.isArray(doc.target) && doc.target.length === 1 ? doc.target[0] : doc.target;
   let source: string;
@@ -296,6 +323,7 @@ function derive(doc: JsonObject): Annotation | undefined {
     !(Array.isArray(motivation) && motivation.every((v) => typeof v === 'string'))
   )
     return undefined;
+  const color = extension(doc, 'color', spectral);
   try {
     return createAnnotation({
       id: doc.id,
@@ -309,6 +337,9 @@ function derive(doc: JsonObject): Annotation | undefined {
       ...(motivation === undefined
         ? {}
         : { motivation: motivation as string | string[] }),
+      ...(isAnnotationColor(color) && !conflictingExtension(doc, 'color', spectral)
+        ? { color }
+        : {}),
     });
   } catch {
     return undefined;
@@ -334,7 +365,10 @@ export function importWebAnnotation(
   const spectral = contexts.some((context) =>
     hasContext(
       context,
-      (item) => object(item) && item.spectral === SPECTRAL_ANNOTATION_NAMESPACE,
+      (item) =>
+        item === SPECTRAL_ANNOTATION_CONTEXT ||
+        (object(item) &&
+          SPECTRAL_NAMESPACES.some((namespace) => item.spectral === namespace)),
     ),
   );
   // Preserve every document, but only project targets when context interpretation is unambiguous.
@@ -342,7 +376,7 @@ export function importWebAnnotation(
     contexts.every(safeContext) &&
     standard &&
     (spectral || !usesCompactSpectral(document.target))
-      ? derive(document)
+      ? derive(document, spectral)
       : undefined;
   return {
     kind: 'web-annotation',
@@ -450,6 +484,9 @@ export function exportWebAnnotation(
               ? annotation.motivation
               : [...annotation.motivation],
         }),
+    ...(annotation.color === undefined
+      ? {}
+      : { 'spectral:color': annotation.color.toUpperCase() }),
     target: { type: 'SpecificResource', source: annotation.source, selector },
   };
 }

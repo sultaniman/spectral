@@ -6,6 +6,7 @@ import {
   exportWebAnnotation,
   importWebAnnotation,
   W3C_ANNOTATION_CONTEXT,
+  SPECTRAL_ANNOTATION_CONTEXT,
   SPECTRAL_ANNOTATION_NAMESPACE,
 } from '../src/web-annotation.js';
 
@@ -29,6 +30,7 @@ describe('Web Annotation', () => {
       region,
       body: { value: 'hello' },
       motivation: ['commenting'],
+      color: '#aBc123',
     });
     const document = exportWebAnnotation(annotation);
     expect(importWebAnnotation(document).annotation).toEqual(annotation);
@@ -212,5 +214,154 @@ describe('projection context safety', () => {
       expect(imported.annotation).toBeUndefined();
       expect(exportWebAnnotation(imported)).toEqual(document);
     }
+  });
+});
+
+describe('canonical and legacy Spectral vocabulary', () => {
+  const legacy =
+    'https://github.com/sultaniman/spectral/blob/main/docs/specs/annotation-vocabulary.md#';
+  const point = createAnnotation({
+    id: 'urn:test:marker',
+    source: 'https://example.org/audio',
+    region: { kind: 'time-point', timeSeconds: 1.25 },
+    color: '#aBc123',
+  });
+  const document = exportWebAnnotation(point);
+
+  it('exports the canonical inline context and reads the companion context locally', () => {
+    expect(document['@context']).toEqual([
+      W3C_ANNOTATION_CONTEXT,
+      { spectral: 'https://sultaniman.github.io/spectral/ns/annotation.jsonld#' },
+    ]);
+    expect(document['spectral:color']).toBe('#ABC123');
+    const external = {
+      ...document,
+      '@context': [W3C_ANNOTATION_CONTEXT, SPECTRAL_ANNOTATION_CONTEXT],
+    };
+    const imported = importWebAnnotation(external);
+    expect(imported.annotation).toEqual(point);
+    expect(exportWebAnnotation(imported)).toEqual(external);
+  });
+
+  it.each([legacy, SPECTRAL_ANNOTATION_NAMESPACE])(
+    'reads compact and full IRI properties for %s',
+    (namespace) => {
+      const compact = {
+        ...document,
+        '@context': [W3C_ANNOTATION_CONTEXT, { spectral: namespace }],
+      };
+      const imported = importWebAnnotation(compact);
+      expect(imported.annotation).toEqual(point);
+      expect(exportWebAnnotation(imported)).toEqual(compact);
+      expect(exportWebAnnotation(imported.annotation!)['@context']).toEqual(
+        document['@context'],
+      );
+
+      const full = {
+        '@context': W3C_ANNOTATION_CONTEXT,
+        id: point.id,
+        type: 'Annotation',
+        target: {
+          type: 'SpecificResource',
+          source: point.source,
+          selector: {
+            type: namespace + 'TimePointSelector',
+            [namespace + 'timeSeconds']: 1.25,
+          },
+        },
+        [namespace + 'color']: '#aBc123',
+      };
+      const fullImport = importWebAnnotation(full);
+      expect(fullImport.annotation).toEqual(point);
+      expect(exportWebAnnotation(fullImport)).toEqual(full);
+
+      const refined = {
+        ...full,
+        target: {
+          ...full.target,
+          selector: {
+            type: 'FragmentSelector',
+            value: 't=0,2',
+            refinedBy: {
+              type: namespace + 'FrequencyRangeSelector',
+              [namespace + 'minFrequencyHz']: 50,
+              [namespace + 'maxFrequencyHz']: 400,
+              [namespace + 'channelIndex']: 0,
+            },
+          },
+        },
+      };
+      expect(importWebAnnotation(refined).annotation?.region).toEqual({
+        kind: 'time-frequency',
+        timeSeconds: { min: 0, max: 2 },
+        frequencyHz: { min: 50, max: 400 },
+        channelIndex: 0,
+      });
+    },
+  );
+
+  it('keeps malformed and conflicting color values and standard styles in the original document', () => {
+    for (const color of [
+      'rgb(0,0,0)',
+      '#ABC',
+      '#01234567',
+      '#010203\n',
+      null,
+      123,
+      ['#AABBCC'],
+    ]) {
+      const raw = {
+        ...document,
+        'spectral:color': color,
+        stylesheet: { type: 'CssStylesheet', value: '.red { color: red }' },
+      };
+      const imported = importWebAnnotation(raw);
+      expect(imported.annotation).toMatchObject({ region: point.region });
+      expect(imported.annotation).not.toHaveProperty('color');
+      expect(exportWebAnnotation(imported)).toEqual(raw);
+    }
+
+    const raw = { ...document, [legacy + 'color']: '#DEADBE' };
+    const conflicting = importWebAnnotation(raw);
+    expect(conflicting.annotation?.region).toEqual(point.region);
+    expect(conflicting.annotation).not.toHaveProperty('color');
+    expect(exportWebAnnotation(conflicting)).toEqual(raw);
+
+    const withoutPrefix = {
+      ...document,
+      '@context': W3C_ANNOTATION_CONTEXT,
+      target: 'https://example.org/audio#t=0,2',
+    };
+    expect(importWebAnnotation(withoutPrefix).annotation?.color).toBeUndefined();
+    expect(importWebAnnotation(withoutPrefix).annotation?.region).toEqual({
+      kind: 'time-range',
+      timeSeconds: { min: 0, max: 2 },
+    });
+  });
+
+  it('keeps unrecognized namespace rebindings, aliases and conflicting selector properties opaque', () => {
+    const contexts = [
+      [
+        W3C_ANNOTATION_CONTEXT,
+        SPECTRAL_ANNOTATION_CONTEXT,
+        { spectral: 'https://other.example/' },
+      ],
+      [W3C_ANNOTATION_CONTEXT, { spectral: legacy, alias: legacy }],
+      [W3C_ANNOTATION_CONTEXT, { spectral: legacy, time: legacy + 'timeSeconds' }],
+    ];
+    for (const context of contexts) {
+      const raw = { ...document, '@context': context };
+      const imported = importWebAnnotation(raw);
+      expect(imported.annotation).toBeUndefined();
+      expect(exportWebAnnotation(imported)).toEqual(raw);
+    }
+
+    const target = document.target as Record<string, unknown>;
+    const selector = target.selector as Record<string, unknown>;
+    const raw = {
+      ...document,
+      target: { ...target, selector: { ...selector, [legacy + 'timeSeconds']: 2 } },
+    };
+    expect(importWebAnnotation(raw).annotation).toBeUndefined();
   });
 });

@@ -1,0 +1,5 @@
+{
+  "@context": {
+    "spectral": "https://sultaniman.github.io/spectral/ns/annotation.jsonld#"
+  }
+}

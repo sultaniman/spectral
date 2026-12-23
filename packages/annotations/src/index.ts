@@ -4,6 +4,7 @@ export {
   createAnnotation,
   createTextualBody,
   annotationRegionFromSelection,
+  isAnnotationColor,
 } from './model.js';
 export type {
   Annotation,
@@ -13,9 +14,17 @@ export type {
 } from './model.js';
 export type { JsonObject, JsonValue } from './json.js';
 export {
+  annotationTextualLabel,
+  createAnnotationDraft,
+  annotationDraftRegion,
+  annotationFromDraft,
+} from './draft.js';
+export type { AnnotationDraft, AnnotationDraftBounds } from './draft.js';
+export {
   W3C_ANNOTATION_CONTEXT,
   MEDIA_FRAGMENTS_IRI,
   SPECTRAL_ANNOTATION_NAMESPACE,
+  SPECTRAL_ANNOTATION_CONTEXT,
   webAnnotationContext,
   importWebAnnotation,
   exportWebAnnotation,

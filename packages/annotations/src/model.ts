@@ -4,13 +4,16 @@ import { cloneJson, type JsonObject, type JsonValue } from './json.js';
 
 export type { JsonObject, JsonValue } from './json.js';
 
-/** Nonnegative, nonempty range in the units of its region. */
+/** Finite, nonnegative range with min strictly less than max, in the region's units. */
 export interface AnnotationRange {
   readonly min: number;
   readonly max: number;
 }
 
-/** Time and frequency region variants supported by native annotations. */
+/**
+ * Source-relative time in seconds and frequency in hertz.
+ * Frequency regions may specify a zero-based channel index. Omit it to target all channels.
+ */
 export type AnnotationRegion =
   | { readonly kind: 'time-point'; readonly timeSeconds: number }
   | { readonly kind: 'time-range'; readonly timeSeconds: AnnotationRange }
@@ -28,11 +31,15 @@ export type AnnotationRegion =
 
 /** Native annotation linking a source IRI to a region and optional body. */
 export interface Annotation {
+  /** Stable absolute IRI of the annotation. */
   readonly id: string;
+  /** Absolute IRI of the annotated recording. */
   readonly source: string;
   readonly region: AnnotationRegion;
   readonly body?: JsonValue;
   readonly motivation?: string | readonly string[];
+  /** Optional six-digit RGB hex color. */
+  readonly color?: string;
 }
 
 /** Annotation input with an optional generated identifier. */
@@ -76,7 +83,7 @@ function validateRange(range: AnnotationRange): void {
 }
 
 /** Check region coordinates and channel applicability. */
-function validateRegion(region: AnnotationRegion): void {
+export function validateRegion(region: AnnotationRegion): void {
   if (!region || typeof region !== 'object')
     throw new TypeError('Expected an annotation region');
 
@@ -115,6 +122,11 @@ function validateRegion(region: AnnotationRegion): void {
   }
 }
 
+/** Check for a six-digit RGB hex color, including its leading hash. */
+export function isAnnotationColor(value: unknown): value is string {
+  return typeof value === 'string' && value.length === 7 && /^#[0-9a-f]{6}$/i.test(value);
+}
+
 /** Validate supported body resource shapes and textual values. */
 function validateBody(body: JsonValue): void {
   const bodies: readonly JsonValue[] = Array.isArray(body) ? body : [body];
@@ -148,6 +160,8 @@ export function validateAnnotation(annotation: Annotation): void {
   validateIri(annotation.id);
   validateIri(annotation.source);
   validateRegion(annotation.region);
+  if (annotation.color !== undefined && !isAnnotationColor(annotation.color))
+    throw new TypeError('Expected a six-digit RGB hex color');
   if (annotation.body !== undefined) validateBody(cloneJson(annotation.body));
   if (
     annotation.motivation !== undefined &&
@@ -180,6 +194,7 @@ export function createAnnotation(options: AnnotationOptions): Annotation {
     region: options.region,
     ...(options.body !== undefined ? { body: options.body } : {}),
     ...(options.motivation !== undefined ? { motivation: options.motivation } : {}),
+    ...(options.color !== undefined ? { color: options.color } : {}),
   };
   validateAnnotation(annotation);
   // Snapshot nested values so later caller mutations cannot change the annotation.
@@ -230,6 +245,7 @@ export function createAnnotation(options: AnnotationOptions): Annotation {
               : [...annotation.motivation],
         }
       : {}),
+    ...(annotation.color !== undefined ? { color: annotation.color.toUpperCase() } : {}),
   };
 }
 

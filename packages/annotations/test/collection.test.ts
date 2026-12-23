@@ -8,6 +8,12 @@ import {
   importWebAnnotationPage,
 } from '../src/collection.js';
 import type { Annotation } from '../src/model.js';
+import {
+  exportWebAnnotation,
+  importWebAnnotation,
+  SPECTRAL_ANNOTATION_CONTEXT,
+  W3C_ANNOTATION_CONTEXT,
+} from '../src/web-annotation.js';
 
 const annotation: Annotation = {
   id: 'urn:annotation:1',
@@ -117,5 +123,64 @@ describe('Web Annotation collections', () => {
     const copy = exportWebAnnotationPage(page);
     expect(copy).toEqual(page.document);
     expect(copy).not.toBe(page.document);
+  });
+
+  it('inherits legacy and published contexts and reimports mixed native and preserved records', () => {
+    const legacy =
+      'https://github.com/sultaniman/spectral/blob/main/docs/specs/annotation-vocabulary.md#';
+    const colored = { ...annotation, color: '#AABBCC' };
+    const legacyDocument = {
+      ...exportWebAnnotation(colored),
+      id: 'urn:annotation:legacy',
+      '@context': [W3C_ANNOTATION_CONTEXT, { spectral: legacy }],
+    };
+    const legacyImported = importWebAnnotation(legacyDocument);
+    const mixed = exportWebAnnotationCollection({
+      id: 'urn:collection:1',
+      pageId: 'urn:page:1',
+      items: [legacyImported, colored],
+    });
+    const mixedImport = importWebAnnotationCollection(mixed);
+    expect(mixedImport.firstPage?.annotations.map((item) => item.annotation)).toEqual([
+      { ...colored, id: 'urn:annotation:legacy' },
+      colored,
+    ]);
+    expect(exportWebAnnotationCollection(mixedImport)).toEqual(mixed);
+
+    const { '@context': _context, ...item } = legacyDocument;
+    for (const context of [
+      [W3C_ANNOTATION_CONTEXT, { spectral: legacy }],
+      [W3C_ANNOTATION_CONTEXT, SPECTRAL_ANNOTATION_CONTEXT],
+    ]) {
+      const page = {
+        '@context': context,
+        type: 'AnnotationPage',
+        id: 'urn:page:1',
+        items: [item],
+      };
+      const importedPage = importWebAnnotationPage(page);
+      expect(importedPage.annotations[0]?.annotation).toEqual({
+        ...colored,
+        id: item.id,
+      });
+      expect(exportWebAnnotationPage(importedPage)).toEqual(page);
+      expect(exportWebAnnotation(importedPage.annotations[0])['@context']).toEqual(
+        context,
+      );
+
+      const { '@context': _pageContext, ...first } = page;
+      const collection = {
+        '@context': context,
+        type: 'AnnotationCollection',
+        id: 'urn:collection:1',
+        first,
+      };
+      const importedCollection = importWebAnnotationCollection(collection);
+      expect(importedCollection.firstPage?.annotations[0]?.annotation).toEqual({
+        ...colored,
+        id: item.id,
+      });
+      expect(exportWebAnnotationCollection(importedCollection)).toEqual(collection);
+    }
   });
 });

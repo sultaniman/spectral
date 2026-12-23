@@ -63,6 +63,34 @@ describe('annotation model', () => {
     expect(({} as { polluted?: boolean }).polluted).toBeUndefined();
   });
 
+  it('validates and normalizes optional RGB color', () => {
+    const options = {
+      source,
+      region: { kind: 'time-point', timeSeconds: 0 } as const,
+      color: '#aBc123',
+    };
+    const annotation = createAnnotation(options);
+    options.color = '#FFFFFF';
+    expect(annotation.color).toBe('#ABC123');
+    expect(createAnnotation({ ...options, color: undefined })).not.toHaveProperty(
+      'color',
+    );
+
+    for (const color of [
+      'red',
+      '#123',
+      '#12345678',
+      '#ABCXYZ',
+      '#123456\n',
+      ' #123456',
+      '',
+      null,
+      123,
+    ]) {
+      expect(() => createAnnotation({ ...options, color: color as string })).toThrow();
+    }
+  });
+
   it('rejects non-JSON values and cycles', () => {
     const cyclic: { self?: unknown } = {};
     cyclic.self = cyclic;

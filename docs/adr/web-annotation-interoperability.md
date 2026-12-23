@@ -43,12 +43,24 @@ offline.
   Frequency-bearing annotations can restrict a zero-based source channel. The
   [annotation vocabulary](../specs/annotation-vocabulary.md) defines the extension IRIs
   and semantics.
+- The [machine-readable vocabulary](../ns/annotation.jsonld) publishes RDF Schema classes
+  and properties under `https://sultaniman.github.io/spectral/ns/annotation.jsonld#`. The
+  companion [JSON-LD context](../ns/annotation-context.jsonld) binds the Spectral prefix.
+  Canonical exports embed the prefix with the Web Annotation context. Imports recognize
+  the companion context URL locally and interpret both canonical and previous
+  Markdown-based namespace IRIs, including inherited contexts. Each preserved imported
+  record retains its original namespace. Publication and external URL verification are
+  still pending.
 - A time interval uses a `FragmentSelector` with a finite NPT start and end. A
   time-frequency region refines it with `spectral:FrequencyRangeSelector`. A
   frequency-only region uses that selector directly. A time point uses
   `spectral:TimePointSelector`.
   [Fragment selectors](https://www.w3.org/TR/annotation-model/#fragment-selector),
   [temporal fragments](https://www.w3.org/TR/media-frags/#naming-time).
+- An annotation can carry one optional six-digit RGB hex color, normalized to uppercase by
+  native construction. Its canonical interchange property is `spectral:color`. Invalid or
+  conflicting color data uses the default theme while the original record remains
+  available for export. The renderer derives region and label styles from the color.
 - Import interprets supported compact Annotation objects with the standard Web Annotation
   context and the defined extension vocabulary. It also recognizes direct audio IRIs
   carrying a supported finite temporal fragment. Unknown contexts, selectors, and
@@ -73,4 +85,11 @@ offline.
 
 Tests cover all four region types, generated identifiers, tiny decimal timestamps, source
 channel zero, invalid inputs, context handling, opaque and metadata round trips, bulk
-ordering and linked pages, and shared overlay geometry.
+ordering and linked pages, and shared overlay geometry. Annotation package regressions
+cover color normalization and rejection, invalid imported styles, canonical and legacy
+compact and full IRIs, the published context identifier, inherited contexts and mixed
+legacy and canonical bulk exports.
+
+RDFLib parsed the JSON-LD vocabulary as 33 RDF triples and expanded a compact color
+property through the local companion context to its canonical IRI. The annotation
+package's 38 focused tests, TypeScript check and browser-targeted build passed.
