@@ -1,0 +1,33 @@
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+}
+
+main {
+  max-inline-size: 64rem;
+  margin-inline: auto;
+  padding: clamp(1rem, 4vw, 2rem);
+  overflow-wrap: anywhere;
+}
+
+input[type='file'] {
+  display: block;
+  max-inline-size: 100%;
+  margin-block-start: 0.5rem;
+  font: inherit;
+}
+
+.transport {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+}
+
+.waveform {
+  block-size: 10rem;
+}
+
+.spectrogram {
+  block-size: 16rem;
+}

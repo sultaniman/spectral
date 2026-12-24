@@ -1,0 +1,22 @@
+{
+  "name": "spectral-solid-consumer",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.2",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5184 --strictPort",
+    "typecheck": "tsc --noEmit",
+    "build": "pnpm typecheck && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4184 --strictPort"
+  },
+  "dependencies": {
+    "@solidjs/web": "2.0.6",
+    "@spectrals/solid": "0.0.1",
+    "solid-js": "2.0.6"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "3.0.1",
+    "typescript": "6.0.3",
+    "vite": "8.3.8"
+  }
+}

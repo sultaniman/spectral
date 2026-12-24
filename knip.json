@@ -1,4 +1,5 @@
 {
+  "ignoreFiles": ["apps/consumers/**"],
   "workspaces": {
     ".": {
       "entry": [

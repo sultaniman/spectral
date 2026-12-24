@@ -9,6 +9,9 @@ command.
 | React      | `pnpm --filter @spectrals/react-playground dev` |
 | Solid      | `pnpm --filter @spectrals/solid-playground dev` |
 
+To try the published React and Solid packages, run the
+[standalone npm consumer apps](consumers/README.md).
+
 ## Open a recording
 
 Choose **Open audio** for a local file, **Open URL** for a direct HTTP(S) audio URL, or
