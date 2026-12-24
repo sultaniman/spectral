@@ -121,6 +121,7 @@ function DemoControls({
   const [plotError, setPlotError] = useState('');
   const [pan, setPan] = useState(false);
   const [showCursor, setShowCursor] = useState(true);
+  const [showAxes, setShowAxes] = useState(true);
   const spectrogram = kind !== 'waveform';
   const problem =
     error ||
@@ -134,6 +135,24 @@ function DemoControls({
   function openRecording(source: File | string) {
     setPlotError('');
     void session.setSource(source);
+  }
+
+  function playWaveformPosition(timeSeconds: number) {
+    const { controller, player } = session;
+    const { disposed, durationSeconds, sourceError } = player.getSnapshot();
+    if (
+      isOpening ||
+      disposed ||
+      sourceError ||
+      durationSeconds === undefined ||
+      timeSeconds >= durationSeconds
+    ) {
+      return;
+    }
+
+    controller.updateSelection({ type: 'clear' });
+    player.seek(timeSeconds);
+    void player.play().catch(() => {});
   }
 
   return (
@@ -167,7 +186,7 @@ function DemoControls({
           {problem}
         </p>
       )}
-      {spectrogram && (
+      {spectrogram ? (
         <div className="spectral-demo-display">
           <label>
             Palette
@@ -193,6 +212,16 @@ function DemoControls({
               Show cursor
             </label>
           )}
+        </div>
+      ) : (
+        <div className="spectral-demo-display">
+          <label>
+            <Checkbox
+              checked={showAxes}
+              onChange={(event) => setShowAxes(event.currentTarget.checked)}
+            />
+            Show axes
+          </label>
         </div>
       )}
       {annotations ? (
@@ -220,7 +249,8 @@ function DemoControls({
         <WaveformViewer
           aria-label="Waveform"
           className="spectral-demo-plot"
-          axes={{ time: true }}
+          axes={{ time: showAxes, vertical: showAxes }}
+          onTimeTap={playWaveformPosition}
           onError={(error) => setPlotError(message(error))}
         />
       )}

@@ -1,4 +1,4 @@
-/** Recognizes double taps for touch plot navigation. */
+/** Recognizes double taps and defers single-tap actions until the gesture is resolved. */
 
 const DOUBLE_TAP_INTERVAL_MS = 350;
 const MAX_TAP_MOVEMENT_PX = 3;
@@ -19,12 +19,12 @@ export function bindPlotTap(plot: HTMLElement, onDoubleTap: () => void) {
   const releaseTarget = plot.parentElement!;
   let pressed: (Tap & { pointerId: number }) | undefined;
   let previous: Tap | undefined;
-  let clearTimer: number | undefined;
+  let singleTapTimer: number | undefined;
 
-  /** Cancel a pending delayed selection clear. */
-  function cancelClear() {
-    if (clearTimer !== undefined) win.clearTimeout(clearTimer);
-    clearTimer = undefined;
+  /** Cancel the deferred action for a single tap. */
+  function cancelSingleTap() {
+    if (singleTapTimer !== undefined) win.clearTimeout(singleTapTimer);
+    singleTapTimer = undefined;
   }
 
   /** Record a primary pointer press as a possible tap. */
@@ -81,7 +81,7 @@ export function bindPlotTap(plot: HTMLElement, onDoubleTap: () => void) {
       Math.hypot(tap.x - previous.x, tap.y - previous.y) <= maxSeparation;
     if (isDoubleTap) {
       previous = undefined;
-      cancelClear();
+      cancelSingleTap();
       onDoubleTap();
     } else {
       previous = { ...tap, time: event.timeStamp };
@@ -102,17 +102,17 @@ export function bindPlotTap(plot: HTMLElement, onDoubleTap: () => void) {
   return {
     reset() {
       cancel();
-      cancelClear();
+      cancelSingleTap();
     },
-    deferClear(clear: () => void) {
-      cancelClear();
-      clearTimer = win.setTimeout(() => {
-        clearTimer = undefined;
-        clear();
+    deferSingleTap(action: () => void) {
+      cancelSingleTap();
+      singleTapTimer = win.setTimeout(() => {
+        singleTapTimer = undefined;
+        action();
       }, DOUBLE_TAP_INTERVAL_MS);
     },
     dispose() {
-      cancelClear();
+      cancelSingleTap();
       plot.removeEventListener('pointerdown', down, true);
       plot.removeEventListener('pointermove', move, true);
       releaseTarget.removeEventListener('pointerup', up);

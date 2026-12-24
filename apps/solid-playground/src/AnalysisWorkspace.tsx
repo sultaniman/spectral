@@ -80,13 +80,15 @@ function WorkspaceContent(props: {
       ),
     enableBeforeUnload: false,
   });
+  const updateRegion: AnnotationInteractionOptions['onResize'] = (event) => {
+    if (event.type === 'start' && !annotationWorkspace.getSnapshot().draft)
+      annotationTrigger = undefined;
+    annotationWorkspace.updateAnnotationRegion(event);
+  };
   const annotationInteraction: AnnotationInteractionOptions = {
     onSelect: annotationWorkspace.selectAnnotation,
-    onResize: (event) => {
-      if (event.type === 'start' && !annotationWorkspace.getSnapshot().draft)
-        annotationTrigger = undefined;
-      annotationWorkspace.resizeAnnotation(event);
-    },
+    onResize: updateRegion,
+    onMove: updateRegion,
   };
   const sourceSession = createSourceSession({
     controller: c(),

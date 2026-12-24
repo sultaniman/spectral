@@ -78,7 +78,8 @@ export type WaveformRootProps = RootHostProps & WaveformViewerOptions;
 export type SpectrogramRootProps = RootHostProps & SpectrogramViewerOptions;
 
 type InternalRootProps = RootHostProps &
-  SpectrogramViewerOptions & {
+  SpectrogramViewerOptions &
+  Pick<WaveformViewerOptions, 'onTimeTap'> & {
     kind: 'waveform' | 'spectrogram';
     waveformStyle?: WaveformViewerOptions['waveformStyle'];
     envelope?: WaveformViewerOptions['envelope'];
@@ -97,6 +98,7 @@ function Root(props: InternalRootProps): JSX.Element {
     dragMode: props.dragMode,
     wheelZoom: props.wheelZoom,
     annotationInteraction: props.annotationInteraction,
+    onTimeTap: props.onTimeTap,
     onError: props.onError,
     onRender: props.onRender,
     waveformStyle: props.waveformStyle,
@@ -162,6 +164,7 @@ function Root(props: InternalRootProps): JSX.Element {
     'dragMode',
     'wheelZoom',
     'annotationInteraction',
+    'onTimeTap',
     'onError',
     'onRender',
     'waveformStyle',

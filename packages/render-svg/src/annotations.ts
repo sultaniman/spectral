@@ -54,10 +54,11 @@ function annotationStyles(color: string | undefined) {
 export function drawAnnotations(
   group: SVGGElement,
   annotations: readonly AnnotationProjection[],
-  options: { readonly interactive?: boolean } = {},
+  options: { readonly interactive?: boolean; readonly movable?: boolean } = {},
 ): void {
   const document = group.ownerDocument;
   const fragment = document.createDocumentFragment();
+  const cursor = options.movable ? 'move' : 'pointer';
   const labels: {
     backing: SVGRectElement;
     text: SVGTextElement;
@@ -98,7 +99,7 @@ export function drawAnnotations(
         hit.setAttribute('stroke', 'transparent');
         hit.setAttribute('stroke-width', '14');
         hit.setAttribute('pointer-events', 'stroke');
-        hit.style.cursor = 'pointer';
+        hit.style.cursor = cursor;
         item.append(hit);
       }
     } else {
@@ -132,7 +133,7 @@ export function drawAnnotations(
       element.setAttribute('stroke-width', annotation.active ? '3' : '1');
       if (options.interactive) {
         element.setAttribute('pointer-events', 'all');
-        element.style.cursor = 'pointer';
+        element.style.cursor = cursor;
       }
       item.append(element);
     }
@@ -149,7 +150,7 @@ export function drawAnnotations(
       backing.setAttribute('fill-opacity', '1');
       if (options.interactive) {
         backing.setAttribute('pointer-events', 'all');
-        backing.style.cursor = 'pointer';
+        backing.style.cursor = cursor;
       }
 
       const text = document.createElementNS(SVG_NAMESPACE, 'text');

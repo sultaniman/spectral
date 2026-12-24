@@ -5,15 +5,18 @@ import type { ControllerSnapshot, SpectralController } from '@spectrals/controll
 import {
   bindCursorInteraction,
   bindSelectionInteraction,
+  type SelectionPlot,
   type SelectionResizeTarget,
 } from '@spectrals/render-svg';
 import {
   annotationSelection,
+  cursorFromPosition,
   type AxisZoom,
   type Selection,
   type SelectionBounds,
   type SelectionResizeHandle,
 } from '@spectrals/visualization';
+import { moveAnnotationRegion } from './annotation-move.js';
 import { bindPlotPan, type PlotDragMode } from './pan.js';
 import type { PlotHandle, PlotKind } from './plot.js';
 import { bindPlotTap } from './tap.js';
@@ -21,8 +24,8 @@ import { bindPlotTap } from './tap.js';
 const wheelLineHeightPx = 16;
 const wheelPixelsPerZoomExponent = 300;
 
-/** A captured resize gesture for one annotation, independent of playback selections. */
-export interface AnnotationResizeUpdate {
+/** A captured geometry edit for one annotation, independent of playback selections. */
+export interface AnnotationRegionUpdate {
   /** Start, zero or more previews, then a terminal commit, cancel, or stationary tap. */
   readonly type: 'start' | 'preview' | 'commit' | 'cancel' | 'tap';
   readonly annotationId: string;
@@ -31,12 +34,17 @@ export interface AnnotationResizeUpdate {
   readonly region: AnnotationRegion;
 }
 
-/** Opt in to direct selection and resize gestures. The host owns annotation edits. */
+/** Geometry updates from a resize gesture. */
+export type AnnotationResizeUpdate = AnnotationRegionUpdate;
+
+/** Opt in to selecting and editing annotations. The host owns annotation edits. */
 export interface AnnotationInteractionOptions {
   /** Select the annotation hit by a stationary plot tap. */
   readonly onSelect: (id: string, viewId: string) => void;
   /** Preview an interval resize and let the host commit, cancel, or edit the resulting draft. */
   readonly onResize: (event: AnnotationResizeUpdate) => void;
+  /** Preview a body drag and let the host commit or cancel the resulting draft. */
+  readonly onMove?: (event: AnnotationRegionUpdate) => void;
 }
 
 /** Wheel zoom can require Ctrl or Meta so ordinary wheel input can scroll the page. */
@@ -47,6 +55,7 @@ interface InteractionOptions {
   readonly selectionMode?: 'time' | 'time-frequency';
   readonly wheelZoom?: PlotWheelZoom;
   readonly annotationInteraction?: AnnotationInteractionOptions;
+  readonly onTimeTap?: (timeSeconds: number) => void;
 }
 
 /** Translate a handle hit box into physical edges. */
@@ -114,7 +123,7 @@ export function createViewerInteraction(
 ) {
   const win = plot.ownerDocument.defaultView!;
   let stopped = false;
-  let annotationResizing = false;
+  let editingAnnotation = false;
   let ownedPreview: ReturnType<SpectralController['getSnapshot']>['selectionPreview'];
   const id = handle.viewId;
   const scales = () => handle.getSnapshot().scales;
@@ -167,7 +176,7 @@ export function createViewerInteraction(
       handle: resizeHandle(hit),
       bounds: annotationBounds(view.controller),
       onTap() {
-        annotationResizing = false;
+        editingAnnotation = false;
         options.onResize({
           type: 'tap',
           annotationId: annotation.id,
@@ -178,7 +187,7 @@ export function createViewerInteraction(
       onChange(event) {
         if (!started) {
           started = true;
-          annotationResizing = true;
+          editingAnnotation = true;
           cancelWheel();
           tap.reset();
           options.onResize({
@@ -195,7 +204,7 @@ export function createViewerInteraction(
             region: event.selection ? resizedRegion(region, event.selection) : region,
           });
         } else {
-          annotationResizing = false;
+          editingAnnotation = false;
           const commit = event.type === 'commit';
           options.onResize({
             type: commit ? 'commit' : 'cancel',
@@ -207,7 +216,7 @@ export function createViewerInteraction(
       },
     };
   };
-  const interaction = {
+  const interaction: SelectionPlot = {
     element: plot,
     viewId: id,
     getScales: () => (pan.isDragging() ? undefined : scales()),
@@ -232,14 +241,81 @@ export function createViewerInteraction(
       if (!hit || !selectionHandles.contains(hit) || !selection) return undefined;
       return { selection, handle: resizeHandle(hit) };
     },
+    getDragAction(pointer, anchor) {
+      const onMove = getOptions().annotationInteraction?.onMove;
+      if (!onMove) return undefined;
+
+      const annotation = annotationFor(pointer.target as Element | null);
+      const snapshot = controller.getSnapshot();
+      if (!annotation || annotation.source !== snapshot.sourceId) return undefined;
+
+      const { id: annotationId, region } = annotation;
+      const bounds = annotationBounds(snapshot);
+      let started = false;
+      return (event) => {
+        if (event.type === 'cancel') {
+          if (started) {
+            editingAnnotation = false;
+            onMove({ type: 'cancel', annotationId, viewId: id, region });
+          }
+          return;
+        }
+
+        if (!started) {
+          started = true;
+          editingAnnotation = true;
+          cancelWheel();
+          tap.reset();
+          onMove({ type: 'start', annotationId, viewId: id, region });
+        }
+
+        if (event.type === 'commit') editingAnnotation = false;
+        onMove({
+          type: event.type,
+          annotationId,
+          viewId: id,
+          region: moveAnnotationRegion(region, anchor, event.focus, bounds),
+        });
+      };
+    },
     getTapAction: (pointer: PointerEvent) => {
-      const options = getOptions().annotationInteraction;
-      const annotation = options && annotationFor(pointer.target as Element | null);
-      if (!options || !annotation) return undefined;
+      const { annotationInteraction, onTimeTap } = getOptions();
+      const annotation =
+        annotationInteraction && annotationFor(pointer.target as Element | null);
+      if (annotationInteraction && annotation) {
+        return () => {
+          tap.reset();
+          annotationInteraction.onSelect(annotation.id, id);
+        };
+      }
+
+      if (
+        kind !== 'waveform' ||
+        !onTimeTap ||
+        pointer.ctrlKey ||
+        pointer.metaKey ||
+        pointer.shiftKey ||
+        pointer.altKey
+      ) {
+        return undefined;
+      }
+
+      const { width, scales: viewScales } = handle.getSnapshot();
+      const bounds = plot.getBoundingClientRect();
+      if (!viewScales || bounds.width <= 0) return undefined;
+
+      const x = ((pointer.clientX - bounds.left) / bounds.width) * width;
+      const cursor = cursorFromPosition(id, viewScales, { x, y: 0 });
+      if (!cursor) return undefined;
 
       return () => {
-        tap.reset();
-        options.onSelect(annotation.id, id);
+        const { selections } = controller.getSnapshot();
+        tap.deferSingleTap(() => {
+          const current = controller.getSnapshot();
+          if (current.selections === selections && !current.selectionPreview) {
+            getOptions().onTimeTap?.(cursor.timeSeconds);
+          }
+        });
       };
     },
   };
@@ -270,7 +346,7 @@ export function createViewerInteraction(
       }
     } else if (event.type === 'clear' && snapshot.selections.length) {
       // Wait for a possible second tap before clearing the existing selection.
-      tap.deferClear(() => {
+      tap.deferSingleTap(() => {
         const current = controller.getSnapshot();
         if (
           !current.disposed &&
@@ -285,6 +361,7 @@ export function createViewerInteraction(
     ownedPreview =
       event.type === 'preview' ? controller.getSnapshot().selectionPreview : undefined;
   };
+
   let unselection = bindSelectionInteraction([interaction], onSelection);
 
   let wheelFrame: number | undefined;
@@ -313,12 +390,15 @@ export function createViewerInteraction(
   });
   const flushWheel = () => {
     wheelFrame = undefined;
+
     const time = wheelTime;
     const frequency = wheelFrequency;
+
     wheelTime = undefined;
     wheelFrequency = undefined;
+
     const snapshot = controller.getSnapshot();
-    if (stopped || snapshot.disposed || snapshot.selectionPreview || annotationResizing)
+    if (stopped || snapshot.disposed || snapshot.selectionPreview || editingAnnotation)
       return;
 
     try {
@@ -328,6 +408,7 @@ export function createViewerInteraction(
       if (!(error instanceof RangeError)) throw error;
     }
   };
+
   const onWheel = (event: WheelEvent) => {
     if (getOptions().wheelZoom === 'modifier' && !event.ctrlKey && !event.metaKey) return;
 
@@ -335,7 +416,7 @@ export function createViewerInteraction(
     if (
       snapshot.disposed ||
       snapshot.selectionPreview ||
-      annotationResizing ||
+      editingAnnotation ||
       event.buttons !== 0 ||
       !scales() ||
       event.deltaY === 0 ||
@@ -345,30 +426,38 @@ export function createViewerInteraction(
 
     const bounds = plot.getBoundingClientRect();
     if (bounds.width <= 0 || bounds.height <= 0) return;
+
     const units =
       event.deltaMode === WheelEvent.DOM_DELTA_LINE
         ? wheelLineHeightPx
         : event.deltaMode === WheelEvent.DOM_DELTA_PAGE
           ? bounds.height
           : 1;
+
     const exponent = (-event.deltaY * units) / wheelPixelsPerZoomExponent;
     const factor = Math.exp(Math.max(-1, Math.min(1, exponent)));
+
     const time = {
       factor,
       anchor: Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width)),
     };
+
     const frequency = {
       factor,
       anchor: Math.max(0, Math.min(1, (bounds.bottom - event.clientY) / bounds.height)),
     };
 
     event.preventDefault();
+
     if (kind === 'waveform' || event.shiftKey || !event.altKey)
       wheelTime = accumulateZoom(wheelTime, time);
+
     if (kind === 'spectrogram' && !event.shiftKey)
       wheelFrequency = accumulateZoom(wheelFrequency, frequency);
+
     if (wheelFrame === undefined) wheelFrame = win.requestAnimationFrame(flushWheel);
   };
+
   const applyWheelZoom = () => {
     if (getOptions().wheelZoom)
       plot.addEventListener('wheel', onWheel, { passive: false });
@@ -377,6 +466,7 @@ export function createViewerInteraction(
       cancelWheel();
     }
   };
+
   applyWheelZoom();
 
   let sourceSnapshot = controller.getSnapshot();
@@ -388,10 +478,12 @@ export function createViewerInteraction(
       pan.cancel();
       tap.reset();
       unselection();
+
       if (!current.disposed && !stopped)
         unselection = bindSelectionInteraction([interaction], onSelection);
     }
   };
+
   const unsubscribe = sourceSnapshot.disposed
     ? () => {}
     : controller.subscribe(onControllerChange);
@@ -401,12 +493,13 @@ export function createViewerInteraction(
     updateOptions() {
       pan.updateMode();
       if (
-        annotationResizing &&
+        editingAnnotation &&
         (!getOptions().annotationInteraction || getOptions().dragMode === 'pan')
       ) {
         unselection();
         unselection = bindSelectionInteraction([interaction], onSelection);
       }
+
       applyWheelZoom();
     },
     dispose() {
@@ -419,7 +512,9 @@ export function createViewerInteraction(
       ) {
         controller.updateSelection({ type: 'cancel' });
       }
+
       stopped = true;
+
       unsubscribe();
       uncursor();
       unselection();

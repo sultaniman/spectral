@@ -21,9 +21,18 @@ export interface SelectionPlot extends CursorPlot {
   readonly getBounds?: () => SelectionBounds | undefined;
   /** Resolve a resize handle under the primary pointer, when the plot supplies one. */
   readonly getResizeTarget?: (pointer: PointerEvent) => SelectionResizeTarget | undefined;
+  /** Capture a custom drag action for the plot position under the primary pointer. */
+  readonly getDragAction?: (
+    pointer: PointerEvent,
+    anchor: SelectionPoint,
+  ) => ((event: SelectionDragEvent) => void) | undefined;
   /** Capture an action for a stationary primary-pointer tap without intercepting drag selection. */
   readonly getTapAction?: (pointer: PointerEvent) => (() => void) | undefined;
 }
+
+type SelectionDragEvent =
+  | { readonly type: 'preview' | 'commit'; readonly focus: SelectionPoint }
+  | { readonly type: 'cancel' };
 
 /** Existing selection and the edge or corner being dragged. */
 export interface SelectionResizeTarget {
@@ -65,6 +74,7 @@ interface Gesture {
     readonly offsetX: number;
     readonly offsetY: number;
   };
+  readonly drag?: (event: SelectionDragEvent) => void;
   readonly tap?: () => void;
   crossed: boolean;
 }
@@ -95,7 +105,10 @@ export function bindSelectionInteraction(
       current.plot.element.releasePointerCapture(current.pointerId);
     }
 
-    if (event) (current.resize?.onChange ?? onChange)(event);
+    if (event) {
+      if (current.drag) current.drag({ type: 'cancel' });
+      else (current.resize?.onChange ?? onChange)(event);
+    }
   };
   const listeners = plots.map((plot) => {
     const down = (event: Event): void => {
@@ -156,6 +169,7 @@ export function bindSelectionInteraction(
         return;
       }
 
+      const drag = resize ? undefined : plot.getDragAction?.(pointer, anchor);
       pointer.preventDefault();
       gesture = {
         plot,
@@ -166,6 +180,7 @@ export function bindSelectionInteraction(
         mode,
         bounds,
         resize,
+        drag,
         tap: resize ? undefined : plot.getTapAction?.(pointer),
         crossed: false,
       };
@@ -181,11 +196,13 @@ export function bindSelectionInteraction(
               : 'ns-resize';
         plot.element.setAttribute('data-spectral-resize-active', cursor);
       }
-      (resize?.onChange ?? onChange)({
-        type: 'preview',
-        viewId: plot.viewId,
-        selection: undefined,
-      });
+      if (!drag) {
+        (resize?.onChange ?? onChange)({
+          type: 'preview',
+          viewId: plot.viewId,
+          selection: undefined,
+        });
+      }
     };
     const update = (event: Event, final: boolean): void => {
       const pointer = event as PointerEvent;
@@ -234,13 +251,23 @@ export function bindSelectionInteraction(
             finish();
             current.resize.onTap();
           } else {
-            finish({
-              type: current.resize || current.tap ? 'cancel' : 'clear',
-              viewId: plot.viewId,
-            });
+            finish(
+              current.drag
+                ? undefined
+                : {
+                    type: current.resize || current.tap ? 'cancel' : 'clear',
+                    viewId: plot.viewId,
+                  },
+            );
             current.tap?.();
           }
         }
+        return;
+      }
+
+      if (current.drag) {
+        if (final) finish();
+        current.drag({ type: final ? 'commit' : 'preview', focus });
         return;
       }
 
@@ -284,8 +311,8 @@ export function bindSelectionInteraction(
     const key = (event: Event): void => {
       if ((event as KeyboardEvent).key === 'Escape' && gesture?.plot === plot) {
         event.preventDefault();
-        // A custom resize gesture owns Escape until its pointer has been released.
-        if (gesture.resize?.onChange) event.stopImmediatePropagation();
+        // A custom drag or resize owns Escape until its pointer has been released.
+        if (gesture.drag || gesture.resize?.onChange) event.stopImmediatePropagation();
         finish({ type: 'cancel', viewId: plot.viewId });
       }
     };

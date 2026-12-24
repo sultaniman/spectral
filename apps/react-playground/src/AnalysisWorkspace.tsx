@@ -164,17 +164,18 @@ function WorkspaceContent({
   const [scales, setScales] = useState(defaultScaleVisibility);
   const annotationTrigger = useRef<HTMLElement | null>(null);
   const workspaceElement = useRef<HTMLDivElement>(null);
-  const annotationInteraction = useMemo<AnnotationInteractionOptions>(
-    () => ({
+  const annotationInteraction = useMemo<AnnotationInteractionOptions>(() => {
+    const updateRegion: AnnotationInteractionOptions['onResize'] = (event) => {
+      if (event.type === 'start' && !annotationWorkspace.getSnapshot().draft)
+        annotationTrigger.current = null;
+      annotationWorkspace.updateAnnotationRegion(event);
+    };
+    return {
       onSelect: annotationWorkspace.selectAnnotation,
-      onResize: (event) => {
-        if (event.type === 'start' && !annotationWorkspace.getSnapshot().draft)
-          annotationTrigger.current = null;
-        annotationWorkspace.resizeAnnotation(event);
-      },
-    }),
-    [annotationWorkspace],
-  );
+      onResize: updateRegion,
+      onMove: updateRegion,
+    };
+  }, [annotationWorkspace]);
   const onViewerError = useCallback(
     (cause: unknown) => setError(cause instanceof Error ? cause.message : 'Viewer error'),
     [],

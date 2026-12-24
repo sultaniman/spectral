@@ -19,7 +19,7 @@ import {
   type JsonValue,
 } from '@spectrals/annotations';
 import type { ControllerSnapshot, SpectralController } from '@spectrals/controller';
-import type { AnnotationResizeUpdate } from '@spectrals/viewer';
+import type { AnnotationRegionUpdate } from '@spectrals/viewer';
 
 /** A downloadable original document retained during import. */
 export interface AnnotationOriginal {
@@ -45,7 +45,7 @@ export interface AnnotationWorkspace {
   beginNew(fromSelection?: boolean, channelIndex?: number, viewId?: string): void;
   beginEdit(id?: string, viewId?: string): void;
   selectAnnotation(id: string, viewId?: string): void;
-  resizeAnnotation(event: AnnotationResizeUpdate): void;
+  updateAnnotationRegion(event: AnnotationRegionUpdate): void;
   setDraft(draft: AnnotationDraft): void;
   useSelection(channelIndex?: number, viewId?: string): void;
   save(): boolean;
@@ -117,7 +117,7 @@ function selectedBounds(
 }
 
 /** Replace the applicable physical inputs without discarding other form edits. */
-function resizedBounds(
+function updateRegionBounds(
   draft: AnnotationDraft,
   region: AnnotationRegion,
 ): AnnotationDraft {
@@ -267,7 +267,7 @@ export function createAnnotationWorkspace(
   let revision = 0;
   let disposed = false;
   let draftBaseline: AnnotationDraft | undefined;
-  let resize:
+  let regionEdit:
     | {
         annotationId: string;
         viewId: string;
@@ -374,7 +374,7 @@ export function createAnnotationWorkspace(
     current = next;
     if (changedSource) {
       revision++;
-      resize = undefined;
+      regionEdit = undefined;
       provenance.clear();
       originalDocuments.clear();
       collectionBaseline = next.annotations.map(exportWebAnnotation);
@@ -480,7 +480,7 @@ export function createAnnotationWorkspace(
   function closeDraft(status = '', preferredViewId?: string): void {
     if (disposed) return;
     const request = revision;
-    resize = undefined;
+    regionEdit = undefined;
     draftBaseline = undefined;
     controller.setAnnotationPreview(undefined);
     if (request === revision && !disposed)
@@ -512,7 +512,7 @@ export function createAnnotationWorkspace(
       return;
     }
 
-    resize = undefined;
+    regionEdit = undefined;
     applyDraft(createAnnotationDraft(annotation), annotation.id, preferred, true);
   }
 
@@ -534,7 +534,7 @@ export function createAnnotationWorkspace(
       publish({ preferredViewId: preferred });
   }
 
-  function resizeAnnotation(event: AnnotationResizeUpdate): void {
+  function updateAnnotationRegion(event: AnnotationRegionUpdate): void {
     if (disposed) return;
     const { annotationId, viewId, type, region } = event;
     if (type === 'start') {
@@ -557,12 +557,12 @@ export function createAnnotationWorkspace(
       )
         return;
 
-      resize = { annotationId, viewId, ...previous };
+      regionEdit = { annotationId, viewId, ...previous };
       if (snapshot.preferredViewId !== viewId) publish({ preferredViewId: viewId });
       return;
     }
 
-    const gesture = resize;
+    const gesture = regionEdit;
     if (
       !gesture ||
       gesture.annotationId !== annotationId ||
@@ -572,12 +572,12 @@ export function createAnnotationWorkspace(
       return;
 
     if (type === 'tap') {
-      resize = undefined;
+      regionEdit = undefined;
       return;
     }
 
     if (type === 'cancel') {
-      resize = undefined;
+      regionEdit = undefined;
       if (gesture.draft) {
         const request = revision;
         controller.setAnnotationPreview(gesture.preview);
@@ -593,8 +593,8 @@ export function createAnnotationWorkspace(
       return;
     }
 
-    applyDraft(resizedBounds(snapshot.draft, region), snapshot.editingId, viewId);
-    if (type === 'commit') resize = undefined;
+    applyDraft(updateRegionBounds(snapshot.draft, region), snapshot.editingId, viewId);
+    if (type === 'commit') regionEdit = undefined;
   }
 
   function remember(
@@ -706,7 +706,7 @@ export function createAnnotationWorkspace(
       controller.setActiveAnnotation(undefined);
       if (request !== revision || disposed) return;
 
-      resize = undefined;
+      regionEdit = undefined;
       applyDraft(
         fromSelection ? selectedBounds(draft, state, channelIndex) : draft,
         undefined,
@@ -716,7 +716,7 @@ export function createAnnotationWorkspace(
     },
     beginEdit,
     selectAnnotation,
-    resizeAnnotation,
+    updateAnnotationRegion,
     setDraft(draft) {
       if (snapshot.draft) applyDraft(draft, snapshot.editingId, snapshot.preferredViewId);
     },
@@ -810,7 +810,7 @@ export function createAnnotationWorkspace(
       disposed = true;
       revision++;
       unsubscribe();
-      resize = undefined;
+      regionEdit = undefined;
       if (!controller.getSnapshot().disposed) controller.setAnnotationPreview(undefined);
       listeners.clear();
       provenance.clear();

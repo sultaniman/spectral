@@ -56,8 +56,9 @@ For a complete file-to-plot example using the worker executor, run the
 The annotation layer renders committed records and the controller's transient preview.
 Supply `annotationInteraction` to enable plot selection and resize handles. The host
 receives annotation IDs and physical regions through `onSelect` and `onResize`, and owns
-the edit draft. The resize phases are `start`, `preview`, `commit`, `cancel`, and `tap`
-for stationary handle clicks. See
+the edit draft. Add `onMove` to let users drag annotation bodies or labels while
+preserving their time and frequency spans. Move and resize gestures emit `start`,
+`preview`, `commit`, and `cancel`. A stationary click on a resize handle emits `tap`. See
 [the editor wiring](https://github.com/sultaniman/spectral/blob/main/packages/annotations/README.md#wire-an-annotation-editor).
 
 ## Style a viewer or control

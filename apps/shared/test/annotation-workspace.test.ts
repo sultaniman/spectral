@@ -169,8 +169,12 @@ describe('annotation workspace', () => {
     expect(controller.getSnapshot().activeAnnotationId).toBe(annotation.id);
     expect(workspace.getSnapshot().draft).toBeUndefined();
 
-    workspace.resizeAnnotation({ ...event, type: 'start', region: annotation.region });
-    workspace.resizeAnnotation({ ...event, type: 'preview', region: expanded });
+    workspace.updateAnnotationRegion({
+      ...event,
+      type: 'start',
+      region: annotation.region,
+    });
+    workspace.updateAnnotationRegion({ ...event, type: 'preview', region: expanded });
     expect(controller.getSnapshot().annotationPreview).toMatchObject({
       id: annotation.id,
       region: expanded,
@@ -184,7 +188,11 @@ describe('annotation workspace', () => {
       color: '#22D3EE',
     });
     expect(controller.getSnapshot().annotations).toEqual([annotation]);
-    workspace.resizeAnnotation({ ...event, type: 'cancel', region: annotation.region });
+    workspace.updateAnnotationRegion({
+      ...event,
+      type: 'cancel',
+      region: annotation.region,
+    });
     expect(workspace.getSnapshot().draft).toBeUndefined();
     expect(controller.getSnapshot().annotationPreview).toBeUndefined();
 
@@ -192,14 +200,26 @@ describe('annotation workspace', () => {
     workspace.setDraft({ ...workspace.getSnapshot().draft!, label: 'Edited' });
     const before = workspace.getSnapshot().draft;
     const preview = controller.getSnapshot().annotationPreview;
-    workspace.resizeAnnotation({ ...event, type: 'start', region: annotation.region });
-    workspace.resizeAnnotation({ ...event, type: 'preview', region: expanded });
-    workspace.resizeAnnotation({ ...event, type: 'cancel', region: annotation.region });
+    workspace.updateAnnotationRegion({
+      ...event,
+      type: 'start',
+      region: annotation.region,
+    });
+    workspace.updateAnnotationRegion({ ...event, type: 'preview', region: expanded });
+    workspace.updateAnnotationRegion({
+      ...event,
+      type: 'cancel',
+      region: annotation.region,
+    });
     expect(workspace.getSnapshot().draft).toBe(before);
     expect(controller.getSnapshot().annotationPreview).toEqual(preview);
 
-    workspace.resizeAnnotation({ ...event, type: 'start', region: annotation.region });
-    workspace.resizeAnnotation({ ...event, type: 'commit', region: expanded });
+    workspace.updateAnnotationRegion({
+      ...event,
+      type: 'start',
+      region: annotation.region,
+    });
+    workspace.updateAnnotationRegion({ ...event, type: 'commit', region: expanded });
     expect(workspace.getSnapshot().preferredViewId).toBe(event.viewId);
     expect(controller.getSnapshot().annotations).toEqual([annotation]);
     expect(workspace.save()).toBe(true);
@@ -226,18 +246,18 @@ describe('annotation workspace', () => {
       region: annotation.region,
     };
 
-    workspace.resizeAnnotation({ ...event, type: 'start' });
+    workspace.updateAnnotationRegion({ ...event, type: 'start' });
     const draft = workspace.getSnapshot().draft;
     const preview = controller.getSnapshot().annotationPreview;
     expect(draft).toMatchObject({ startSeconds: '1', endSeconds: '2' });
-    workspace.resizeAnnotation({ ...event, type: 'tap' });
+    workspace.updateAnnotationRegion({ ...event, type: 'tap' });
     expect(workspace.getSnapshot().draft).toBe(draft);
     expect(controller.getSnapshot().annotationPreview).toBe(preview);
 
     workspace.setDraft({ ...draft!, endSeconds: '' });
     const intermediateDraft = workspace.getSnapshot().draft;
-    workspace.resizeAnnotation({ ...event, type: 'start' });
-    workspace.resizeAnnotation({ ...event, type: 'tap' });
+    workspace.updateAnnotationRegion({ ...event, type: 'start' });
+    workspace.updateAnnotationRegion({ ...event, type: 'tap' });
     expect(workspace.getSnapshot().draft).toBe(intermediateDraft);
     expect(controller.getSnapshot().annotationPreview).toBe(preview);
   });
@@ -258,8 +278,8 @@ describe('annotation workspace', () => {
     workspace.beginNew();
     const preview = controller.getSnapshot().annotationPreview!;
     const event = { annotationId: preview.id, viewId: 'waveform' };
-    workspace.resizeAnnotation({ ...event, type: 'start', region: preview.region });
-    workspace.resizeAnnotation({
+    workspace.updateAnnotationRegion({ ...event, type: 'start', region: preview.region });
+    workspace.updateAnnotationRegion({
       ...event,
       type: 'preview',
       region: { kind: 'time-point', timeSeconds: 1 },
@@ -267,7 +287,7 @@ describe('annotation workspace', () => {
     expect(workspace.getSnapshot().draft?.startSeconds).toBe('1');
     expect(controller.getSnapshot().annotationPreview?.id).toBe(preview.id);
     controller.setSource({ ...signal }, sourceId);
-    workspace.resizeAnnotation({
+    workspace.updateAnnotationRegion({
       ...event,
       type: 'commit',
       region: { kind: 'time-point', timeSeconds: 3 },
@@ -335,7 +355,7 @@ describe('annotation workspace', () => {
     workspace.selectAnnotation(second.id, 'waveform');
     workspace.beginEdit(second.id, 'waveform');
     workspace.beginNew();
-    workspace.resizeAnnotation({
+    workspace.updateAnnotationRegion({
       annotationId: second.id,
       viewId: 'waveform',
       type: 'start',

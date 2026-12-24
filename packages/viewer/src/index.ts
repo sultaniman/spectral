@@ -14,6 +14,7 @@ import {
 } from './viewer-interaction.js';
 export type {
   AnnotationInteractionOptions,
+  AnnotationRegionUpdate,
   AnnotationResizeUpdate,
   PlotWheelZoom,
 } from './viewer-interaction.js';
@@ -105,6 +106,8 @@ export interface WaveformViewerOptions {
   readonly wheelZoom?: PlotWheelZoom;
   /** Enable annotation selection and time-interval resize gestures, with edits owned by the host. */
   readonly annotationInteraction?: AnnotationInteractionOptions;
+  /** Handle a stationary single tap at a source-relative time. Double taps still fit the timeline. */
+  readonly onTimeTap?: (timeSeconds: number) => void;
   readonly onError?: (error: unknown) => void;
   readonly onRender?: (sample: ViewRenderSample) => void;
   readonly envelope?: WaveformEnvelopeResult;
@@ -151,12 +154,14 @@ function mountRoot(
     readonly envelope?: WaveformEnvelopeResult;
     readonly loadEnvelope?: typeof extractWaveformEnvelope;
     readonly waveformStyle?: WaveformStyle;
+    readonly onTimeTap?: WaveformViewerOptions['onTimeTap'];
   },
 ): MountedViewerRoot<
   SpectrogramViewerOptions & {
     readonly envelope?: WaveformEnvelopeResult;
     readonly loadEnvelope?: typeof extractWaveformEnvelope;
     readonly waveformStyle?: WaveformStyle;
+    readonly onTimeTap?: WaveformViewerOptions['onTimeTap'];
   }
 > {
   validateDisplay(initialOptions.display ?? {});
@@ -287,6 +292,7 @@ function mountRoot(
         view,
         options.dragMode === 'pan' || interaction.isDragging(),
         !!options.annotationInteraction,
+        !!options.annotationInteraction?.onMove && options.dragMode !== 'pan',
       );
     } catch (error) {
       setBusy(false);

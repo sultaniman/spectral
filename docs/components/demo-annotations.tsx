@@ -45,7 +45,8 @@ export function DemoAnnotationPlot({
       wheelZoom="modifier"
       annotationInteraction={{
         onSelect: workspace.selectAnnotation,
-        onResize: workspace.resizeAnnotation,
+        onResize: workspace.updateAnnotationRegion,
+        onMove: workspace.updateAnnotationRegion,
       }}
       onError={onError}
     >

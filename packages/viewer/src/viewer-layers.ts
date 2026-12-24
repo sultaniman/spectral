@@ -98,6 +98,7 @@ export function createViewerLayers(elements: ViewerLayerElements) {
       view: PlotSnapshot,
       hideSelectionHandles: boolean,
       interactiveAnnotations = false,
+      movableAnnotations = false,
     ) {
       if (disposed) return;
       const s = view.controller;
@@ -190,6 +191,7 @@ export function createViewerLayers(elements: ViewerLayerElements) {
           s.annotationPreview,
           view.channelIndex,
           interactiveAnnotations,
+          movableAnnotations,
         ])
       ) {
         const draft = s.annotationPreview;
@@ -204,6 +206,7 @@ export function createViewerLayers(elements: ViewerLayerElements) {
           : [];
         drawAnnotations(annotations, projections, {
           interactive: interactiveAnnotations,
+          movable: movableAnnotations,
         });
       }
       if (

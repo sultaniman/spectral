@@ -77,7 +77,10 @@ export function createSpectralSelector<Selection>(
 
 type SpectrogramOptions = NonNullable<Parameters<typeof mountSpectrogram>[2]>;
 type ViewerOptions = SpectrogramOptions &
-  Pick<WaveformViewerOptions, 'waveformStyle' | 'envelope' | 'loadEnvelope'>;
+  Pick<
+    WaveformViewerOptions,
+    'waveformStyle' | 'envelope' | 'loadEnvelope' | 'onTimeTap'
+  >;
 type ViewerUpdate = (options: ViewerOptions) => void;
 
 /** Options and host attributes for a convenience viewer. */
@@ -99,6 +102,7 @@ export interface ViewerProps {
 
 type InternalViewerProps = ViewerProps & {
   kind: 'spectrogram' | 'waveform';
+  onTimeTap?: WaveformViewerOptions['onTimeTap'];
   waveformStyle?: WaveformViewerOptions['waveformStyle'];
   envelope?: WaveformViewerOptions['envelope'];
   loadEnvelope?: WaveformViewerOptions['loadEnvelope'];
@@ -122,6 +126,7 @@ function Viewer(props: InternalViewerProps): JSX.Element {
     axes: props.axes,
     wheelZoom: props.wheelZoom,
     annotationInteraction: props.annotationInteraction,
+    onTimeTap: props.onTimeTap,
     waveformStyle: props.waveformStyle,
     onError: props.onError,
     onRender: props.onRender,
@@ -187,6 +192,7 @@ export function SpectrogramViewer(props: ViewerProps): JSX.Element {
 export function WaveformViewer(
   props: Omit<ViewerProps, 'selectionMode'> & {
     selectionMode?: WaveformViewerOptions['selectionMode'];
+    onTimeTap?: WaveformViewerOptions['onTimeTap'];
     waveformStyle?: WaveformViewerOptions['waveformStyle'];
     envelope?: WaveformViewerOptions['envelope'];
     loadEnvelope?: WaveformViewerOptions['loadEnvelope'];

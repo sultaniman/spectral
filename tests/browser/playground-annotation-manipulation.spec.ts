@@ -1,4 +1,4 @@
-/** Verify live draft geometry and plot-driven annotation selection and resizing. */
+/** Verify live draft geometry and plot-driven annotation selection, moving, and resizing. */
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
@@ -57,7 +57,7 @@ async function attribute(locator: Locator, name: string): Promise<number> {
   return value;
 }
 
-async function pressHandle(page: Page, target: Locator) {
+async function pressTarget(page: Page, target: Locator) {
   await expect(target).toBeVisible();
   const geometry: { box: Awaited<ReturnType<Locator['boundingBox']>> } = { box: null };
   await expect
@@ -67,7 +67,7 @@ async function pressHandle(page: Page, target: Locator) {
     })
     .toBe(true);
   const box = geometry.box;
-  if (!box) throw new Error('Resize handle is no longer visible');
+  if (!box) throw new Error('Drag target is no longer visible');
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
   await page.mouse.move(x, y);
@@ -76,7 +76,7 @@ async function pressHandle(page: Page, target: Locator) {
 }
 
 async function drag(page: Page, target: Locator, dx: number, dy: number) {
-  const { x, y } = await pressHandle(page, target);
+  const { x, y } = await pressTarget(page, target);
   await page.mouse.move(x + dx, y + dy, { steps: 6 });
   await page.mouse.up();
 }
@@ -147,8 +147,28 @@ for (const framework of ['react', 'solid'] as const) {
     await expect(handle(page, 'spectrogram', 'time-max')).toBeVisible();
     await expect(playbackSelection).toHaveText(playbackRange);
 
+    // Dragging the annotation body moves both linked overlays without changing its size.
+    const x = await attribute(region, 'x');
+    const waveX = await attribute(waveRegion, 'x');
+    const body = await pressTarget(page, region);
+    await page.mouse.move(body.x + plot.width * 0.05, body.y - plot.height * 0.05, {
+      steps: 6,
+    });
+    await expect(editor).toBeVisible();
+    await expect.poll(() => attribute(region, 'x')).toBeGreaterThan(x);
+    await expect.poll(() => attribute(region, 'y')).toBeLessThan(y);
+    await expect.poll(() => attribute(waveRegion, 'x')).toBeGreaterThan(waveX);
+    await expect.poll(() => attribute(region, 'width')).toBeCloseTo(width);
+    await expect.poll(() => attribute(region, 'height')).toBeCloseTo(height);
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    await expect(editor).toBeHidden();
+    await expect.poll(() => attribute(region, 'x')).toBeCloseTo(x);
+    await expect.poll(() => attribute(region, 'y')).toBeCloseTo(y);
+    await expect(playbackSelection).toHaveText(playbackRange);
+
     // Pressing a resize notch without dragging opens the editor and leaves a valid draft on release.
-    await pressHandle(page, handle(page, 'spectrogram', 'time-max'));
+    await pressTarget(page, handle(page, 'spectrogram', 'time-max'));
     await expect(editor).toBeVisible();
     await page.mouse.up();
     await expect(editor).toBeVisible();
@@ -158,7 +178,7 @@ for (const framework of ['react', 'solid'] as const) {
     await expect(editor).toBeHidden();
 
     // Escape still cancels a captured resize and restores the original geometry.
-    const position = await pressHandle(page, handle(page, 'spectrogram', 'time-max'));
+    const position = await pressTarget(page, handle(page, 'spectrogram', 'time-max'));
     await page.mouse.move(position.x + plot.width * 0.05, position.y, { steps: 5 });
     await expect.poll(() => attribute(region, 'width')).toBeGreaterThan(width);
     await page.keyboard.press('Escape');
@@ -271,6 +291,29 @@ for (const framework of ['react', 'solid'] as const) {
       'aria-pressed',
       'true',
     );
+
+    // The label of a marker is also a move target. Saving publishes its new time.
+    await drag(
+      page,
+      overlay(page, 'waveform', marker.id).locator(
+        '[data-annotation-part="label-background"]',
+      ),
+      -plot.width * 0.05,
+      0,
+    );
+    await expect(editor).toBeVisible();
+    const movedTime = Number(
+      await editor.getByLabel('Time (s)', { exact: true }).inputValue(),
+    );
+    expect(movedTime).toBeLessThan(5.4);
+    await editor.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(editor).toBeHidden();
+    expect(
+      (await exportRecords(page)).find(({ id }) => id === marker.id)?.region,
+    ).toEqual({
+      kind: 'time-point',
+      timeSeconds: movedTime,
+    });
     await expect(playbackSelection).toHaveText(playbackRange);
     expect(errors).toEqual([]);
   });
@@ -295,7 +338,7 @@ for (const framework of ['react', 'solid'] as const) {
     );
     await expect(region).toBeVisible();
     const width = await attribute(region, 'width');
-    const position = await pressHandle(page, handle(page, 'spectrogram', 'time-max', id));
+    const position = await pressTarget(page, handle(page, 'spectrogram', 'time-max', id));
     await expect(editor).toBeVisible();
     // Pointer jitter within the drag threshold still counts as a handle click.
     await page.mouse.move(position.x + 1, position.y);

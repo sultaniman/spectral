@@ -359,14 +359,14 @@ application's responsibility.
 The React and Solid adapters provide controlled annotation panels, editors, and overlays.
 The playground editor opens beside the annotation. It accepts source-relative time and
 frequency bounds and supports navigation and file import and export. The plot roots
-support opt-in direct annotation selection and interval resize gestures. Valid changes to
-editor drafts preview immediately in linked plots; committing replaces the original record
-and cancellation discards the preview. Annotation panels can expose controlled playback
-actions for time intervals and timestamp navigation for markers. The player package
-provides `createAnnotationPlayback` to coordinate these actions with the recording's
-existing transport and preserve the committed playback selection. The playgrounds derive
-local source IDs from the SHA-256 digest of encoded audio on browsers with secure digest
-capability.
+support opt-in direct annotation selection, moving, and interval resize gestures. Valid
+changes to editor drafts preview immediately in linked plots; committing replaces the
+original record and cancellation discards the preview. Annotation panels can expose
+controlled playback actions for time intervals and timestamp navigation for markers. The
+player package provides `createAnnotationPlayback` to coordinate these actions with the
+recording's existing transport and preserve the committed playback selection. The
+playgrounds derive local source IDs from the SHA-256 digest of encoded audio on browsers
+with secure digest capability.
 
 #### W3C Web Annotation interoperability
 
