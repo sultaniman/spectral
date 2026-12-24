@@ -1,6 +1,6 @@
 import { createRootRoute, Link } from '@tanstack/solid-router';
 import styles from '@spectrals/playground-shared/standalone.module.css';
-import { StudioLayout } from '../studio-layout.js';
+import { StudioLayout } from '../studio/StudioLayout.js';
 
 function NotFound() {
   return (

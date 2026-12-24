@@ -82,7 +82,6 @@ export function AnnotationWorkspace(props: {
   let panel: HTMLElement | undefined;
   let content: HTMLDivElement | undefined;
   let frame: number | undefined;
-  let focusOnNextFrame = false;
   const [position, setPosition] = createSignal({
     left: 0,
     top: 0,
@@ -173,25 +172,12 @@ export function AnnotationWorkspace(props: {
       placement: selected.placement,
     });
   };
-  const scheduleReposition = (focus = false) => {
-    if (focus) focusOnNextFrame = true;
-
+  const scheduleReposition = () => {
     if (frame !== undefined || !props.workspace.getSnapshot().draft) return;
 
     frame = requestAnimationFrame(() => {
       frame = undefined;
-      if (!props.workspace.getSnapshot().draft) {
-        focusOnNextFrame = false;
-        return;
-      }
-
-      positionPopover();
-      if (focusOnNextFrame) {
-        focusOnNextFrame = false;
-        content
-          ?.querySelector<HTMLInputElement>('[data-spectral-part="label-input"]')
-          ?.focus();
-      }
+      if (props.workspace.getSnapshot().draft) positionPopover();
     });
   };
   createEffect(
@@ -202,7 +188,13 @@ export function AnnotationWorkspace(props: {
         return;
       }
 
-      scheduleReposition(!wasOpen);
+      if (!wasOpen) {
+        content
+          ?.querySelector<HTMLInputElement>('[data-spectral-part="label-input"]')
+          ?.focus({ preventScroll: true });
+      }
+
+      scheduleReposition();
       const dismissOnEscape = (event: KeyboardEvent) => {
         if (event.key !== 'Escape') return;
 
