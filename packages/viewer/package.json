@@ -1,6 +1,6 @@
 {
   "name": "@spectrals/viewer",
-  "version": "0.1.0",
+  "version": "0.0.1",
   "description": "Composable DOM viewers and plots for Spectral audio analysis",
   "license": "MIT",
   "author": "Sultan Iman",

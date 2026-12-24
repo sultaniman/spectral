@@ -34,6 +34,7 @@ jobs:
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm knip
+      - run: pnpm test:release
       - run: pnpm test
       - run: pnpm build
       - run: pnpm typecheck

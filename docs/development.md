@@ -80,11 +80,12 @@ pnpm validation:packages
 ```
 
 This checks packed exports and dependency versions, type-checks and bundles each package,
-and runs an analysis in the packed browser worker. It uses the pnpm store and registry and
-removes its temporary consumer projects afterward. Run `pnpm install` first to populate
-the store and update workspace links after dependency changes. Pass a package name to
-check one consumer, such as `pnpm validation:packages @spectrals/solid`. All packages are
-packed in either case so workspace dependencies can be resolved locally.
+executes an STFT from the packed core package, and runs an analysis in the packed browser
+worker. It uses the pnpm store and registry and removes its temporary consumer projects
+afterward. Run `pnpm install` first to populate the store and update workspace links after
+dependency changes. Pass a package name to check one consumer, such as
+`pnpm validation:packages @spectrals/solid`. All packages are packed in either case so
+workspace dependencies can be resolved locally.
 
 The Solid package declares core and visualization because its generated declarations
 reference their types.
@@ -133,28 +134,60 @@ For performance measurements, use the
 
 ## Prepare an npm release
 
-The initial release is prepared as version `0.1.0` of all libraries under `@spectrals`.
-Create the npm organization and grant publisher access before releasing. From a clean
-working tree, run the workspace checks above, `pnpm validation:packages`,
-`pnpm test:browser`, and `pnpm audit --prod`. Review dependency licenses and notices,
-regenerate the numerical reports, and review the package payloads.
-
-After npm access is configured, preview the selected packages without uploading:
+The initial release is prepared as version `0.0.1` of all libraries under `@spectrals`.
+Ensure the publisher has access to that npm organization. The release script discovers
+packages in `packages/` and orders them from their runtime, optional, and peer dependency
+edges. Development-only dependencies do not affect publication order.
 
 ```sh
-pnpm --recursive --filter './packages/*' publish --dry-run --access public
+pnpm release:order
 ```
 
-Review the versions and dependencies, then publish the release when ready:
+Currently, annotations and core come first; audio-file and visualization follow.
+Controller, player, the Canvas and SVG renderers, and workers precede viewer. Browser,
+React, and Solid come last. Packages without a dependency between them may be published in
+either order. The command above prints the exact order computed from the current manifests
+and rejects missing internal dependencies or cycles.
+
+Run the release checks and inspect the packed files and resolved dependency versions:
 
 ```sh
-pnpm --recursive --filter './packages/*' publish --access public
+pnpm release:check
+pnpm release:preview
 ```
 
-Verify the versions and dependency ranges on npm and install the published packages into a
-fresh consumer. Published npm versions cannot be overwritten; correct an incomplete or
-incorrect release with a new version and deprecate affected versions as appropriate.
-Configure Changesets before the next release to manage versions and changelogs.
+The check runs formatting, lint, dependency analysis, release-script and workspace tests,
+build, type checking, package validation, browser tests, and `pnpm audit --prod`. It uses
+the npm registry for dependency installation and the audit. Install Chromium as described
+above first. The preview only packs locally; it does not check npm authentication or name
+availability.
+
+Once npm access is configured and the working tree is clean, run a complete simulation:
+
+```sh
+pnpm release:dry-run
+```
+
+This repeats the checks and local preview, then runs `pnpm publish --dry-run` in
+dependency order. Use `pnpm release:npm-preview` to run only the npm dry runs. Review
+dependency licenses and notices and regenerate the numerical reports as described above
+before release. A dry run does not publish or prove that a later upload will succeed.
+
+From a clean working tree, publish when ready:
+
+```sh
+pnpm release:publish
+```
+
+This repeats the complete simulation, then publishes each package in the computed order
+with public access. It stops on the first failure and reports completed packages. Since an
+upload can succeed even if its response fails, verify every package's version on npm
+before continuing. For a partial release, publish remaining packages individually in the
+order shown by `pnpm release:order`; do not rerun the full command blindly. Verify the
+published dependency ranges and install the packages into a fresh consumer. npm versions
+cannot be overwritten; correct a bad release with a new version and deprecate affected
+versions as appropriate. Configure Changesets before the next release to manage versions
+and changelogs.
 
 ## Troubleshooting
 

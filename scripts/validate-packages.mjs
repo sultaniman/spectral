@@ -165,6 +165,23 @@ async function checkConsumer(pkg, packed, temporary, store) {
     consumer,
   );
 
+  if (pkg.name === '@spectrals/core') {
+    run(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        `const { stft } = await import('@spectrals/core');
+         const result = stft(
+           { channels: [new Float32Array(8)], frameCount: 8, sampleRate: 8, sampleUnit: null, precision: 'float32' },
+           { fftSize: 4, windowLength: 4, hopSize: 4, window: 'rectangular', precision: 'float64' },
+         );
+         if (result.shape.binCount !== 3 || result.channels.length !== 1) throw new Error('Unexpected STFT result');`,
+      ],
+      consumer,
+    );
+  }
+
   const css = Object.keys(pkg.exports).filter((entry) => entry.endsWith('.css'));
   const imports = [
     `import * as library from ${JSON.stringify(pkg.name)};`,

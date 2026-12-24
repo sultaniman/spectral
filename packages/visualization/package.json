@@ -1,6 +1,6 @@
 {
   "name": "@spectrals/visualization",
-  "version": "0.1.0",
+  "version": "0.0.1",
   "description": "Scales, coordinates, and color mappings for Spectral visualizations",
   "license": "MIT",
   "author": "Sultan Iman",
