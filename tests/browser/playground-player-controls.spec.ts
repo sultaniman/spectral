@@ -10,7 +10,10 @@ for (const framework of ['react', 'solid'] as const) {
     const spectrogramHost = page.locator('.spectrogram-host').first();
     const playbackPosition = page.getByRole('slider', { name: 'Playback position' });
     await expect(playbackPosition).toBeEnabled();
-    await expect(playbackPosition).toHaveAttribute('data-spectral-part', 'thumb');
+    const seekThumb = page.locator(
+      '[data-spectral-component="seek-slider"][data-spectral-part="thumb"]',
+    );
+    await expect(seekThumb).toBeVisible();
     const seekTrack = page.locator(
       "[data-spectral-component='seek-slider'][data-spectral-part='track']",
     );
@@ -171,7 +174,7 @@ for (const framework of ['react', 'solid'] as const) {
     await page.locator('.player-panel').evaluate((element: HTMLElement) => {
       element.style.setProperty('--spectral-accent', '#763ca3');
     });
-    await expect(playbackPosition).toHaveCSS('background-color', 'rgb(118, 60, 163)');
+    await expect(seekThumb).toHaveCSS('background-color', 'rgb(118, 60, 163)');
     await page.getByRole('button', { name: 'Stop', exact: true }).click();
     await expect
       .poll(async () => Number(await playbackPosition.getAttribute('aria-valuenow')))

@@ -1,4 +1,4 @@
-import { createEffect, on } from 'solid-js';
+import { createEffect } from 'solid-js';
 import { Button } from '@spectral/solid';
 import shell from '@spectral/playground-shared/shell.module.css';
 
@@ -9,11 +9,10 @@ export function OpenUrlControl(props: {
 }) {
   let dialog!: HTMLDialogElement;
   createEffect(
-    on(
-      () => props.onOpen,
-      () => dialog.close(),
-      { defer: true },
-    ),
+    () => props.onOpen,
+    (onOpen) => {
+      if (!onOpen && dialog.open) dialog.close();
+    },
   );
 
   return (
@@ -21,7 +20,7 @@ export function OpenUrlControl(props: {
       <Button
         disabled={!props.onOpen}
         aria-haspopup="dialog"
-        aria-disabled={props.opening || undefined}
+        aria-disabled={props.opening ? 'true' : undefined}
         data-disabled={props.opening ? '' : undefined}
         onClick={(event) => {
           if (props.opening || !props.onOpen) return;

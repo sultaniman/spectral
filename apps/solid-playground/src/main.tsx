@@ -1,7 +1,7 @@
 /** Build lazy routes and mount the Solid studio shell. */
-import { A, Navigate, Router, type RouteDefinition } from '@solidjs/router';
+import { createRouter, useNavigate, type RouteDefinition } from '@solidjs/router';
 import { lazy, type Component } from 'solid-js';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import standaloneStyles from './standalone.module.css';
 import { StudioLayout } from './studio-layout.js';
 import '@spectral/solid/styles.css';
@@ -13,21 +13,28 @@ const routes: RouteDefinition[] = Object.entries(pages).map(([file, load]) => {
   return { path: name === 'index' ? '/' : `/${name}`, component: lazy(load) };
 });
 
+function PlayerRedirect() {
+  const navigate = useNavigate();
+  navigate('/player', { replace: true });
+  return null;
+}
+
 routes.push(
-  { path: '/player.html', component: () => <Navigate href="/player" /> },
+  { path: '/player.html', component: PlayerRedirect },
   {
     path: '*',
     component: () => (
       <div class={`${standaloneStyles.content} player-demo-content`}>
         <h1>Page not found</h1>
-        <A href="/">Return to analysis</A>
+        <a href="/">Return to analysis</a>
       </div>
     ),
   },
 );
 
+const Router = createRouter({ routes });
 const dispose = render(
-  () => <Router root={StudioLayout}>{routes}</Router>,
+  () => <Router>{(props) => <StudioLayout>{props.children}</StudioLayout>}</Router>,
   document.getElementById('root')!,
 );
 

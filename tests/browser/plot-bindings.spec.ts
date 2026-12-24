@@ -32,7 +32,7 @@ test.beforeAll(async () => {
             if (id === '@spectral/viewer') return '\0plot-viewer-stub';
             if (/^(react|react-dom)(\/|$)/.test(id))
               return this.resolve(id, reactApp, { ...options, skipSelf: true });
-            if (/^solid-js(\/|$)/.test(id))
+            if (/^(solid-js|@solidjs\/web)(\/|$)/.test(id))
               return this.resolve(id, solidApp, { ...options, skipSelf: true });
           },
           load(id) {
@@ -55,7 +55,7 @@ test.beforeAll(async () => {
               solidFixturePlugin({
                 include:
                   /(packages\/solid\/src|tests\/browser\/plot-foundations-fixtures)\/.*\.tsx$/,
-                hot: false,
+                refresh: false,
               }),
             ]
           : []),

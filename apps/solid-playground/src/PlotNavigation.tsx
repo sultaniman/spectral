@@ -51,7 +51,7 @@ export function PlotNavigation(props: {
       <Button
         class={`fit-button ${toolbarStyles.fitButton}`}
         aria-label="Pan tool"
-        aria-pressed={props.panMode}
+        aria-pressed={props.panMode ? 'true' : 'false'}
         title="Pan by dragging the plot"
         disabled={!timeRange()}
         onClick={() => props.onPanModeChange(!props.panMode)}

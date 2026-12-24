@@ -1,5 +1,5 @@
 /** Compose Solid plot surfaces, overlays, and inspector readouts. */
-import { createMemo, createRenderEffect, For, onCleanup, Show } from 'solid-js';
+import { createEffect, createMemo, For, Show } from 'solid-js';
 import {
   Button,
   RangeSlider,
@@ -120,10 +120,10 @@ export function SpectrumInspector(props: { showFrequencyAxis: boolean }) {
 /** Register the mounted plot while its framework context exists. */
 function RegisterAnnotationPlot(props: { anchors: AnnotationAnchors }) {
   const root = usePlotContext();
-  createRenderEffect(() => {
-    const mounted = root();
-    onCleanup(props.anchors.register(mounted.plot, mounted.root));
-  });
+  createEffect(
+    () => ({ mounted: root(), anchors: props.anchors }),
+    ({ mounted, anchors }) => anchors.register(mounted.plot, mounted.root),
+  );
   return null;
 }
 

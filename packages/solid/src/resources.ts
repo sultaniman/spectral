@@ -1,11 +1,5 @@
 /** Framework subscriptions and actions for borrowed analysis, waveform, and player resources. */
-import {
-  createMemo,
-  createRenderEffect,
-  createSignal,
-  onCleanup,
-  type Accessor,
-} from 'solid-js';
+import { createEffect, createMemo, createSignal, type Accessor } from 'solid-js';
 import {
   createAnalysisActions,
   equalAnalysisResource,
@@ -39,14 +33,21 @@ export function createSpectralAnalysis(
 
 /** Subscribe to a borrowed waveform resource; ownership remains with the caller. */
 export function createWaveform(resource: Accessor<WaveformResource>) {
-  const [snapshot, setSnapshot] = createSignal(resource().getSnapshot());
-  // Follow resource replacement without taking ownership of either resource.
-  createRenderEffect(() => {
-    const current = resource();
-    const unsubscribe = current.subscribe(() => setSnapshot(current.getSnapshot()));
-    setSnapshot(current.getSnapshot());
-    onCleanup(unsubscribe);
+  const [revision, setRevision] = createSignal(0);
+  const snapshot = createMemo(() => {
+    revision();
+    return resource().getSnapshot();
   });
+
+  // Follow resource replacement without taking ownership of either resource.
+  createEffect(
+    () => resource(),
+    (current) => {
+      const unsubscribe = current.subscribe(() => setRevision((value) => value + 1));
+      setRevision((value) => value + 1);
+      return unsubscribe;
+    },
+  );
   const state = createMemo(() => {
     const value = snapshot();
     return {

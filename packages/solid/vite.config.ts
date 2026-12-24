@@ -1,6 +1,6 @@
 /** Build the Solid adapter as a browser ESM library with framework dependencies external. */
 import { defineConfig } from 'vite';
-import solid from 'vite-plugin-solid';
+import solid from '@solidjs/vite-plugin';
 export default defineConfig({
   plugins: [solid()],
   build: {
@@ -9,9 +9,9 @@ export default defineConfig({
       external: (id) =>
         id === 'solid-js' ||
         id.startsWith('solid-js/') ||
-        id.startsWith('@spectral/') ||
-        id === '@ark-ui/solid' ||
-        id.startsWith('@ark-ui/solid/'),
+        id === '@solidjs/web' ||
+        id.startsWith('@solidjs/web/') ||
+        id.startsWith('@spectral/'),
     },
   },
 });

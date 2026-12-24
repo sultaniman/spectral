@@ -1,6 +1,6 @@
 /** Mount a minimal Solid plot composition for browser integration tests. */
 import { createSignal, Show } from 'solid-js';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import { createController } from '@spectral/controller';
 import {
   SpectralProvider,

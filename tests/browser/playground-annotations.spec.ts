@@ -181,7 +181,15 @@ for (const framework of ['react', 'solid'] as const) {
 
     await edit.click();
     await editor.getByLabel('Label', { exact: true }).fill('Unsaved text');
-    await editor.getByLabel('Label', { exact: true }).press('Escape');
+    if (framework === 'solid') {
+      const outsideControl = page.getByRole('button', { name: 'Zoom in', exact: true });
+      await outsideControl.focus();
+      await expect(outsideControl).toBeFocused();
+      await expect(editor).toBeVisible();
+      await page.keyboard.press('Escape');
+    } else {
+      await editor.getByLabel('Label', { exact: true }).press('Escape');
+    }
     await expect(editor).toBeHidden();
     await expect(edit).toBeFocused();
     await expect(panel.getByRole('button', { name: /^Edited bird/ })).toBeVisible();

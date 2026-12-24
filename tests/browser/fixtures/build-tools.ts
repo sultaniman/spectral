@@ -58,8 +58,8 @@ const requireFromSolid = createRequire(solidApp);
 
 // Resolve the existing app dependencies through their workspace installation.
 const vite = (await import(requireFromSolid.resolve('vite'))) as { build: FixtureBuild };
-const solid = (await import(requireFromSolid.resolve('vite-plugin-solid'))) as {
-  default(options: { include: RegExp; hot: false }): object;
+const solid = (await import(requireFromSolid.resolve('@solidjs/vite-plugin'))) as {
+  default(options: { include: RegExp; refresh: false }): object[];
 };
 
 /** Build a browser fixture without writing a bundle to disk. */

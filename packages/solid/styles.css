@@ -2,3 +2,57 @@
 @import '@spectral/viewer/styles.css';
 
 @import '@spectral/viewer/annotation-controls.css';
+
+@layer spectral {
+  :where(
+    [data-spectral-native-slider] [data-spectral-part='control'],
+    [data-spectral-native-slider] [data-spectral-part='track']
+  ) {
+    position: relative;
+  }
+
+  :where([data-spectral-native-slider] [data-spectral-part='thumb']) {
+    position: absolute;
+    inset-block-start: 50%;
+    margin-inline-start: calc(var(--spectral-slider-thumb-size, 12px) / -2);
+    translate: 0 -50%;
+    pointer-events: none;
+  }
+
+  :where([data-spectral-native-slider] input[type='range']) {
+    appearance: none;
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    padding: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  :where([data-spectral-native-slider] input[type='range'])::-webkit-slider-thumb {
+    appearance: none;
+    inline-size: var(--spectral-slider-thumb-size, 12px);
+    block-size: var(--spectral-slider-thumb-size, 12px);
+  }
+
+  :where([data-spectral-native-slider] input[type='range'])::-moz-range-thumb {
+    inline-size: var(--spectral-slider-thumb-size, 12px);
+    block-size: var(--spectral-slider-thumb-size, 12px);
+    border: 0;
+  }
+
+  :where([data-spectral-native-slider] input[type='range']:disabled) {
+    cursor: default;
+  }
+
+  :where(
+    [data-spectral-native-slider]
+      [data-spectral-part='control']:has(input:focus-visible)
+      [data-spectral-part='thumb']
+  ) {
+    outline: 2px solid var(--spectral-focus, var(--spectral-accent, #111));
+    outline-offset: 3px;
+  }
+}

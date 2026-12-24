@@ -1,6 +1,6 @@
 /** Provide Solid fixtures for selector identity, resource queries, owner replacement, and cleanup. */
 
-import { createRoot, createSignal } from 'solid-js';
+import { createRoot, createSignal, flush } from 'solid-js';
 import {
   createPlayerSelector,
   createSpectralSelector,
@@ -49,24 +49,30 @@ export function run() {
     );
     return { dispose, selected, player, setCurrent, setFactor };
   });
+  flush();
   const initial = harness.selected();
   const initialPlayer = harness.player();
   first.update({ other: 1 });
   transport.update({ other: 1 });
+  flush();
   const unchanged = harness.selected() === initial && harness.player() === initialPlayer;
   first.update({ value: 3 });
   transport.update({ value: 3 });
+  flush();
   const changed = harness.selected().value === 3 && harness.player().value === 3;
   const beforeReplacement = harness.selected();
   harness.setCurrent(equalSource);
+  flush();
   const retained =
     harness.selected() === beforeReplacement &&
     first.count() === 0 &&
     equalSource.count() === 1;
   harness.setCurrent(second);
+  flush();
   const switched =
     harness.selected().value === 2 && equalSource.count() === 0 && second.count() === 1;
   harness.setFactor(2);
+  flush();
   const selectorChanged = harness.selected().value === 4;
   harness.dispose();
   return {
@@ -142,12 +148,16 @@ export async function runResources() {
     const selected = createWaveform(() => wave);
     return { dispose, setCurrent, analysis, selected };
   });
+  flush();
   const previous = harness.analysis.snapshot();
   first.change();
+  flush();
   const stable = harness.analysis.snapshot() === previous;
   harness.selected.cancel();
+  flush();
   const waveformCancelled = harness.selected.snapshot().isCancelled;
   harness.setCurrent(second);
+  flush();
   harness.analysis.cancel();
   const switched =
     first.count() === 0 && second.count() === 1 && second.cancelled() === 1;

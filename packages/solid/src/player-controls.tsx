@@ -1,4 +1,5 @@
 /** Composable transport controls backed by player snapshots and actions. */
+import type { JSX } from '@solidjs/web';
 import {
   clampPlayerSliderValue,
   defaultPlaybackRates,
@@ -19,7 +20,7 @@ import {
   volumeSliderBounds,
 } from '@spectral/player';
 import type { PlaybackRange, SpectralPlayer } from '@spectral/player';
-import { For, splitProps, type Accessor, type JSX } from 'solid-js';
+import { For, omit, type Accessor } from 'solid-js';
 import { createPlayerSelector, usePlayer } from './player.js';
 import { SliderParts } from './range-slider.js';
 
@@ -64,9 +65,24 @@ function callHandler<T extends HTMLElement, E extends Event>(
   else if (handler) handler[0](handler[1], event);
 }
 
+function playerControlLabel(
+  label: JSX.HTMLAttributes<HTMLElement>['aria-label'],
+  labelledBy: JSX.HTMLAttributes<HTMLElement>['aria-labelledby'],
+  fallback: string,
+) {
+  if (label === false || label === null) return label;
+  return getPlayerControlLabel(
+    label,
+    typeof labelledBy === 'string' ? labelledBy : undefined,
+    fallback,
+  );
+}
+
 /** Toggle playback, optionally restricted to a range. */
 export function PlayPauseButton(props: PlayPauseButtonProps): JSX.Element {
-  const [local, rest] = splitProps(props, [
+  const local = props;
+  const rest = omit(
+    props,
     'player',
     'children',
     'disabled',
@@ -75,7 +91,7 @@ export function PlayPauseButton(props: PlayPauseButtonProps): JSX.Element {
     'aria-label',
     'aria-labelledby',
     'range',
-  ]);
+  );
   const player = playerAccessor(props);
   const playing = createPlayerSelector((s) => s.playing, Object.is, player);
   const unavailable = createPlayerSelector(
@@ -91,7 +107,7 @@ export function PlayPauseButton(props: PlayPauseButtonProps): JSX.Element {
       type={local.type ?? 'button'}
       disabled={local.disabled || unavailable() || (!playing() && rangeUnavailable())}
       aria-labelledby={local['aria-labelledby']}
-      aria-label={getPlayerControlLabel(
+      aria-label={playerControlLabel(
         local['aria-label'],
         local['aria-labelledby'],
         getPlayPauseLabel(playing(), local.range),
@@ -122,7 +138,9 @@ export function PlayPauseButton(props: PlayPauseButtonProps): JSX.Element {
 
 /** Stop playback and reset its position. */
 export function StopButton(props: ButtonProps): JSX.Element {
-  const [local, rest] = splitProps(props, [
+  const local = props;
+  const rest = omit(
+    props,
     'player',
     'children',
     'disabled',
@@ -130,7 +148,7 @@ export function StopButton(props: ButtonProps): JSX.Element {
     'type',
     'aria-label',
     'aria-labelledby',
-  ]);
+  );
   const player = playerAccessor(props);
   const unavailable = createPlayerSelector(
     (s) => s.source === undefined || s.disposed,
@@ -143,7 +161,7 @@ export function StopButton(props: ButtonProps): JSX.Element {
       type={local.type ?? 'button'}
       disabled={local.disabled || unavailable()}
       aria-labelledby={local['aria-labelledby']}
-      aria-label={getPlayerControlLabel(
+      aria-label={playerControlLabel(
         local['aria-label'],
         local['aria-labelledby'],
         playerControlLabels.stop,
@@ -162,7 +180,9 @@ export function StopButton(props: ButtonProps): JSX.Element {
 
 /** Toggle the player mute state. */
 export function MuteButton(props: ButtonProps): JSX.Element {
-  const [local, rest] = splitProps(props, [
+  const local = props;
+  const rest = omit(
+    props,
     'player',
     'children',
     'disabled',
@@ -170,7 +190,7 @@ export function MuteButton(props: ButtonProps): JSX.Element {
     'type',
     'aria-label',
     'aria-labelledby',
-  ]);
+  );
   const player = playerAccessor(props);
   const muted = createPlayerSelector((s) => s.muted, Object.is, player);
   const volumeLevel = createPlayerSelector(
@@ -185,7 +205,7 @@ export function MuteButton(props: ButtonProps): JSX.Element {
       type={local.type ?? 'button'}
       disabled={local.disabled || disposed()}
       aria-labelledby={local['aria-labelledby']}
-      aria-label={getPlayerControlLabel(
+      aria-label={playerControlLabel(
         local['aria-label'],
         local['aria-labelledby'],
         getMuteLabel(muted()),
@@ -208,13 +228,8 @@ export function MuteButton(props: ButtonProps): JSX.Element {
 function TimeOutput(
   props: PlayerTimeProps & { kind: 'current-time' | 'duration' },
 ): JSX.Element {
-  const [local, rest] = splitProps(props, [
-    'player',
-    'format',
-    'kind',
-    'children',
-    'aria-live',
-  ]);
+  const local = props;
+  const rest = omit(props, 'player', 'format', 'kind', 'children', 'aria-live');
   const player = playerAccessor(props);
   const seconds = createPlayerSelector(
     (s) => (local.kind === 'current-time' ? s.timeSeconds : s.durationSeconds),
@@ -247,14 +262,16 @@ export function Duration(props: PlayerTimeProps): JSX.Element {
 function PlayerSlider(
   props: VolumeSliderProps & { kind: 'seek-slider' | 'volume-slider' },
 ): JSX.Element {
-  const [local, rest] = splitProps(props, [
+  const local = props;
+  const rest = omit(
+    props,
     'player',
     'kind',
     'disabled',
     'showValue',
     'aria-label',
     'aria-labelledby',
-  ]);
+  );
   const player = playerAccessor(props);
   const value = createPlayerSelector(
     (s) => (local.kind === 'seek-slider' ? s.timeSeconds : s.volume),
@@ -307,7 +324,7 @@ function PlayerSlider(
         }
       }}
       aria-labelledby={local['aria-labelledby']}
-      aria-label={getPlayerControlLabel(
+      aria-label={playerControlLabel(
         local['aria-label'],
         local['aria-labelledby'],
         local.kind === 'seek-slider'
@@ -338,7 +355,9 @@ export function VolumeSlider(props: VolumeSliderProps): JSX.Element {
 
 /** Select the playback rate. */
 export function PlaybackRateSelect(props: PlaybackRateSelectProps): JSX.Element {
-  const [local, rest] = splitProps(props, [
+  const local = props;
+  const rest = omit(
+    props,
     'player',
     'rates',
     'children',
@@ -346,7 +365,7 @@ export function PlaybackRateSelect(props: PlaybackRateSelectProps): JSX.Element 
     'onChange',
     'aria-label',
     'aria-labelledby',
-  ]);
+  );
   const player = playerAccessor(props);
   const rate = createPlayerSelector((s) => s.playbackRate, Object.is, player);
   const disposed = createPlayerSelector((s) => s.disposed, Object.is, player);
@@ -356,7 +375,7 @@ export function PlaybackRateSelect(props: PlaybackRateSelectProps): JSX.Element 
       value={String(rate())}
       disabled={local.disabled || disposed()}
       aria-labelledby={local['aria-labelledby']}
-      aria-label={getPlayerControlLabel(
+      aria-label={playerControlLabel(
         local['aria-label'],
         local['aria-labelledby'],
         playerControlLabels.rate,
@@ -385,13 +404,15 @@ export function PlaybackRateSelect(props: PlaybackRateSelectProps): JSX.Element 
 
 /** Toggle looping for playback. */
 export function LoopToggle(props: LoopToggleProps): JSX.Element {
-  const [local, rest] = splitProps(props, [
+  const local = props;
+  const rest = omit(
+    props,
     'player',
     'disabled',
     'onChange',
     'aria-label',
     'aria-labelledby',
-  ]);
+  );
   const player = playerAccessor(props);
   const loop = createPlayerSelector((s) => s.loop, Object.is, player);
   const disposed = createPlayerSelector((s) => s.disposed, Object.is, player);
@@ -402,7 +423,7 @@ export function LoopToggle(props: LoopToggleProps): JSX.Element {
       checked={loop()}
       disabled={local.disabled || disposed()}
       aria-labelledby={local['aria-labelledby']}
-      aria-label={getPlayerControlLabel(
+      aria-label={playerControlLabel(
         local['aria-label'],
         local['aria-labelledby'],
         playerControlLabels.loop,
@@ -421,7 +442,8 @@ export function LoopToggle(props: LoopToggleProps): JSX.Element {
 
 /** Display the current player status. */
 export function PlayerStatus(props: PlayerStatusProps): JSX.Element {
-  const [local, rest] = splitProps(props, ['player', 'children', 'role']);
+  const local = props;
+  const rest = omit(props, 'player', 'children', 'role');
   const player = playerAccessor(props);
   const status = createPlayerSelector((s) => s.status, Object.is, player);
   return (

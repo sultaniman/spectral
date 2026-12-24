@@ -26,7 +26,7 @@ test.beforeAll(async () => {
           ? [
               solidFixturePlugin({
                 include: /standalone-annotations\/.*\.tsx$/,
-                hot: false,
+                refresh: false,
               }),
             ]
           : [],

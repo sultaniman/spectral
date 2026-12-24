@@ -1,5 +1,6 @@
+import type { JSX } from '@solidjs/web';
 /** Native form controls with Spectral styling hooks. */
-import { splitProps, type JSX } from 'solid-js';
+import { omit } from 'solid-js';
 
 /** Supported sizes for the shared controls. */
 export type ControlSize = 'sm' | 'md' | 'lg';
@@ -12,7 +13,8 @@ export type ButtonProps = JSX.ButtonHTMLAttributes<HTMLButtonElement> & {
 
 /** Render a styled native button. */
 export function Button(props: ButtonProps): JSX.Element {
-  const [local, rest] = splitProps(props, ['variant', 'controlSize', 'type']);
+  const local = props;
+  const rest = omit(props, 'variant', 'controlSize', 'type');
   return (
     <button
       {...rest}
@@ -32,7 +34,8 @@ export type SelectProps = JSX.SelectHTMLAttributes<HTMLSelectElement> & {
 
 /** Render a styled native select. */
 export function Select(props: SelectProps): JSX.Element {
-  const [local, rest] = splitProps(props, ['controlSize']);
+  const local = props;
+  const rest = omit(props, 'controlSize');
   return (
     <select
       {...rest}

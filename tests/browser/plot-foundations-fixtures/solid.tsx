@@ -1,7 +1,7 @@
 /** Provide a Solid owner-bound fixture for testing mounted viewer option updates. */
 
-import { createSignal } from 'solid-js';
-import { render } from 'solid-js/web';
+import { createSignal, flush } from 'solid-js';
+import { render } from '@solidjs/web';
 import { WaveformViewer } from '../../../packages/solid/src/bindings.js';
 import { state } from '@spectral/viewer';
 
@@ -25,10 +25,12 @@ export async function run() {
     ),
     host,
   );
+  flush();
   const mounts = state.mounts;
   const node = host.querySelector('[data-fixture]');
   setChannel(1);
   setObserver(() => callback);
+  flush();
   const result = {
     mounts,
     after: state.mounts,

@@ -1,13 +1,6 @@
 /** Standalone controlled annotation list and editor for Solid applications. */
-import {
-  createRenderEffect,
-  createSignal,
-  For,
-  Index,
-  Show,
-  splitProps,
-  type JSX,
-} from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, createRenderEffect, createSignal, For, Show, omit } from 'solid-js';
 import {
   annotationChannelOptions,
   annotationEditorError,
@@ -29,7 +22,9 @@ export type AnnotationPanelProps = AnnotationPanelOptions &
 
 /** Present a controlled collection without requiring a controller or plot context. */
 export function AnnotationPanel(props: AnnotationPanelProps): JSX.Element {
-  const [local, rest] = splitProps(props, [
+  const local = props;
+  const rest = omit(
+    props,
     'annotations',
     'activeAnnotationId',
     'disabled',
@@ -44,7 +39,7 @@ export function AnnotationPanel(props: AnnotationPanelProps): JSX.Element {
     'onStop',
     'onJump',
     'aria-label',
-  ]);
+  );
   const selected = () =>
     local.annotations.find(({ id }) => id === local.activeAnnotationId);
 
@@ -92,7 +87,9 @@ export function AnnotationPanel(props: AnnotationPanelProps): JSX.Element {
                   <button
                     type="button"
                     data-spectral-part="item"
-                    aria-pressed={annotation.id === local.activeAnnotationId}
+                    aria-pressed={
+                      annotation.id === local.activeAnnotationId ? 'true' : 'false'
+                    }
                     disabled={local.disabled}
                     onClick={() => local.onSelect(annotation.id)}
                     style={{ '--spectral-annotation-color': color }}
@@ -153,7 +150,9 @@ export type AnnotationEditorProps = AnnotationEditorOptions &
 
 /** Render the same controlled form inline or within a host popover. */
 export function AnnotationEditor(props: AnnotationEditorProps): JSX.Element {
-  const [local, rest] = splitProps(props, [
+  const local = props;
+  const rest = omit(
+    props,
     'draft',
     'bounds',
     'disabled',
@@ -166,7 +165,7 @@ export function AnnotationEditor(props: AnnotationEditorProps): JSX.Element {
     'onReveal',
     'onUseSelection',
     'aria-label',
-  ]);
+  );
   const [validationError, setValidationError] = createSignal<string>();
   const hasTime = () => local.draft.kind !== 'frequency-range';
   const hasFrequency = () =>
@@ -176,26 +175,26 @@ export function AnnotationEditor(props: AnnotationEditorProps): JSX.Element {
     local.onChange({ ...local.draft, [key]: value });
   };
 
-  function numberField(key: AnnotationNumberFieldKey) {
-    const { inputMode, step } = annotationNumberField(key);
+  function NumberField(props: { field: AnnotationNumberFieldKey }): JSX.Element {
+    const [input, setInput] = createSignal<HTMLInputElement>();
+    const field = createMemo(() => annotationNumberField(props.field, local.draft.kind));
+    createRenderEffect(
+      () => ({ element: input(), value: local.draft[props.field] }),
+      ({ element, value }) => {
+        // Preserve intermediate native input such as a trailing decimal point.
+        if (element && element.value !== value) element.value = value;
+      },
+    );
     return (
       <label data-spectral-part="field">
-        <span data-spectral-part="label">
-          {annotationNumberField(key, local.draft.kind).label}
-        </span>
+        <span data-spectral-part="label">{field().label}</span>
         <input
           type="number"
-          inputMode={inputMode}
-          step={step}
+          inputmode={field().inputMode}
+          step={field().step}
           min="0"
-          ref={(element) => {
-            createRenderEffect(() => {
-              const value = local.draft[key];
-              // Preserve intermediate native input such as a trailing decimal point.
-              if (element.value !== value) element.value = value;
-            });
-          }}
-          onInput={(event) => change(key, event.currentTarget.value)}
+          ref={setInput}
+          onInput={(event) => change(props.field, event.currentTarget.value)}
         />
       </label>
     );
@@ -207,7 +206,7 @@ export function AnnotationEditor(props: AnnotationEditorProps): JSX.Element {
       aria-label={local['aria-label'] ?? 'Annotation editor'}
       data-spectral-component="annotation-editor"
       data-spectral-part="root"
-      noValidate
+      novalidate
       onSubmit={(event) => {
         event.preventDefault();
         const issue = annotationEditorError(local.draft, local.bounds);
@@ -249,20 +248,20 @@ export function AnnotationEditor(props: AnnotationEditorProps): JSX.Element {
         </label>
         <Show when={hasTime()}>
           <div data-spectral-part="field-row">
-            {numberField('startSeconds')}
+            <NumberField field="startSeconds" />
             <Show when={local.draft.kind !== 'time-point'}>
-              {numberField('endSeconds')}
+              <NumberField field="endSeconds" />
             </Show>
           </div>
         </Show>
         <Show when={hasFrequency()}>
           <div data-spectral-part="field-row">
-            {numberField('minFrequencyHz')}
-            {numberField('maxFrequencyHz')}
+            <NumberField field="minFrequencyHz" />
+            <NumberField field="maxFrequencyHz" />
           </div>
           <Show
             when={local.bounds?.channelCount !== undefined}
-            fallback={numberField('channelIndex')}
+            fallback={<NumberField field="channelIndex" />}
           >
             <label data-spectral-part="field">
               <span data-spectral-part="label">Channel</span>
@@ -272,9 +271,12 @@ export function AnnotationEditor(props: AnnotationEditorProps): JSX.Element {
                 value={local.draft.channelIndex}
                 onChange={(event) => change('channelIndex', event.currentTarget.value)}
               >
-                <Index each={annotationChannelOptions(local.bounds?.channelCount ?? 0)}>
+                <For
+                  each={annotationChannelOptions(local.bounds?.channelCount ?? 0)}
+                  keyed={false}
+                >
                   {(option) => <option value={option().value}>{option().label}</option>}
-                </Index>
+                </For>
               </Select>
             </label>
           </Show>
@@ -293,7 +295,9 @@ export function AnnotationEditor(props: AnnotationEditorProps): JSX.Element {
                   type="button"
                   aria-label={label}
                   title={label}
-                  aria-pressed={local.draft.color?.toUpperCase() === color}
+                  aria-pressed={
+                    local.draft.color?.toUpperCase() === color ? 'true' : 'false'
+                  }
                   data-spectral-part="color-option"
                   style={{ '--spectral-annotation-color': color }}
                   onClick={() => change('color', color)}

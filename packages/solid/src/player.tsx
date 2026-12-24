@@ -1,28 +1,23 @@
+import type { JSX } from '@solidjs/web';
 /** Borrowed player context and native transport subscriptions. */
 import {
   createContext,
+  createEffect,
   createMemo,
-  createRenderEffect,
   createSignal,
-  onCleanup,
   useContext,
   type Accessor,
-  type JSX,
 } from 'solid-js';
 import type { PlayerSnapshot, SpectralPlayer } from '@spectral/player';
 
-const PlayerContext = createContext<Accessor<SpectralPlayer>>();
+const PlayerContext = createContext<Accessor<SpectralPlayer> | null>(null);
 
 /** A borrowed transport can be composed alongside SpectralProvider. */
 export function PlayerProvider(props: {
   player: SpectralPlayer;
   children: JSX.Element;
 }): JSX.Element {
-  return (
-    <PlayerContext.Provider value={() => props.player}>
-      {props.children}
-    </PlayerContext.Provider>
-  );
+  return <PlayerContext value={() => props.player}>{props.children}</PlayerContext>;
 }
 
 /** Resolve an explicitly supplied player or the nearest provider. */
@@ -42,14 +37,21 @@ export function createPlayerSnapshot(
   player?: Accessor<SpectralPlayer>,
 ): Accessor<PlayerSnapshot> {
   const current = usePlayer(player);
-  const [snapshot, setSnapshot] = createSignal(current().getSnapshot());
-  // Resubscribe when the borrowed player changes and release the old subscription.
-  createRenderEffect(() => {
-    const instance = current();
-    const unsubscribe = instance.subscribe(() => setSnapshot(instance.getSnapshot()));
-    setSnapshot(instance.getSnapshot());
-    onCleanup(unsubscribe);
+  const [revision, setRevision] = createSignal(0);
+  const snapshot = createMemo(() => {
+    revision();
+    return current().getSnapshot();
   });
+
+  // Resubscribe when the borrowed player changes and release the old subscription.
+  createEffect(
+    () => current(),
+    (instance) => {
+      const unsubscribe = instance.subscribe(() => setRevision((value) => value + 1));
+      setRevision((value) => value + 1);
+      return unsubscribe;
+    },
+  );
   return snapshot;
 }
 
@@ -60,5 +62,5 @@ export function createPlayerSelector<Selection>(
   player?: Accessor<SpectralPlayer>,
 ): Accessor<Selection> {
   const snapshot = createPlayerSnapshot(player);
-  return createMemo(() => selector(snapshot()), undefined, { equals });
+  return createMemo(() => selector(snapshot()), { equals });
 }

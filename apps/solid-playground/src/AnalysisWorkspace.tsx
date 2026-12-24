@@ -1,5 +1,5 @@
 /** Own the Solid analysis workspace and its playback and analysis session. */
-import { createSignal, For, onCleanup, Show } from 'solid-js';
+import { createSignal, For, onSettled, Show } from 'solid-js';
 import { createController } from '@spectral/controller';
 import {
   connectPlayer,
@@ -81,18 +81,10 @@ function WorkspaceContent(props: {
     mode: 'spectrogram',
   });
   const [sourceState, setSourceState] = createSignal(sourceSession.getSnapshot());
-  const unsubscribeSource = sourceSession.subscribe(() =>
-    setSourceState(sourceSession.getSnapshot()),
-  );
   const fileName = () => sourceState().fileName;
   const opening = () => sourceState().isOpening;
   const [viewerError, setError] = createSignal('');
   const error = () => viewerError() || sourceState().error;
-  onCleanup(() => {
-    unsubscribeSource();
-    sourceSession.dispose();
-    annotationWorkspace.dispose();
-  });
   const [waveform, setWaveform] = createSignal(true);
   const [waveformPreset, setWaveformPreset] = createSignal<WaveformPreset>('square');
   const [spectrogram, setSpectrogram] = createSignal(true);
@@ -180,7 +172,18 @@ function WorkspaceContent(props: {
     }
   }
 
-  loadSample();
+  onSettled(() => {
+    const unsubscribeSource = sourceSession.subscribe(() =>
+      setSourceState(sourceSession.getSnapshot()),
+    );
+    loadSample();
+
+    return () => {
+      unsubscribeSource();
+      sourceSession.dispose();
+      annotationWorkspace.dispose();
+    };
+  });
 
   /** Open a recording and disable channel comparison when the accepted source is mono. */
   async function openRecording(open: () => Promise<void>) {
@@ -226,7 +229,7 @@ function WorkspaceContent(props: {
         <div class={`view-tabs ${toolbarStyles.viewTabs}`} aria-label="Workspace layout">
           <Button
             controlSize="sm"
-            aria-pressed={!comparison()}
+            aria-pressed={comparison() ? 'false' : 'true'}
             onClick={() => setCompare(false)}
           >
             <span class="icon icon-timeline" aria-hidden="true" />
@@ -234,7 +237,7 @@ function WorkspaceContent(props: {
           </Button>
           <Button
             controlSize="sm"
-            aria-pressed={comparison()}
+            aria-pressed={comparison() ? 'true' : 'false'}
             disabled={channels() < 2}
             onClick={() => setCompare(true)}
           >
@@ -283,7 +286,7 @@ function WorkspaceContent(props: {
             class={`timeline-panel ${workspaceStyles.timelinePanel}`}
             aria-label="Audio timeline"
             data-spectral-busy={opening() ? '' : undefined}
-            aria-busy={opening()}
+            aria-busy={opening() ? 'true' : undefined}
           >
             <div class={`timeline-heading ${workspaceStyles.timelineHeading}`}>
               <div>
@@ -582,18 +585,21 @@ function WorkspaceContent(props: {
 /** Render an independent analysis session with optional example annotations. */
 export function AnalysisWorkspace(props: { annotatedSample?: boolean }) {
   const controller = createController();
-  controller.setColorMap('grayscale');
   const player = createPlayer();
   const playback = createAnnotationPlayback(player, controller);
   const disconnectPlayer = connectPlayer(player, controller, {
     followPlayback: true,
     followSelection: playback.followSelection,
   });
-  onCleanup(() => {
-    playback.dispose();
-    disconnectPlayer();
-    player.dispose();
-    controller.dispose();
+  onSettled(() => {
+    controller.setColorMap('grayscale');
+
+    return () => {
+      playback.dispose();
+      disconnectPlayer();
+      player.dispose();
+      controller.dispose();
+    };
   });
 
   return (

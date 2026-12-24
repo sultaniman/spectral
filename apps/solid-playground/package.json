@@ -10,8 +10,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ark-ui/solid": "5.40.3",
-    "@solidjs/router": "^0.15.4",
+    "@solidjs/router": "catalog:",
+    "@solidjs/web": "catalog:",
     "@spectral/audio-file": "workspace:*",
     "@spectral/controller": "workspace:*",
     "@spectral/core": "workspace:*",
@@ -19,10 +19,10 @@
     "@spectral/playground-shared": "workspace:*",
     "@spectral/solid": "workspace:*",
     "@spectral/visualization": "workspace:*",
-    "solid-js": "^1.9.21"
+    "solid-js": "catalog:"
   },
   "devDependencies": {
-    "vite": "^8.3.8",
-    "vite-plugin-solid": "^2.11.17"
+    "@solidjs/vite-plugin": "catalog:",
+    "vite": "catalog:"
   }
 }

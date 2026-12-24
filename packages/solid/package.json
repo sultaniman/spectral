@@ -15,17 +15,18 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ark-ui/solid": "5.40.3",
     "@spectral/controller": "workspace:*",
     "@spectral/player": "workspace:*",
     "@spectral/viewer": "workspace:*"
   },
   "peerDependencies": {
-    "solid-js": "^1.9.21"
+    "@solidjs/web": "catalog:",
+    "solid-js": "catalog:"
   },
   "devDependencies": {
-    "solid-js": "^1.9.21",
-    "vite": "^8.3.8",
-    "vite-plugin-solid": "^2.11.17"
+    "@solidjs/vite-plugin": "catalog:",
+    "@solidjs/web": "catalog:",
+    "solid-js": "catalog:",
+    "vite": "catalog:"
   }
 }
