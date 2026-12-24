@@ -105,6 +105,29 @@ describe('worker analyzer', () => {
     expect(workers.every((w) => w.terminate.mock.calls.length === 1)).toBe(true);
   });
 
+  it('rejects valid results produced with different transform settings', async () => {
+    const worker = new FakeWorker();
+    const analyzer = createWorkerAnalyzer({
+      createWorker: () => worker as unknown as Worker,
+    });
+    const wrongPlans = [
+      { ...plan.stft, fftSize: 8, windowLength: 8 },
+      { ...plan.stft, hopSize: 1 },
+      { ...plan.stft, precision: 'float64' as const },
+      { ...plan.stft, window: 'hann-periodic' as const },
+    ];
+    for (const [index, settings] of wrongPlans.entries()) {
+      const result = analyzer.analyze(pcm, plan);
+      worker.send(
+        response(index + 1, {
+          type: 'result',
+          result: powerSpectrogram(stft(pcm, settings)),
+        }),
+      );
+      await expect(result).rejects.toThrow('protocol');
+    }
+  });
+
   it('rejects malformed responses and reconstructs remote errors', async () => {
     const worker = new FakeWorker();
     const analyzer = createWorkerAnalyzer({

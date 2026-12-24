@@ -113,6 +113,7 @@ function matchesResult(
   plan: WorkerAnalysisPlan,
   value: unknown,
   source: PcmSignal,
+  block?: { readonly startFrame: number; readonly frameCount: number },
 ): boolean {
   if (
     !record(plan) ||
@@ -125,7 +126,16 @@ function matchesResult(
   }
 
   const { precision, channels, shape } = value;
-  if (precision !== 'float32' && precision !== 'float64') {
+  const expectedPrecision =
+    'stft' in plan
+      ? plan.stft.precision
+      : plan.output === 'rms'
+        ? plan.rms.precision
+        : source.precision;
+  if (
+    (precision !== 'float32' && precision !== 'float64') ||
+    precision !== expectedPrecision
+  ) {
     return false;
   }
 
@@ -134,7 +144,14 @@ function matchesResult(
     return (
       typeof count === 'number' &&
       Number.isSafeInteger(count) &&
-      count >= 0 &&
+      count ===
+        Math.min(
+          plan.waveform.bucketCount,
+          (plan.waveform.endFrame ?? source.frameCount) - (plan.waveform.startFrame ?? 0),
+        ) &&
+      value.sourceFrameCount === source.frameCount &&
+      value.startFrame === (plan.waveform.startFrame ?? 0) &&
+      value.endFrame === (plan.waveform.endFrame ?? source.frameCount) &&
       hasBuffer(value.bucketEdges, 'float64', count + 1) &&
       Array.from(channels).every(
         (channel) =>
@@ -173,6 +190,78 @@ function matchesResult(
     !Number.isSafeInteger(bins) ||
     bins < 1 ||
     !Number.isSafeInteger(frames * bins)
+  ) {
+    return false;
+  }
+
+  const settings = 'stft' in plan ? plan.stft : plan.rms;
+  const expectedFrames =
+    block?.frameCount ?? Math.ceil(source.frameCount / settings.hopSize);
+  const axes = value.axes;
+  const configuration = value.configuration;
+  if (
+    frames !== expectedFrames ||
+    !record(axes) ||
+    !record(axes.time) ||
+    axes.time.start !==
+      (block?.startFrame ?? 0) * (settings.hopSize / source.sampleRate) ||
+    axes.time.step !== settings.hopSize / source.sampleRate ||
+    axes.time.unit !== 'seconds' ||
+    !record(configuration)
+  ) {
+    return false;
+  }
+
+  const stftConfiguration =
+    plan.output === 'stft' || plan.output === 'magnitude' || plan.output === 'power'
+      ? configuration
+      : configuration.stft;
+  if ('stft' in plan) {
+    if (
+      !record(stftConfiguration) ||
+      stftConfiguration.fftSize !== plan.stft.fftSize ||
+      stftConfiguration.windowLength !== plan.stft.windowLength ||
+      stftConfiguration.hopSize !== plan.stft.hopSize ||
+      stftConfiguration.window !== plan.stft.window ||
+      ((plan.output === 'stft' ||
+        plan.output === 'magnitude' ||
+        plan.output === 'power') &&
+        bins !== plan.stft.fftSize / 2 + 1) ||
+      (plan.output === 'mel' && bins !== plan.mel.bandCount) ||
+      (plan.output === 'mfcc' && bins !== plan.mfcc.coefficientCount)
+    ) {
+      return false;
+    }
+    if (plan.output === 'mel' || plan.output === 'mfcc') {
+      const mel = configuration.mel;
+      if (
+        !record(mel) ||
+        mel.bandCount !== plan.mel.bandCount ||
+        mel.minFrequency !== plan.mel.minFrequency ||
+        mel.maxFrequency !== plan.mel.maxFrequency ||
+        mel.scale !== plan.mel.scale ||
+        mel.normalization !== plan.mel.normalization
+      ) {
+        return false;
+      }
+    }
+    if (
+      plan.output === 'stft' ||
+      plan.output === 'magnitude' ||
+      plan.output === 'power'
+    ) {
+      if (
+        !record(axes.frequency) ||
+        axes.frequency.start !== 0 ||
+        axes.frequency.step !== source.sampleRate / plan.stft.fftSize ||
+        axes.frequency.unit !== 'hertz'
+      ) {
+        return false;
+      }
+    }
+  } else if (
+    configuration.windowLength !== plan.rms.windowLength ||
+    configuration.hopSize !== plan.rms.hopSize
   ) {
     return false;
   }
@@ -325,7 +414,7 @@ function createInternalWorkerAnalyzer(options: WorkerAnalyzerOptions = {}) {
           }
         } else if (
           message.type === 'result' &&
-          matchesResult(job, message.result, input) &&
+          matchesResult(job, message.result, input, runOptions.block) &&
           (!runOptions.block ||
             (record(message.result) &&
               record(message.result.shape) &&
