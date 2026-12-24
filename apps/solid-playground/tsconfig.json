@@ -18,5 +18,5 @@
       "@spectral/player": ["../../packages/player/src/index.ts"]
     }
   },
-  "include": ["src", "../shared"]
+  "include": ["src", "test", "../shared"]
 }

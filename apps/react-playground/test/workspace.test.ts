@@ -176,10 +176,12 @@ describe('workspace selectors', () => {
 
   it('preserves display control fallback values', () => {
     const controller = createController();
-    const display = controller.getSnapshot().display;
+    controller.setColorMap([
+      { position: 0, color: [0, 0, 0, 255] },
+      { position: 1, color: [255, 255, 255, 255] },
+    ]);
     const custom = {
-      ...display,
-      colorMapDefinition: display.colorMap,
+      ...controller.getSnapshot().display,
       intensity: undefined,
     };
     expect(displayControls(custom, 'viridis')).toMatchObject({

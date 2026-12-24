@@ -17,5 +17,5 @@
       "@spectral/player": ["../../packages/player/src/index.ts"]
     }
   },
-  "include": ["src", "vite.config.ts", "../shared"]
+  "include": ["src", "test", "vite.config.ts", "../shared"]
 }
