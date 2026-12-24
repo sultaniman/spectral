@@ -73,7 +73,10 @@ const disconnectPlayer = connectPlayer(player, controller, {
 });
 const sourceSession = createSourceSession({ controller, player, mode: 'spectrogram' });
 sourceSession.loadSample();
-const annotationWorkspace = createAnnotationWorkspace(controller);
+const annotationWorkspace = createAnnotationWorkspace(controller, {
+  confirmDiscardDraft: () =>
+    window.confirm('Discard unsaved annotation changes? Save or export them first.'),
+});
 const annotationAnchors = createAnnotationAnchors();
 
 /** Bind player controls to the current workspace selection. */

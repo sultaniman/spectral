@@ -63,7 +63,11 @@ export function AnnotationWorkspace(props: {
   const sourceId = createSpectralSelector((state) => state.sourceId);
   const selection = createSpectralSelector((state) => state.selections.at(-1));
   const bounds = createSpectralSelector(
-    annotationSourceBounds,
+    (snapshot) =>
+      annotationSourceBounds(
+        snapshot,
+        snapshot.annotations.find((item) => item.id === snapshot.activeAnnotationId),
+      ),
     (a, b) =>
       a.durationSeconds === b.durationSeconds &&
       a.maxFrequencyHz === b.maxFrequencyHz &&
@@ -271,7 +275,9 @@ export function AnnotationWorkspace(props: {
         onImport={() => fileInput?.click()}
         onExport={() => {
           const document = props.workspace.exportCollection();
-          if (document) downloadAnnotationDocument(document);
+          if (!document) return;
+          downloadAnnotationDocument(document);
+          props.workspace.acknowledgeCollectionExport();
         }}
       />
       <input

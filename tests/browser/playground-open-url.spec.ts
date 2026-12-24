@@ -98,8 +98,13 @@ test('Solid annotations keeps the current recording when URL replacement is canc
   const origin = await servePlayground(page, 'solid', true);
   await page.goto(`${origin}/annotations`);
   const panel = page.getByRole('region', { name: 'Annotations', exact: true });
-  const samples = panel.getByRole('heading', { name: 'Annotations (4)' });
-  await expect(samples).toBeVisible();
+  await expect(panel.getByRole('heading', { name: 'Annotations (4)' })).toBeVisible();
+  await panel.getByRole('button', { name: 'Add', exact: true }).click();
+  const editor = page.getByRole('form', { name: 'Annotation editor' });
+  await editor.getByLabel('Label', { exact: true }).fill('Keep this annotation');
+  await editor.getByRole('button', { name: 'Create', exact: true }).click();
+  const added = panel.getByRole('button', { name: /^Keep this annotation/ });
+  await expect(added).toBeVisible();
 
   let fetches = 0;
   await page.route(remoteUrl, async (route) => {
@@ -118,7 +123,7 @@ test('Solid annotations keeps the current recording when URL replacement is canc
   await Promise.all([confirmation, submitUrl(page, remoteUrl)]);
 
   expect(fetches).toBe(0);
-  await expect(samples).toBeVisible();
+  await expect(added).toBeVisible();
   await expect(page.locator('.studio-header strong')).toHaveText('Harmonic study.wav');
 
   page.once('dialog', (confirmationDialog) => confirmationDialog.accept());

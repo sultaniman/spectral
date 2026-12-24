@@ -21,10 +21,10 @@ const signal: PcmSignal = {
   sampleUnit: null,
 };
 
-function setup() {
+function setup(confirmDiscardDraft = () => true) {
   const controller = createController();
   controller.setSource(signal, sourceId);
-  const workspace = createAnnotationWorkspace(controller);
+  const workspace = createAnnotationWorkspace(controller, { confirmDiscardDraft });
   return { controller, workspace };
 }
 
@@ -247,6 +247,7 @@ describe('annotation workspace', () => {
     const first = marker('urn:test:first');
     const second = marker('urn:test:second');
     controller.setAnnotations([first, second]);
+    workspace.acceptCurrentCollection();
     workspace.beginEdit(first.id);
     workspace.setDraft({ ...workspace.getSnapshot().draft!, label: 'Unsaved' });
     workspace.selectAnnotation(second.id, 'waveform');
@@ -274,6 +275,116 @@ describe('annotation workspace', () => {
     expect(workspace.getSnapshot().draft).toBeUndefined();
     expect(controller.getSnapshot().annotationPreview).toBeUndefined();
     expect(controller.getSnapshot().annotations).toEqual([]);
+  });
+
+  it('tracks collection changes against an accepted value baseline, including removals and reversions', () => {
+    const { workspace, controller } = setup();
+    const first = marker('urn:test:first');
+    const second = marker('urn:test:second');
+    controller.setAnnotations([first, second]);
+    workspace.acceptCurrentCollection();
+    expect(workspace.hasUnsavedAnnotations()).toBe(false);
+
+    controller.removeAnnotation(second.id);
+    expect(workspace.hasUnsavedAnnotations()).toBe(true);
+    controller.addAnnotation(second);
+    expect(workspace.hasUnsavedAnnotations()).toBe(false);
+
+    const edited = { ...second, body: { value: 'Edited' } };
+    controller.updateAnnotation(edited);
+    expect(workspace.hasUnsavedAnnotations()).toBe(true);
+    controller.updateAnnotation(second);
+    expect(workspace.hasUnsavedAnnotations()).toBe(false);
+
+    const added = marker('urn:test:added');
+    controller.addAnnotation(added);
+    expect(workspace.hasUnsavedAnnotations()).toBe(true);
+    controller.removeAnnotation(added.id);
+    expect(workspace.hasUnsavedAnnotations()).toBe(false);
+  });
+
+  it('acknowledges only committed collection export while keeping a changed draft dirty', () => {
+    const { workspace, controller } = setup();
+    controller.addAnnotation(marker('urn:test:exported'));
+    workspace.beginNew();
+    workspace.setDraft({ ...workspace.getSnapshot().draft!, label: 'Unsaved draft' });
+
+    workspace.acknowledgeCollectionExport();
+    expect(workspace.hasUnsavedAnnotations()).toBe(true);
+    workspace.cancel();
+    expect(workspace.hasUnsavedAnnotations()).toBe(false);
+  });
+
+  it('keeps raw invalid draft edits dirty and blocks replacement before controller focus or preview changes', () => {
+    let confirmations = 0;
+    const { workspace, controller } = setup(() => {
+      confirmations++;
+      return false;
+    });
+    const first = marker('urn:test:first');
+    const second = marker('urn:test:second');
+    controller.setAnnotations([first, second]);
+    workspace.acceptCurrentCollection();
+    workspace.beginEdit(first.id);
+    const originalDraft = workspace.getSnapshot().draft!;
+    const originalPreview = controller.getSnapshot().annotationPreview;
+    workspace.setDraft({ ...originalDraft, startSeconds: '' });
+    expect(workspace.hasUnsavedAnnotations()).toBe(true);
+    expect(controller.getSnapshot().annotationPreview).toBe(originalPreview);
+
+    workspace.selectAnnotation(second.id, 'waveform');
+    workspace.beginEdit(second.id, 'waveform');
+    workspace.beginNew();
+    workspace.resizeAnnotation({
+      annotationId: second.id,
+      viewId: 'waveform',
+      type: 'start',
+      region: second.region,
+    });
+    expect(confirmations).toBe(4);
+    expect(controller.getSnapshot().activeAnnotationId).toBe(first.id);
+    expect(controller.getSnapshot().annotationPreview).toBe(originalPreview);
+    expect(workspace.getSnapshot().draft).toMatchObject({ startSeconds: '' });
+
+    workspace.setDraft(originalDraft);
+    expect(workspace.hasUnsavedAnnotations()).toBe(false);
+    workspace.selectAnnotation(second.id, 'waveform');
+    expect(confirmations).toBe(4);
+    expect(workspace.getSnapshot().draft).toBeUndefined();
+    expect(controller.getSnapshot().activeAnnotationId).toBe(second.id);
+  });
+
+  it('imports off-display frequency bands and preserves them when editing their other fields', async () => {
+    const controller = createController();
+    const source: PcmSignal = {
+      ...signal,
+      channels: [new Float32Array(44_100)],
+      frameCount: 44_100,
+      sampleRate: 44_100,
+    };
+    controller.setSource(source, sourceId);
+    const workspace = createAnnotationWorkspace(controller);
+    const offDisplay = createAnnotation({
+      id: 'urn:test:off-display',
+      source: sourceId,
+      region: {
+        kind: 'frequency-range',
+        frequencyHz: { min: 22_400, max: 23_000 },
+      },
+    });
+
+    await workspace.importFile(file(exportWebAnnotation(offDisplay)));
+    expect(controller.getSnapshot().annotations).toEqual([offDisplay]);
+    expect(workspace.getSnapshot().status).toContain('Imported 1.');
+
+    workspace.beginEdit(offDisplay.id);
+    workspace.setDraft({ ...workspace.getSnapshot().draft!, label: 'Preserved band' });
+    expect(workspace.save()).toBe(true);
+    expect(controller.getSnapshot().annotations[0]).toMatchObject({
+      id: offDisplay.id,
+      region: offDisplay.region,
+      body: { value: 'Preserved band' },
+    });
   });
 
   it('reveals an off-screen marker using the timeline without changing playback or selections', () => {

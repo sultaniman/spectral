@@ -103,8 +103,11 @@ Use **Import** and **Export** in the panel for Web Annotation JSON-LD files. Imp
 report duplicates, unsupported records and mismatched sources. Original imported documents
 remain available for download, and edited imports export in the canonical profile. Reopen
 the same audio bytes from a file or URL on a browser with SHA-256 support to reimport the
-corresponding annotations. Export annotations before replacing the recording, or cancel
-the replacement prompt to continue editing.
+corresponding annotations. Imported frequency bounds survive differences in browser decode
+rates. Plots show the portion within the current frequency range.
+
+Export changes before replacing a recording or leaving an annotation workspace in the
+Solid playground. Cancel the warning to keep working on the current edits.
 
 ## Long recordings
 

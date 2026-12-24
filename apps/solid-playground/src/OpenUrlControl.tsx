@@ -31,7 +31,9 @@ export function OpenUrlControl(props: {
         Open URL
       </Button>
       <dialog
-        ref={dialog}
+        ref={(element) => {
+          dialog = element;
+        }}
         class={shell.openUrlDialog}
         aria-label="Open audio from URL"
         data-audio-url-dialog=""

@@ -12,7 +12,6 @@ import {
   AnnotationPanel,
   Button,
   usePlotContext,
-  useSpectralController,
   useSpectralSelector,
 } from '@spectral/react';
 import type { AnnotationPlayback } from '@spectral/player';
@@ -89,7 +88,9 @@ export function WorkspaceAnnotationPanel({
 
   function exportCollection() {
     const document = workspace.exportCollection();
-    if (document) downloadAnnotationDocument(document);
+    if (!document) return;
+    downloadAnnotationDocument(document);
+    workspace.acknowledgeCollectionExport();
   }
 
   return (
@@ -172,7 +173,12 @@ export function WorkspaceAnnotationPopover({
   workspaceElement: RefObject<HTMLDivElement | null>;
 }) {
   const editor = useSyncExternalStore(workspace.subscribe, workspace.getSnapshot);
-  const controller = useSpectralController();
+  const bounds = useSpectralSelector((snapshot) => {
+    const annotation = snapshot.annotations.find(
+      (item) => item.id === snapshot.activeAnnotationId,
+    );
+    return annotationSourceBounds(snapshot, annotation);
+  });
   const hasSelection = useSpectralSelector((snapshot) => snapshot.selections.length > 0);
   const content = useRef<HTMLDivElement>(null);
   const getAnchorRect = useCallback(() => {
@@ -255,7 +261,7 @@ export function WorkspaceAnnotationPopover({
             <AnnotationEditor
               key={editor.editingId ?? 'new'}
               draft={editor.draft}
-              bounds={annotationSourceBounds(controller.getSnapshot())}
+              bounds={bounds}
               error={editor.status || undefined}
               warning={editor.canonicalWarning}
               onChange={workspace.setDraft}

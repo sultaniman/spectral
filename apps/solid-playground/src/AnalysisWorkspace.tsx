@@ -1,5 +1,6 @@
 /** Own the Solid analysis workspace and its playback and analysis session. */
 import { createSignal, For, onSettled, Show } from 'solid-js';
+import { useBeforeLeave } from '@solidjs/router';
 import { createController } from '@spectral/controller';
 import {
   connectPlayer,
@@ -62,10 +63,22 @@ function WorkspaceContent(props: {
   );
   const c = useSpectralController();
   const player = usePlayer();
-  const annotationWorkspace = createAnnotationWorkspace(c());
+  const annotationWorkspace = createAnnotationWorkspace(c(), {
+    confirmDiscardDraft: () =>
+      window.confirm('Discard unsaved annotation changes? Save or export them first.'),
+  });
   const annotationAnchors = createAnnotationAnchors();
-  let workspaceElement: HTMLDivElement | undefined;
+  let workspaceElement!: HTMLDivElement;
   let annotationTrigger: HTMLElement | undefined;
+  useBeforeLeave((event) => {
+    if (event.defaultPrevented || !annotationWorkspace.hasUnsavedAnnotations()) return;
+    if (
+      !window.confirm(
+        'Leave this page? Unsaved annotations and drafts will be discarded. Cancel to export them first.',
+      )
+    )
+      event.preventDefault();
+  });
   const annotationInteraction: AnnotationInteractionOptions = {
     onSelect: annotationWorkspace.selectAnnotation,
     onResize: (event) => {
@@ -168,6 +181,7 @@ function WorkspaceContent(props: {
       c().setActiveAnnotation(
         annotations.find(({ region }) => region.kind === 'time-frequency')?.id,
       );
+      annotationWorkspace.acceptCurrentCollection();
     }
   }
 
@@ -274,7 +288,12 @@ function WorkspaceContent(props: {
           {error() || analysisError()}
         </p>
       </Show>
-      <div class={`workspace ${workspaceStyles.workspace}`} ref={workspaceElement}>
+      <div
+        class={`workspace ${workspaceStyles.workspace}`}
+        ref={(element) => {
+          workspaceElement = element;
+        }}
+      >
         <div class={`main-column ${workspaceStyles.mainColumn}`}>
           <section
             class={`timeline-panel ${workspaceStyles.timelinePanel}`}

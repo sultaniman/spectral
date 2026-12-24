@@ -55,19 +55,34 @@ export interface AnnotationWorkspace {
   getAnchorAnnotation(): Annotation | undefined;
   importFile(file: File): Promise<void>;
   exportCollection(): JsonObject | undefined;
+  acceptCurrentCollection(): void;
+  acknowledgeCollectionExport(): void;
   exportOriginal(id: string): JsonObject | undefined;
   hasUnsavedAnnotations(): boolean;
   dispose(): void;
 }
 
+/** Host confirmation used before replacing a changed annotation draft. */
+export interface AnnotationWorkspaceOptions {
+  readonly confirmDiscardDraft?: () => boolean;
+}
+
 /** Determine editor limits from the actual source, independent of plot zoom and display scales. */
 export function annotationSourceBounds(
   snapshot: ControllerSnapshot,
+  annotation?: Annotation,
 ): AnnotationDraftBounds {
   const { source, sourceDurationSeconds } = snapshot;
+  const annotationFrequency =
+    annotation?.region && 'frequencyHz' in annotation.region
+      ? annotation.region.frequencyHz.max
+      : undefined;
   return {
     durationSeconds: sourceDurationSeconds,
-    maxFrequencyHz: source ? source.sampleRate / 2 : undefined,
+    maxFrequencyHz:
+      source === undefined
+        ? annotationFrequency
+        : Math.max(source.sampleRate / 2, annotationFrequency ?? 0),
     channelCount: source
       ? 'channels' in source
         ? source.channels.length
@@ -240,14 +255,18 @@ function revealRegion(controller: SpectralController, region: AnnotationRegion):
 /** Create and own one local annotation workspace per recording workspace. */
 export function createAnnotationWorkspace(
   controller: SpectralController,
+  options: AnnotationWorkspaceOptions = {},
 ): AnnotationWorkspace {
   const listeners = new Set<() => void>();
   const provenance = new Map<string, ImportedWebAnnotation>();
   const originalDocuments = new Map<string, JsonObject>();
   let originalSequence = 0;
   let current = controller.getSnapshot();
+  let collectionBaseline = current.annotations.map(exportWebAnnotation);
+  let originalBaselineIds = new Set<string>();
   let revision = 0;
   let disposed = false;
+  let draftBaseline: AnnotationDraft | undefined;
   let resize:
     | {
         annotationId: string;
@@ -265,7 +284,7 @@ export function createAnnotationWorkspace(
   function publish(patch: Partial<AnnotationWorkspaceSnapshot>): void {
     if (disposed) return;
     snapshot = Object.freeze({ ...snapshot, ...patch });
-    for (const listener of [...listeners]) {
+    for (const listener of Array.from(listeners)) {
       if (!listeners.has(listener)) continue;
       try {
         listener();
@@ -290,6 +309,63 @@ export function createAnnotationWorkspace(
       : undefined;
   }
 
+  function sameDraft(left: AnnotationDraft, right: AnnotationDraft): boolean {
+    return (
+      left.kind === right.kind &&
+      left.label === right.label &&
+      left.startSeconds === right.startSeconds &&
+      left.endSeconds === right.endSeconds &&
+      left.minFrequencyHz === right.minFrequencyHz &&
+      left.maxFrequencyHz === right.maxFrequencyHz &&
+      left.channelIndex === right.channelIndex &&
+      left.color === right.color
+    );
+  }
+
+  function draftIsDirty(): boolean {
+    return (
+      snapshot.draft !== undefined &&
+      draftBaseline !== undefined &&
+      !sameDraft(snapshot.draft, draftBaseline)
+    );
+  }
+
+  function collectionMatchesBaseline(): boolean {
+    const annotations = controller.getSnapshot().annotations;
+    return (
+      annotations.length === collectionBaseline.length &&
+      annotations.every((annotation, index) =>
+        sameJson(exportWebAnnotation(annotation), collectionBaseline[index]!),
+      )
+    );
+  }
+
+  function canReplaceDraft(): boolean {
+    if (!draftIsDirty()) return true;
+    return options.confirmDiscardDraft?.() ?? false;
+  }
+
+  function recordCollectionBaseline(acknowledgeRepresentedOriginals: boolean): void {
+    const annotations = controller.getSnapshot().annotations;
+    collectionBaseline = annotations.map(exportWebAnnotation);
+    originalBaselineIds = new Set(
+      acknowledgeRepresentedOriginals
+        ? snapshot.originals
+            .filter(({ annotationId }) => {
+              if (!annotationId) return false;
+              const record = provenance.get(annotationId);
+              const annotation = annotations.find((item) => item.id === annotationId);
+              return (
+                record?.annotation !== undefined &&
+                annotation !== undefined &&
+                sameAnnotation(record.annotation, annotation)
+              );
+            })
+            .map(({ id }) => id)
+        : [],
+    );
+  }
+
   const unsubscribe = controller.subscribe(() => {
     const next = controller.getSnapshot();
     const changedSource =
@@ -301,6 +377,9 @@ export function createAnnotationWorkspace(
       resize = undefined;
       provenance.clear();
       originalDocuments.clear();
+      collectionBaseline = next.annotations.map(exportWebAnnotation);
+      originalBaselineIds.clear();
+      draftBaseline = undefined;
       publish({
         draft: undefined,
         editingId: undefined,
@@ -360,7 +439,7 @@ export function createAnnotationWorkspace(
       draft,
       current.sourceId!,
       seed,
-      annotationSourceBounds(current),
+      annotationSourceBounds(current, previous),
     );
   }
 
@@ -387,19 +466,22 @@ export function createAnnotationWorkspace(
       if (replace) controller.setAnnotationPreview(previous);
     }
 
-    if (request === revision && !disposed)
+    if (request === revision && !disposed) {
+      if (replace) draftBaseline = Object.freeze({ ...draft });
       publish({
         draft: Object.freeze({ ...draft }),
         editingId,
         preferredViewId,
         status: '',
       });
+    }
   }
 
   function closeDraft(status = '', preferredViewId?: string): void {
     if (disposed) return;
     const request = revision;
     resize = undefined;
+    draftBaseline = undefined;
     controller.setAnnotationPreview(undefined);
     if (request === revision && !disposed)
       publish({
@@ -420,6 +502,7 @@ export function createAnnotationWorkspace(
       (current.activeAnnotationId === annotation.id
         ? snapshot.preferredViewId
         : undefined);
+    if (snapshot.editingId !== id && !canReplaceDraft()) return;
     const request = revision;
     controller.setActiveAnnotation(annotation.id);
     if (request !== revision || disposed) return;
@@ -441,10 +524,11 @@ export function createAnnotationWorkspace(
     const preferred =
       viewId ??
       (current.activeAnnotationId === id ? snapshot.preferredViewId : undefined);
+    if (snapshot.editingId !== id && !canReplaceDraft()) return;
     controller.setActiveAnnotation(id);
     if (request !== revision || disposed) return;
 
-    // Switching records discards an unsaved draft so the active highlight and editor stay in sync.
+    // Switching records closes a clean or confirmed draft before synchronizing the active row.
     if (snapshot.draft && snapshot.editingId !== id) closeDraft('', preferred);
     else if (snapshot.preferredViewId !== preferred)
       publish({ preferredViewId: preferred });
@@ -558,10 +642,10 @@ export function createAnnotationWorkspace(
           reason = 'duplicate';
         } else {
           try {
-            annotationDraftRegion(
-              createAnnotationDraft(annotation),
-              annotationSourceBounds(state),
-            );
+            annotationDraftRegion(createAnnotationDraft(annotation), {
+              durationSeconds: state.sourceDurationSeconds,
+              channelCount: annotationSourceBounds(state).channelCount,
+            });
             added.push(annotation);
             ids.add(annotation.id);
             provenance.set(annotation.id, record);
@@ -604,6 +688,7 @@ export function createAnnotationWorkspace(
     },
     beginNew(fromSelection = false, channelIndex, viewId) {
       if (disposed || !current.sourceId) return;
+      if (!canReplaceDraft()) return;
       const state = controller.getSnapshot();
       const bounds = annotationSourceBounds(state);
       const start = state.playback.timeSeconds;
@@ -636,12 +721,10 @@ export function createAnnotationWorkspace(
       if (snapshot.draft) applyDraft(draft, snapshot.editingId, snapshot.preferredViewId);
     },
     useSelection(channelIndex, viewId) {
-      if (snapshot.draft)
-        applyDraft(
-          selectedBounds(snapshot.draft, current, channelIndex),
-          snapshot.editingId,
-          viewId ?? snapshot.preferredViewId,
-        );
+      if (!snapshot.draft) return;
+      const next = selectedBounds(snapshot.draft, current, channelIndex);
+      if (!sameDraft(next, snapshot.draft) && !canReplaceDraft()) return;
+      applyDraft(next, snapshot.editingId, viewId ?? snapshot.preferredViewId);
     },
     save() {
       const { draft, editingId } = snapshot;
@@ -705,15 +788,21 @@ export function createAnnotationWorkspace(
       const id = current.sourceId + ':annotations';
       return exportWebAnnotationCollection({ id, pageId: id + ':page', items });
     },
+    acceptCurrentCollection() {
+      if (!disposed) recordCollectionBaseline(false);
+    },
+    acknowledgeCollectionExport() {
+      if (!disposed) recordCollectionBaseline(true);
+    },
     exportOriginal(id) {
       const original = originalDocuments.get(id);
       return original === undefined ? undefined : structuredClone(original);
     },
     hasUnsavedAnnotations() {
       return (
-        current.annotations.length > 0 ||
-        snapshot.originals.length > 0 ||
-        snapshot.draft !== undefined
+        !collectionMatchesBaseline() ||
+        snapshot.originals.some(({ id }) => !originalBaselineIds.has(id)) ||
+        draftIsDirty()
       );
     },
     dispose() {

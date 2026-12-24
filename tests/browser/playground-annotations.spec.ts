@@ -423,6 +423,39 @@ for (const framework of ['react', 'solid'] as const) {
   });
 }
 
+test('Solid annotated route guards changed drafts on navigation and leaves seeded annotations alone', async ({
+  page,
+}) => {
+  const errors = await openWorkspace(page, 'solid');
+  const panel = page.getByRole('region', { name: 'Annotations', exact: true });
+  const editor = page.getByRole('form', { name: 'Annotation editor' });
+  const annotationsLink = page.getByRole('link', { name: 'Annotations', exact: true });
+  const analysisLink = page.getByRole('link', { name: 'Analysis', exact: true });
+
+  await annotationsLink.click();
+  await expect(panel.getByRole('heading', { name: /Annotations/ })).toHaveText(
+    'Annotations (4)',
+  );
+  await analysisLink.click();
+  await annotationsLink.click();
+
+  await panel.getByRole('button', { name: /^First note/ }).click();
+  await panel.getByRole('button', { name: 'Edit selected', exact: true }).click();
+  await editor.getByLabel('Label', { exact: true }).fill('Committed cue');
+  await editor.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(panel.getByRole('button', { name: /^Committed cue/ })).toBeVisible();
+
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await analysisLink.click();
+  await expect(annotationsLink).toHaveAttribute('aria-current', 'page');
+  await expect(panel.getByRole('button', { name: /^Committed cue/ })).toBeVisible();
+
+  page.once('dialog', (dialog) => dialog.accept());
+  await analysisLink.click();
+  await expect(analysisLink).toHaveAttribute('aria-current', 'page');
+  expect(errors).toEqual([]);
+});
+
 test.describe('touch annotation controls', () => {
   test.use({ hasTouch: true });
 
