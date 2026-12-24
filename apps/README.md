@@ -66,3 +66,11 @@ waveform envelopes and overviews in bounded blocks.
 
 For app code, see the [browser examples](browser-example/README.md). To measure
 performance, use the [browser benchmark](benchmarks/README.md).
+
+## Playground code
+
+Both framework apps keep route entry points in `src/routes`. Look in `src/analysis` for
+the analysis and annotation workspaces, `src/player` for the standalone plots and playback
+controls, and `src/studio` for the header and navigation. The shared workspace provides
+the sessions, recording actions, and display helpers used by both apps.
+[Playground feature structure](../docs/adr/playground-feature-structure.md)
