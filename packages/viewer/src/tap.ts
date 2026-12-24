@@ -13,6 +13,8 @@ interface Tap {
 /** Recognize two stationary primary-pointer taps without consuming selection or pan drags. */
 export function bindPlotTap(plot: HTMLElement, onDoubleTap: () => void) {
   const win = plot.ownerDocument.defaultView!;
+  // Run after the plot's pointerup handlers, even when selection is rebound.
+  const releaseTarget = plot.parentElement!;
   let pressed: (Tap & { pointerId: number }) | undefined;
   let previous: Tap | undefined;
   let clearTimer: number | undefined;
@@ -51,6 +53,8 @@ export function bindPlotTap(plot: HTMLElement, onDoubleTap: () => void) {
 
   /** Recognize a second nearby tap within the allowed interval. */
   function up(event: PointerEvent) {
+    if (!event.composedPath().includes(plot)) return;
+
     move(event);
     if (pressed?.pointerId !== event.pointerId) return;
     const tap = pressed;
@@ -84,7 +88,7 @@ export function bindPlotTap(plot: HTMLElement, onDoubleTap: () => void) {
 
   plot.addEventListener('pointerdown', down, true);
   plot.addEventListener('pointermove', move, true);
-  plot.addEventListener('pointerup', up);
+  releaseTarget.addEventListener('pointerup', up);
   plot.addEventListener('pointercancel', cancel);
 
   return {
@@ -103,7 +107,7 @@ export function bindPlotTap(plot: HTMLElement, onDoubleTap: () => void) {
       cancelClear();
       plot.removeEventListener('pointerdown', down, true);
       plot.removeEventListener('pointermove', move, true);
-      plot.removeEventListener('pointerup', up);
+      releaseTarget.removeEventListener('pointerup', up);
       plot.removeEventListener('pointercancel', cancel);
     },
   };
