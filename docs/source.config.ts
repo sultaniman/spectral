@@ -22,6 +22,7 @@ const guideSources: Readonly<Record<string, string>> = {
 const localRoutes: Readonly<Record<string, string>> = {
   'apps/benchmarks/README.md': '/docs/reference/benchmarks/',
   'apps/browser-example/README.md': '/docs/reference/browser-example/',
+  'docs/content/installation.mdx': '/docs/installation/',
   'docs/integration.md': '/docs/browser/',
   'docs/react-integration.md': '/docs/react/',
   'docs/solid-integration.md': '/docs/solid/',

@@ -1,0 +1,43 @@
+---
+title: Installation
+description: Install Spectral for browser, React, Solid, or lower-level APIs.
+---
+
+## Browser tools
+
+For sessions, playback, and plots:
+
+```sh
+pnpm add @spectrals/browser
+```
+
+## Framework bindings
+
+For the file-backed React example:
+
+```sh
+pnpm add @spectrals/react
+```
+
+React and React DOM 19 are required peer dependencies.
+
+For the file-backed Solid example:
+
+```sh
+pnpm add @spectrals/solid
+```
+
+Solid 2 and `@solidjs/web` are required peer dependencies.
+
+Each framework package exports `createBrowserSession` for opening recordings and
+connecting playback and plots.
+
+## Individual packages
+
+Install lower-level packages independently. For example, to analyze decoded samples:
+
+```sh
+pnpm add @spectrals/core
+```
+
+See the [package reference](/docs/reference/) for other options.

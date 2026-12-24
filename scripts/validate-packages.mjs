@@ -108,6 +108,87 @@ async function checkWorker(consumer) {
   }
 }
 
+async function checkFrameworkSession(consumer) {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.route('http://spectral.test/**', (route) => {
+      const pathname = new URL(route.request().url()).pathname;
+      const file = pathname === '/' ? 'index.html' : pathname.slice(1);
+      return route.fulfill({ path: join(consumer, 'dist', file) });
+    });
+    await page.goto('http://spectral.test/');
+    await page.waitForFunction(
+      () => typeof window.spectralLibrary?.createBrowserSession === 'function',
+    );
+    await page.evaluate(async () => {
+      const session = window.spectralLibrary.createBrowserSession();
+      let unmount;
+      try {
+        if (
+          !session.controller ||
+          !session.player ||
+          typeof session.setSource !== 'function'
+        )
+          throw new Error('Invalid browser session');
+
+        const host = document.createElement('div');
+        host.style.cssText = 'width: 500px; height: 160px';
+        document.body.append(host);
+        unmount = window.mountFrameworkViewer(host, session.controller);
+
+        const samples = 2048;
+        const bytes = new ArrayBuffer(44 + samples * 2);
+        const view = new DataView(bytes);
+        const text = (offset, value) => {
+          for (let i = 0; i < value.length; i++)
+            view.setUint8(offset + i, value.charCodeAt(i));
+        };
+        text(0, 'RIFF');
+        view.setUint32(4, bytes.byteLength - 8, true);
+        text(8, 'WAVE');
+        text(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, 8000, true);
+        view.setUint32(28, 16000, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        text(36, 'data');
+        view.setUint32(40, samples * 2, true);
+
+        const release = session.attachPlot('spectrogram');
+        await session.setSource(new File([bytes], 'silence.wav', { type: 'audio/wav' }));
+        const deadline = Date.now() + 10000;
+        while (Date.now() < deadline) {
+          const state = session.controller.getSnapshot();
+          if (state.result || state.tiled) break;
+          if (session.getSnapshot().error || state.analysis.status === 'error')
+            throw new Error(session.getSnapshot().error || String(state.analysis.error));
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        if (
+          !session.controller.getSnapshot().result &&
+          !session.controller.getSnapshot().tiled
+        )
+          throw new Error('Spectrogram analysis did not finish');
+        if (!session.player.getSnapshot().source)
+          throw new Error('Recording was not loaded into the player');
+        while (!host.querySelector('svg') && Date.now() < deadline)
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        if (!host.querySelector('svg')) throw new Error('Waveform viewer did not mount');
+        release();
+      } finally {
+        unmount?.();
+        session.dispose();
+      }
+    });
+  } finally {
+    await browser.close();
+  }
+}
+
 async function checkConsumer(pkg, packed, temporary, store) {
   const consumer = join(temporary, 'consumers', pkg.name.split('/').at(-1));
   mkdirSync(consumer, { recursive: true });
@@ -117,6 +198,17 @@ async function checkConsumer(pkg, packed, temporary, store) {
     dependencies['@types/react'] = manifest(
       reactRequire.resolve('@types/react/package.json'),
     ).version;
+    dependencies.react = manifest(reactRequire.resolve('react/package.json')).version;
+    dependencies['react-dom'] = manifest(
+      reactRequire.resolve('react-dom/package.json'),
+    ).version;
+  }
+  if (pkg.name === '@spectrals/solid') {
+    for (const name of ['solid-js', '@solidjs/web']) {
+      dependencies[name] = manifest(
+        join(root, 'packages/solid/node_modules', name, 'package.json'),
+      ).version;
+    }
   }
 
   const overrides = [...packed]
@@ -141,10 +233,11 @@ async function checkConsumer(pkg, packed, temporary, store) {
     consumer,
   );
 
-  writeFileSync(
-    join(consumer, 'check.ts'),
-    `import * as library from ${JSON.stringify(pkg.name)};\nvoid library;\n`,
-  );
+  const isFramework = pkg.name === '@spectrals/react' || pkg.name === '@spectrals/solid';
+  const typeCheck = isFramework
+    ? `import { createBrowserSession, type BrowserSession, type BrowserSessionSnapshot } from ${JSON.stringify(pkg.name)};\nconst session: BrowserSession = createBrowserSession();\nconst snapshot: BrowserSessionSnapshot = session.getSnapshot();\nvoid snapshot;\n`
+    : `import * as library from ${JSON.stringify(pkg.name)};\nvoid library;\n`;
+  writeFileSync(join(consumer, 'check.ts'), typeCheck);
   run(
     process.execPath,
     [
@@ -197,6 +290,25 @@ async function checkConsumer(pkg, packed, temporary, store) {
       } finally { analyzer.dispose(); }
     };`);
   }
+  if (pkg.name === '@spectrals/react') {
+    imports.push(`import { createElement } from 'react';
+      import { createRoot } from 'react-dom/client';
+      window.mountFrameworkViewer = (host, controller) => {
+        const root = createRoot(host);
+        root.render(createElement(library.SpectralProvider, { controller },
+          createElement(library.WaveformViewer, { style: { height: 160 } })));
+        return () => root.unmount();
+      };`);
+  }
+  if (pkg.name === '@spectrals/solid') {
+    imports.push(`import { createComponent } from 'solid-js';
+      import { render } from '@solidjs/web';
+      window.mountFrameworkViewer = (host, controller) => render(
+        () => createComponent(library.SpectralProvider, {
+          controller,
+          get children() { return createComponent(library.WaveformViewer, { style: { height: '160px' } }); },
+        }), host);`);
+  }
 
   writeFileSync(join(consumer, 'main.js'), imports.join('\n'));
   writeFileSync(
@@ -211,6 +323,7 @@ async function checkConsumer(pkg, packed, temporary, store) {
   });
 
   if (pkg.name === '@spectrals/workers') await checkWorker(consumer);
+  if (isFramework) await checkFrameworkSession(consumer);
   console.log(
     `Validated ${pkg.name}: isolated types and browser bundle${pkg.name === '@spectrals/workers' ? ', including worker execution' : ''}.`,
   );

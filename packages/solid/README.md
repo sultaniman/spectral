@@ -5,6 +5,9 @@ Install with `pnpm add @spectrals/solid`.
 Solid components for playback, waveforms, spectrograms, and annotation editing. Use the
 complete viewers or compose a plot from individual parts.
 
+For the usual file-backed setup, import `createBrowserSession` from `@spectrals/solid`. It
+creates and connects the controller and player; you can also provide your own.
+
 For a file-backed app, follow the
 [Solid setup](https://github.com/sultaniman/spectral/blob/main/docs/solid-integration.md).
 

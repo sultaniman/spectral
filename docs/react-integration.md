@@ -2,15 +2,17 @@
 
 ## Play a recording
 
-After npm publication, install `@spectrals/browser` and `@spectrals/react` with
-`pnpm add @spectrals/browser @spectrals/react`. In this repository, use `workspace:*`
-dependencies and run `pnpm install` and `pnpm build` from the repository root. Create
-`Recording.tsx`.
+See the [installation guide](content/installation.mdx) for setup.
+
+### Create the recording component
+
+Create `Recording.tsx`:
 
 ```tsx
 import { useEffect, useState } from 'react';
-import { createBrowserSession, type BrowserSession } from '@spectrals/browser';
 import {
+  createBrowserSession,
+  type BrowserSession,
   PlayerProvider,
   PlayPauseButton,
   SeekSlider,
@@ -63,6 +65,8 @@ export function Recording() {
 }
 ```
 
+### Render the component
+
 Render the component from `App.tsx` or a client page. In a React Server Components app,
 add `'use client'` at the top of `Recording.tsx`.
 
@@ -73,6 +77,8 @@ export default function App() {
   return <Recording />;
 }
 ```
+
+### Open a recording
 
 Choose a file and press **Play**. The session shares one recording and playhead between
 the waveform and player. `attachPlot('waveform')` requests decoded samples. The effect

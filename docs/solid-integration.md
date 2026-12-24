@@ -2,15 +2,16 @@
 
 ## Play a recording
 
-After npm publication, install `@spectrals/browser` and `@spectrals/solid` with
-`pnpm add @spectrals/browser @spectrals/solid`. In this repository, use `workspace:*`
-dependencies and run `pnpm install` and `pnpm build` from the repository root. Create
-`Recording.tsx` in your client-rendered Solid app.
+See the [installation guide](content/installation.mdx) for setup.
+
+### Create the recording component
+
+Create `Recording.tsx` in your client-rendered Solid app:
 
 ```tsx
 import { onCleanup } from 'solid-js';
-import { createBrowserSession } from '@spectrals/browser';
 import {
+  createBrowserSession,
   PlayerProvider,
   PlayPauseButton,
   SeekSlider,
@@ -57,6 +58,8 @@ export function Recording() {
 }
 ```
 
+### Render the component
+
 Render the component from `App.tsx` or a client page. In a server-rendered app, mount
 `Recording` on the client so `createBrowserSession()` can initialize browser playback.
 
@@ -67,6 +70,8 @@ export default function App() {
   return <Recording />;
 }
 ```
+
+### Open a recording
 
 Choose a file and press **Play**. The session shares one recording and playhead between
 the waveform and player. Call `createWaveformSession` inside the component so `onCleanup`

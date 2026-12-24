@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@ark-ui/react": "catalog:",
+    "@spectrals/browser": "workspace:*",
     "@spectrals/controller": "workspace:*",
     "@spectrals/player": "workspace:*",
     "@spectrals/viewer": "workspace:*"

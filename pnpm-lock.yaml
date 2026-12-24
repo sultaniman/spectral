@@ -356,6 +356,9 @@ importers:
       '@ark-ui/react':
         specifier: 'catalog:'
         version: 5.40.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@spectrals/browser':
+        specifier: workspace:*
+        version: link:../browser
       '@spectrals/controller':
         specifier: workspace:*
         version: link:../controller
@@ -397,6 +400,9 @@ importers:
 
   packages/solid:
     dependencies:
+      '@spectrals/browser':
+        specifier: workspace:*
+        version: link:../browser
       '@spectrals/controller':
         specifier: workspace:*
         version: link:../controller

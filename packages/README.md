@@ -2,6 +2,11 @@
 
 Start with the [integration guide](../docs/integration.md) for a complete example.
 
+See the [installation guide](../docs/content/installation.mdx) for package commands and
+peer dependencies.
+
+## Package list
+
 | I want to                                                      | Package                                              |
 | -------------------------------------------------------------- | ---------------------------------------------------- |
 | Open a recording and mount a player, waveform, or spectrogram  | [Browser](browser/README.md)                         |

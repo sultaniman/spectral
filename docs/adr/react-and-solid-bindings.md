@@ -9,7 +9,13 @@ same data with the reference Canvas2D and SVG renderers.
 
 ## Decision
 
-Use private `@spectrals/react` and `@spectrals/solid` workspace packages. They borrow an
+For the usual file-backed setup, both framework packages depend on `@spectrals/browser`
+and re-export its session factory and session types. The shared session owns its
+controller and player and is disposed by the application. This gives framework users one
+direct Spectral dependency while retaining the lower-level APIs for custom ownership and
+setup.
+
+Use `@spectrals/react` and `@spectrals/solid` packages. Their bindings borrow an
 application-supplied controller. Each adapter exposes a context provider, a controller
 accessor, and a reactive snapshot API available independently of visual components.
 

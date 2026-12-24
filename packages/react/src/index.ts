@@ -1,4 +1,6 @@
 /** Public framework bindings, resource queries, controls, and composable plot parts. */
+export { createBrowserSession } from '@spectrals/browser';
+export type { BrowserSession, BrowserSessionSnapshot } from '@spectrals/browser';
 export {
   SpectralProvider,
   useSpectralController,

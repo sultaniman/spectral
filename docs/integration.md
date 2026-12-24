@@ -7,13 +7,11 @@
 | A React or Solid app                               | [React](react-integration.md) or [Solid](solid-integration.md)              |
 | An audio source that exposes bounded reads         | [Worker analysis](../packages/workers/README.md#analyze-a-source-in-chunks) |
 
-After npm publication, install the packages your app uses, for example
-`pnpm add @spectrals/browser`. In this repository, use `workspace:*` dependencies and run
-`pnpm install` and `pnpm build` from the repository root.
+See the [installation guide](content/installation.mdx) for setup.
 
 ## Mount browser tools without a framework
 
-Add `@spectrals/browser`. Put these elements on your page.
+Put these elements on your page.
 
 ```html
 <label>Audio file <input id="audio-file" type="file" accept="audio/*" /></label>

@@ -5,6 +5,9 @@ Install with `pnpm add @spectrals/react`.
 React bindings for the Spectral controller, player, and viewer. Use the complete viewers
 or compose a plot from individual parts.
 
+For the usual file-backed setup, import `createBrowserSession` from `@spectrals/react`. It
+creates and connects the controller and player; you can also provide your own.
+
 For a file-backed app, follow the
 [React setup](https://github.com/sultaniman/spectral/blob/main/docs/react-integration.md).
 

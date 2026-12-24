@@ -10,6 +10,18 @@
 Spectral is a TypeScript toolkit for audio analysis, playback, and annotation, with
 waveform and spectrogram viewers for the browser.
 
+## Install Spectral
+
+Spectral packages are being prepared for npm. After publication, choose the packages your
+app imports:
+
+- [Browser tools](docs/content/installation.mdx#browser-tools) for sessions, playback, and
+  plots.
+- [React or Solid](docs/content/installation.mdx#framework-bindings) for framework
+  components.
+- [Individual packages](docs/content/installation.mdx#individual-packages) for analysis
+  and other lower-level APIs.
+
 ## Try Spectral
 
 Use Node.js 24 and the pnpm version pinned in [`package.json`](package.json). From the
@@ -52,6 +64,3 @@ recording, use the [speech fixture](validation/audio/speech-libri1.wav).
 - [Architecture decisions](docs/adr/README.md) and the
   [product specification](docs/specs/spectral-product-and-technical-spec.md) explain the
   design and planned work.
-
-Spectral packages are being prepared for npm. In this pnpm workspace, add them to apps
-with `workspace:*` in the app's `package.json`.

@@ -22,6 +22,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@spectrals/browser": "workspace:*",
     "@spectrals/controller": "workspace:*",
     "@spectrals/core": "workspace:*",
     "@spectrals/player": "workspace:*",

@@ -7,10 +7,9 @@ analyzer for results such as STFT, MFCC, acoustic features, or waveforms.
 
 ## Analyze decoded samples
 
-Add `@spectrals/controller`, `@spectrals/core`, and `@spectrals/workers` as workspace
-dependencies for this example. Call `analyzeRecording` with decoded PCM and the
-recording's source ID. The controller returned immediately can drive your views while
-analysis runs.
+This example uses `@spectrals/controller`, `@spectrals/core`, and `@spectrals/workers`.
+Call `analyzeRecording` with decoded PCM and the recording's source ID. The controller
+returned immediately can drive your views while analysis runs.
 
 ```ts
 import { createController } from '@spectrals/controller';
