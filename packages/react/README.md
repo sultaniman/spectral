@@ -1,13 +1,12 @@
 # @spectral/react
 
-React bindings for Spectral's browser controller, player, and viewer. The adapter offers
-native external-store subscriptions, ready-made viewers, and independently composable plot
-parts and controls. It supports React 18 and 19 and is a private workspace package.
+React 18 and 19 bindings for the Spectral controller, player, and viewer. Use the complete
+viewers or compose a plot from individual parts.
 
 ## Composing a view
 
-Supply application-owned controller and player instances through providers or directly to
-individual components. For example, given an existing controller and player:
+Pass the application's controller and player through providers or to individual
+components.
 
 ```tsx
 import type { SpectralController } from '@spectral/controller';
@@ -49,25 +48,20 @@ function Workspace({
 }
 ```
 
-A player must be connected to the controller by the application for synchronized playback;
-the providers alone do not link them.
+Use `connectPlayer` to synchronize playback with the controller.
 
-`SpectrogramViewer` and `WaveformViewer` mount the default layers. For custom layouts,
-`SpectrogramRoot` and `WaveformRoot` own a plot and let children mount surfaces, axes,
-playhead, cursor, selection, annotation, and loading parts individually. Share a
-controller between roots to synchronize their state; use separate controllers for
-independent workspaces. `usePlotContext`, `usePlotSnapshot`, and `usePlotSelector` provide
-access to the enclosing root and plot state.
+`SpectrogramViewer` and `WaveformViewer` mount the default layers. Use `SpectrogramRoot`
+and `WaveformRoot` to mount each surface, axis, or overlay separately. Share a controller
+across synchronized plots. Read the enclosing root's state with `usePlotContext`,
+`usePlotSnapshot`, and `usePlotSelector`.
 
 ## Annotation controls
 
-`AnnotationPanel` and `AnnotationEditor` accept controlled props and can be mounted
-without a controller, player, or plot provider. Supply the collection and active ID to the
-panel, use `onSelect`, `onAdd`, `onEdit`, and optional import/export callbacks to handle
-actions, and bind the editor's `draft`, `onChange`, `onSave` and `onCancel` props. Use
-`createAnnotationDraft` and `annotationFromDraft` from `@spectral/annotations` to convert
-between draft inputs and committed annotation records. Numeric fields preserve fractional
-coordinates as text in the draft.
+`AnnotationPanel` and `AnnotationEditor` accept controlled props and work standalone.
+Supply the collection, active ID, and action callbacks to the panel. Bind the editor's
+`draft`, `onChange`, `onSave`, and `onCancel` props. `createAnnotationDraft` and
+`annotationFromDraft` convert between inputs and committed annotations. Draft coordinates
+remain text so editors preserve fractional input.
 
 Optional `onPlay`, `onStop`, and `onJump` callbacks provide interval playback and marker
 seeking from the annotation panel. The host supplies `playingAnnotationId` and
@@ -81,22 +75,19 @@ selection and resize gestures. See
 
 ## State and ownership
 
-`useSpectralSnapshot` and `usePlayerSnapshot` use React's `useSyncExternalStore`;
-`useSpectralSelector` and `usePlayerSelector` retain equal selections. Providers and hooks
-borrow their controller and player. `useSpectralAnalysis` exposes controller-owned data
-and explicit run, retry, and cancel actions; `useWaveform` subscribes to a borrowed
-waveform resource; `usePlayerState` exposes a borrowed player and snapshot. These hooks do
-not start work implicitly or dispose the borrowed objects. The application owns their
-disposal.
+`useSpectralSnapshot` and `usePlayerSnapshot` subscribe with React's
+`useSyncExternalStore`. `useSpectralSelector` and `usePlayerSelector` retain equal
+selections. `useSpectralAnalysis` provides analysis state and run, retry, and cancel
+actions. `useWaveform` subscribes to a waveform resource, and `usePlayerState` exposes the
+player and its snapshot. The application owns the borrowed objects and starts and disposes
+them explicitly.
 
-A plot root disposes its own plot and, for waveform roots, its waveform resource on
-unmount or identity change. Individual part unmounts release their own viewer resources. A
-convenience viewer similarly cleans up its mounted view. Unmounting these does not dispose
-the controller or player.
+Unmounting a root, viewer, or part releases the resources it created. Changing a plot
+root's identity disposes its old plot and waveform resource.
 
 Player controls include play/pause, stop, seek, time, duration, volume, mute, rate, loop,
-and status. General `Button`, `Select`, `Checkbox`, and `RangeSlider` components can also
-be used independently.
+and status. Use `Button`, `Select`, `Checkbox`, and `RangeSlider` independently of a
+player.
 
 ## Styling and verification
 

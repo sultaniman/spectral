@@ -1,10 +1,9 @@
 # @spectral/controller
 
-Headless shared state for audio sources, analysis, display, navigation, selections,
-annotations, cursor and playback. `createController` exposes a snapshot store and actions;
-views can subscribe to the same controller without depending on a framework or DOM.
-`selectAnalysisResource` and `createAnalysisActions` provide a focused analysis projection
-and actions, including tiled analysis.
+Shared audio analysis, display, navigation, selection, annotation, cursor, and playback
+state for headless and browser applications. `createController` exposes snapshots and
+actions. Use `selectAnalysisResource` and `createAnalysisActions` for dense or tiled
+analysis state and actions.
 
 ```ts
 import { createController, selectAnalysisResource } from '@spectral/controller';
@@ -18,11 +17,9 @@ unsubscribe();
 controller.dispose();
 ```
 
-Sources and result buffers are borrowed; callers retain their ownership. Replacing a
-source, cancelling or disposing invalidates active analysis. Executors receive an
-`AbortSignal` and should honor it; stale completions cannot replace current state. Tiled
-providers load viewport-driven detail and optional overviews within configured budgets.
-Unsubscribe listeners and dispose the controller when finished.
+The caller owns source and result buffers. Executors should honor their `AbortSignal`.
+Source replacement, cancellation, and disposal invalidate active analysis. Tiled providers
+load viewport detail and optional overviews within configured budgets.
 
 `setAnnotations`, `addAnnotation`, `updateAnnotation`, and `removeAnnotation` manage the
 committed collection. `setActiveAnnotation` focuses a record, and `setAnnotationPreview`
@@ -32,5 +29,4 @@ annotation state.
 
 See [headless controller](../../docs/adr/headless-controller.md),
 [shared timeline and selectors](../../docs/adr/shared-timeline-and-selectors.md), and
-[viewport-driven tile cache](../../docs/adr/viewport-driven-tile-cache.md). Package tests
-live in `test/`.
+[viewport-driven tile cache](../../docs/adr/viewport-driven-tile-cache.md).

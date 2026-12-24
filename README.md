@@ -1,37 +1,72 @@
 # Spectral
 
-Spectral is a browser-first TypeScript toolkit for parsing audio, running validated
-analysis, extracting spectral data, and building interactive visualizations.
+Spectral analyzes audio in the browser and renders waveforms and spectrograms. Use the
+TypeScript packages for analysis, playback, or annotation in your own app.
 
-The product and technical specification is in
-[docs/specs/spectral-product-and-technical-spec.md](docs/specs/spectral-product-and-technical-spec.md).
+## Quickstart
 
-See [Architecture decisions](docs/adr/README.md) for the accepted implementation
-contracts, [Terminology](docs/terminology.md) for audio, signal processing, and
-visualization definitions, and the [learning checklist](docs/plans/learning-checklist.md)
-for study topics.
+From the repository root, use Node.js 24 and pnpm 10.28.2.
 
-## Workspace
+```sh
+pnpm install --frozen-lockfile
+pnpm build
+pnpm --filter @spectral/solid-playground dev
+```
 
-- `packages/` - reusable library packages
-- `apps/` - playground, documentation, and benchmark applications
-- `validation/` - Python reference generation and numerical reports
-- `tests/` - numerical, integration, and browser-level test suites
-- `docs/adr/` - accepted architecture and numerical decisions
+Open [the Annotations playground](http://127.0.0.1:5174/annotations). Play an example
+annotation or choose **Open audio** for a local WAV or MP3. Drag on the spectrogram,
+choose **Annotate selection**, save the draft, and export the collection as JSON-LD.
+Reopen the same recording before importing its annotations.
 
-Numerical reports are generated locally from the committed fixtures and report scripts.
+For React, run `pnpm --filter @spectral/react-playground dev`. Open
+[the React playground](http://127.0.0.1:5173/). Both use the same analysis and annotation
+packages. See [playground controls](apps/README.md).
+
+## Runnable examples
+
+After `pnpm build`, run the [headless DSP example](packages/core/examples/headless.ts). It
+computes STFT and Mel results for a 1 kHz test signal and prints the peak frequencies.
+
+```sh
+node --import tsx packages/core/examples/headless.ts
+```
+
+Run the [browser integration example](apps/browser-example/README.md) to decode a local
+file, draw a worker-computed spectrogram, and download an annotation for a selected
+region.
+
+```sh
+pnpm --filter @spectral/browser-example dev
+```
+
+Open [the browser example](http://127.0.0.1:5175/) and choose a short recording. You can
+use `validation/audio/speech-libri1.wav` from this checkout.
+[Fixture attribution](validation/audio/README.md)
+
+The packages are private workspace dependencies. Build them in this checkout before
+running the examples.
+
+## Audio input
+
+The examples and playgrounds are tested in Chromium. Decoding uses Web Audio, so codec
+support depends on the browser. The browser decodes the whole file into memory. Tiled
+analysis limits analysis work and cache size after decoding.
+
+For URL playback, pass a URL to `player.setSource(url)`. To analyze audio from a URL,
+fetch the bytes and pass them to `decodeAudio`. The server must allow cross-origin fetches
+when the file is on another origin. The playground file picker opens local files. See
+[audio input and decoding](packages/audio-file/README.md).
 
 ## Development
 
-Requires pnpm 10.28.2 or a compatible pnpm 10 release.
-
 ```sh
-pnpm install
 pnpm test
 pnpm typecheck
-pnpm build
 pnpm format:check
+pnpm exec playwright install --only-shell chromium
+pnpm test:browser
 ```
 
-Workspace packages are added as their layer is implemented. Production code targets
-browser JavaScript; DOM-free packages avoid browser globals.
+See the [package guide](packages/README.md) for APIs, the
+[specification](docs/specs/spectral-product-and-technical-spec.md) for contracts and
+release criteria, and the [architecture decisions](docs/adr/README.md) for design choices.

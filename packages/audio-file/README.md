@@ -1,7 +1,7 @@
 # `@spectral/audio-file`
 
 Inspect WAV and MP3 file metadata and decode audio to planar PCM in the browser. The
-workspace package uses PCM types and validation from `@spectral/core`.
+returned PCM is ready for `@spectral/core` analysis.
 
 ```ts
 import { decodeAudio, parseAudioMetadata } from '@spectral/audio-file';
@@ -19,6 +19,22 @@ export async function analyzeFile(file: File, context: BaseAudioContext) {
     precision: 'float32',
   });
   return { metadata, pcm, spectrum };
+}
+```
+
+## Audio URLs
+
+Fetch the encoded bytes and pass them to `decodeAudio`. Cross-origin servers must allow
+the app's origin through CORS. This path reads the whole response into memory.
+
+```ts
+import { decodeAudio } from '@spectral/audio-file';
+
+export async function decodeAudioUrl(url: string | URL, context: BaseAudioContext) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Audio request failed (${response.status})`);
+
+  return decodeAudio(await response.arrayBuffer(), context);
 }
 ```
 
@@ -60,11 +76,10 @@ returns fresh channel arrays owned by the reader.
 ## Browser verification
 
 Run `pnpm build`, `pnpm exec playwright install --only-shell chromium`, then
-`pnpm test:browser`. The browser suite checks a 16-bit stereo WAV and a mono MPEG-1 Layer
-III MP3. Both sources use 44.1 kHz and decode through a 48 kHz context. The tests check
-metadata, channel order, the decoded rate, and STFT frequency peaks.
-
-Both fixtures passed on Playwright's Chromium headless shell 159.0.8154.6 on macOS arm64.
+`pnpm test:browser`. Tests verify metadata, channel order, decoded rate, and STFT peaks
+for a 16-bit stereo WAV and mono MPEG-1 Layer III MP3. The 44.1 kHz fixtures decode
+through a 48 kHz context. They passed on Chromium headless shell 159.0.8154.6 on macOS
+arm64.
 
 The test's MP3 fixture is a generated 750 Hz tone. Recreate it with FFmpeg and
 `libmp3lame`.

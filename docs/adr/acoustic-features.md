@@ -11,10 +11,8 @@ explicit.
 
 ## Context
 
-Users need numerical feature values that can be compared and visualized independently of a
-spectrogram renderer. Feature definitions vary by library, particularly the spectral
-weighting, distance norm, windowing and zero-frame behavior. Recording these choices
-prevents accidental convention changes.
+Applications need feature values independently of rendering. Libraries differ in spectral
+weighting, distance norms, windowing, and zero-frame behavior.
 
 ## Numerical conventions
 

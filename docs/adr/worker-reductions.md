@@ -11,11 +11,10 @@ drawing.
 
 ## Decision
 
-Each reduction uses one dedicated analysis worker for its complete job. A caller supplies
-bounded PCM blocks sequentially, awaiting acknowledgement before requesting and
-transferring the next block. The worker retains only the reduction accumulators and the
-current block's intermediate results. At completion it transfers the compact result
-buffers and the client terminates the worker.
+Each reduction uses one dedicated worker. The caller waits for the worker to acknowledge
+each bounded PCM block before reading and transferring the next. The worker retains only
+the reduction accumulators and the current block's intermediate results. At completion it
+transfers the compact result buffers and the client terminates the worker.
 
 Spectrogram overview jobs retain the original transform plan, scalar or decibel quantity,
 precision, and absolute frame coordinates. Each computed STFT block updates the maximum

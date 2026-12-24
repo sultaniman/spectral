@@ -13,9 +13,8 @@ consume either the numerical envelope or the projected bars.
 
 An overview waveform must keep short transients visible when many samples fit in one
 display column. Bucket minima and maxima preserve those extremes and retain polarity for
-scientific readouts. Keeping the time and geometry calculations in shared code lets a
-waveform line up with a spectrogram and gives framework bindings the same data as the
-built-in renderer.
+scientific readouts. Shared time coordinates align the waveform with the spectrogram.
+Framework bindings and the built-in renderer use the same projected data.
 
 The [worker-side reduction decision](worker-reductions.md) extends the same envelope
 conventions to bounded asynchronous extraction in the browser viewer.
@@ -48,9 +47,8 @@ source, which lets it share a time range with a padded spectrogram.
 viewport, and applies the gap within each visible portion. The vertical scale is symmetric
 around zero and uses an explicit positive amplitude limit. Peak mode centers each bar at
 zero using the larger absolute extremum. Signed mode draws from the minimum to the
-maximum. Display clipping, minimum height, and corner radii affect geometry only. If the
-view changes substantially, extract a fresh envelope for its intersecting frames so
-clipped edge buckets reflect the current view at sample resolution.
+maximum. Clipping, minimum height, and corner radii affect geometry only. Extract a new
+envelope for the visible frames when edge buckets need sample-accurate extrema.
 
 ### SVG output
 

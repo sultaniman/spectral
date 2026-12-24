@@ -6,7 +6,7 @@
 
 `mfcc` accepts a precomputed [Mel power spectrogram in decibels](mel-spectrogram.md),
 applies the orthonormal type-II discrete cosine transform across its Mel bands, and
-retains the explicitly requested prefix of coefficients beginning at zero.
+returns the requested number of coefficients starting at zero.
 
 ## Context
 

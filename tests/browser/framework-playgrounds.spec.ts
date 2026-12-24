@@ -17,10 +17,13 @@ test('solid shared layout stays mounted across routes', async ({ page }) => {
     'aria-current',
     'page',
   );
+  await expect(page.getByRole('heading', { name: 'Player & waveform' })).toBeVisible();
   await expect(header).toHaveAttribute('data-persistent', 'header');
   await expect(nav).toHaveAttribute('data-persistent', 'nav');
   await expect(page.getByRole('combobox', { name: 'Theme' })).toHaveValue('light');
-  await page.locator('input[type="file"]').setInputFiles({
+  const fileInput = header.getByLabel('Open audio', { exact: true });
+  await expect(fileInput).toBeEnabled();
+  await fileInput.setInputFiles({
     name: `${'recording-'.repeat(20)}tone.wav`,
     mimeType: 'audio/wav',
     buffer: audioFile(),
@@ -54,6 +57,7 @@ test('solid shared layout stays mounted across routes', async ({ page }) => {
   await expect(nav).toHaveAttribute('data-persistent', 'nav');
   await expect(page.getByRole('combobox', { name: 'Theme' })).toHaveValue('light');
   await expect(fileName).not.toHaveText(`${'recording-'.repeat(20)}tone.wav`);
+  await expect(page.getByTestId('analysis-status')).toBeVisible();
   await page.getByRole('button', { name: 'Load sample' }).click();
   await expect(page.getByTestId('analysis-status')).toContainText('ready');
 });

@@ -1,24 +1,17 @@
 # Playground shared code
 
-This private workspace package supplies browser-only source sessions, sample audio, worker
-analysis selection, workspace helpers, waveform presets, and styles to the React and Solid
-playgrounds. Import the named subpaths in `package.json`; it is not a public library entry
-point. The source session borrows its controller and player, so each application owns and
-disposes them. Local recording IDs use an SHA-256 digest of the encoded file when the
-browser exposes the digest API, with a session-only fallback.
+The React and Solid playgrounds share source sessions, sample audio, worker selection,
+waveform presets, and styles through the subpaths in `package.json`. Each app owns and
+disposes the controller and player. Local recording IDs use the SHA-256 digest of the
+encoded file when available, with a session-only fallback.
 
-The annotation workspace owns form drafts and imported document provenance while the
-controller owns the committed annotations and active ID. Its source guard clears draft and
-interchange state when the recording changes. The anchor registry borrows mounted plot
-handles and elements to project draft regions into viewport-relative popover anchors. The
-playgrounds use `createAnnotationPlayback` from `@spectral/player` for annotation playback
-and marker navigation.
+The annotation workspace clears drafts and imported originals when the recording changes.
+The controller owns committed annotations and the active ID. The anchor registry projects
+draft regions through mounted plots to position the editor. `createAnnotationPlayback`
+handles interval playback and marker navigation.
 
-`playground.css` layers the playground theme and base styles after the Spectral component
-styles. The CSS modules style workspace regions without coupling them to either framework.
-Theme selection updates the document root; spectrogram palette selection remains
-independent.
+`playground.css` applies the theme and base styles after the Spectral component styles.
+Theme selection updates the document root. The spectrogram palette is independent.
 
-Run the applications and see their feature and interaction guide in
-[the playground README](../README.md). Run shared session tests from the workspace root
-with `pnpm exec vitest run apps/shared/test`.
+See the [playground guide](../README.md). Run shared tests from the workspace root with
+`pnpm exec vitest run apps/shared/test`.

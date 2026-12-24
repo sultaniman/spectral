@@ -1,9 +1,8 @@
 # @spectral/render-canvas
 
-Canvas2D reference rendering for spectrogram read models. `drawSpectrogram` combines a
-visualization model, viewport, intensity mapper, and color map;
-`calculateCanvasDimensions` and `resizeCanvas` manage backing-store dimensions. An
-optional bounded `createSpectrogramRasterCache` reuses raster columns across draws.
+`drawSpectrogram` renders a model, viewport, intensity mapper, and color map to Canvas2D.
+`calculateCanvasDimensions` and `resizeCanvas` size the backing store. Use
+`createSpectrogramRasterCache` to reuse raster columns across draws within a byte budget.
 
 ```ts
 import { calculateCanvasDimensions, resizeCanvas } from '@spectral/render-canvas';
@@ -16,15 +15,14 @@ const dimensions = calculateCanvasDimensions({
 resizeCanvas(canvas, dimensions);
 ```
 
-The caller owns the canvas, model, input buffers, and cache lifecycle. Keep borrowed model
-buffers stable while drawing and caching. Clear or replace the cache when modifying data
-in place; identity-based cache keys assume stable values. Cache contents are bounded and
-may be evicted. Backing-store sizing checks an RGBA budget, defaulting to 128 MiB.
+The caller owns the canvas, model, buffers, and cache. Clear or replace the cache after
+modifying data in place because cache keys use buffer identity. The default RGBA backing
+store budget is 128 MiB.
 
-The renderer maps time left to right and high frequencies to the top, sampling each
-backing pixel at its center. Narrow peaks may be skipped when zoomed out. Missing display
-values remain transparent; an optional model overview can fill missing detail. A
-zero-frame model clears the bitmap.
+The renderer maps time left to right and high frequencies to the top. Sampling backing
+pixel centers can skip narrow peaks at wide zoom levels. A model overview can fill missing
+detail. The renderer leaves other missing values transparent and clears a zero-frame
+model.
 
 See the [Canvas2D renderer](../../docs/adr/canvas2d-spectrogram-renderer.md),
 [raster cache](../../docs/adr/canvas2d-raster-cache.md), and

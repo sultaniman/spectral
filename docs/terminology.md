@@ -7,10 +7,8 @@
   channel arrays (`PcmSignal`).
 - **Sample** - A single amplitude measurement from one audio channel at a particular
   instant.
-- **Sample frame** - The group of samples taken at the same instant, one per channel. A
-  stereo sample frame contains two samples.
-- **Sample rate** - The number of sample frames per second, measured in hertz (Hz). At 48
-  kHz, one second contains 48,000 sample frames.
+- **Sample frame** - The samples taken at the same instant, one per channel.
+- **Sample rate** - Sample frames per second, measured in hertz (Hz).
 - **Bit depth** - The number of bits used to represent each sample in a digital audio
   encoding. For integer PCM, it determines the number of possible quantization levels.
 - **Channel** - An independent audio signal, such as the left or right signal in stereo
@@ -41,10 +39,9 @@
   components.
 - **DFT (discrete Fourier transform)** - A mathematical transform that decomposes a finite
   sequence of samples into complex frequency coefficients.
-- **FFT (fast Fourier transform)** - An efficient algorithm for computing the DFT.
-  Spectral uses a radix-2 FFT with power-of-two transform sizes.
-- **IFFT (inverse fast Fourier transform)** - An efficient algorithm for reconstructing
-  samples from DFT coefficients.
+- **FFT (fast Fourier transform)** - An algorithm for computing the DFT. Spectral uses a
+  radix-2 FFT with power-of-two transform sizes.
+- **IFFT (inverse fast Fourier transform)** - Reconstructs samples from DFT coefficients.
 - **FFT size (`fftSize`)** - The number of samples in the DFT input after padding. The
   spacing between frequency bins is `sampleRate / fftSize` Hz.
 - **Frequency bin** - A discrete frequency represented by a DFT coefficient. Bin `k` has
@@ -56,8 +53,8 @@
 - **Phase** - The angular offset of a frequency component, measured in radians or degrees.
 - **One-sided spectrum** - The nonnegative-frequency portion of the spectrum of a
   real-valued signal. Spectral retains `fftSize / 2 + 1` bins, including DC and Nyquist.
-- **STFT (short-time Fourier transform)** - A sequence of Fourier transforms computed over
-  successive windows of a signal, revealing how its frequency content changes over time.
+- **STFT (short-time Fourier transform)** - Fourier transforms over successive windows of
+  a signal.
 - **Analysis frame** - A segment of audio processed as one unit by a transform or feature
   extractor. An STFT analysis frame produces one spectrum.
 - **Window length (`windowLength`)** - The number of input samples included in each
@@ -130,8 +127,7 @@
 - **Cepstrum** - A representation derived by applying a transform to a logarithmic
   spectrum, useful for describing its spectral shape.
 - **MFCC (Mel-frequency cepstral coefficient)** - A coefficient obtained by applying a DCT
-  to log-Mel band values. The lower-order coefficients describe broad spectral shape and
-  are widely used in speech and audio analysis.
+  to log-Mel band values. Lower-order coefficients describe broad spectral shape.
 
 [Mel spectrogram design](adr/mel-spectrogram.md) | [MFCC design](adr/mfcc.md)
 

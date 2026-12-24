@@ -11,9 +11,8 @@ through custom React, Solid, and future framework components.
 The private `@spectral/player` package exposes `createPlayer()`, a browser playback
 transport using an owned `HTMLAudioElement`. It accepts a browser-playable URL or encoded
 `Blob`, including a local `File`. For local files the transport creates and releases
-object URLs. Playback uses the browser's media clock and native seeking rather than
-re-encoding decoded PCM. Web Audio decoding and numerical analysis remain separate from
-the transport.
+object URLs. The transport plays the encoded source using the browser's media clock and
+native seeking. Web Audio decoding and numerical analysis run separately.
 
 The player exposes a cached snapshot and subscriptions along with `setSource`, `play`,
 `pause`, `stop`, `seek`, volume, mute, playback rate, loop, and disposal actions. The
@@ -39,14 +38,13 @@ interval after a pause.
 stores and synchronizes the media clock and controller playback state. Controller seek and
 playing actions control the connected transport. The connection stops old playback on
 analysis source replacement while the application supplies the matching encoded resource.
-Optional playback following preserves the viewport's width and frequency range while
-moving its time range to reveal the playback position. This naturally triggers
-viewport-driven tiled analysis. With `followSelection`, committing or resizing a selection
-during playback applies its time bounds immediately. Playback continues within the range,
-moves to the start when earlier, and pauses at the end when later unless loop is enabled.
-Clearing the selection releases the bounds. All playgrounds enable this option.
-Disconnection removes subscriptions, while the application's owner disposes the player and
-controller.
+Optional playback following shifts the viewport to reveal the playhead, preserving its
+width and frequency range. The new viewport requests its tiles. With `followSelection`,
+committing or resizing a selection during playback applies its time bounds immediately.
+Playback continues within the range, moves to the start when earlier, and pauses at the
+end when later unless loop is enabled. Clearing the selection releases the bounds. All
+playgrounds enable this option. Disconnection removes subscriptions, while the
+application's owner disposes the player and controller.
 
 `followSelection` also accepts a callback so a host may suspend selection following while
 playing a separate interval. `createAnnotationPlayback(player, controller)` provides this

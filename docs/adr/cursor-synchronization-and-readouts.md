@@ -4,11 +4,10 @@
 
 ## Decision
 
-Keep cursor coordinates in `@spectral/visualization` as a small readonly value with the
-originating view ID, time in seconds, and an optional frequency in hertz. The application
-owns the current cursor and can share it through the future controller and framework
-bindings. Use the existing coordinate scales to invert pointer positions and project the
-shared cursor into each plot.
+Keep cursor coordinates in `@spectral/visualization` as a readonly value with the
+originating view ID, time in seconds, and optional frequency in hertz. Applications own
+the cursor and can share it through the controller and framework bindings. Each plot uses
+its scales to convert pointer positions and project the shared cursor.
 
 `@spectral/render-svg` provides a browser pointer binding and a crosshair renderer for
 both Canvas and SVG plots.

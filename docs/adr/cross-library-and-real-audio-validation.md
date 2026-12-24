@@ -4,20 +4,18 @@
 
 ## Decision
 
-Retain the existing deterministic NumPy and SciPy fixtures for individual transforms. Add
-a complementary comparison suite using
+Retain the deterministic NumPy and SciPy fixtures for individual transforms. Compare the
+public analysis pipeline against
 [librosa 0.11.0](https://librosa.org/doc/0.11.0/index.html) and SciPy 1.15.3 on synthetic
-signals and excerpts of real recordings. Compare the public analysis pipeline using both
-Float32 and Float64 storage.
+signals and recording excerpts, with Float32 and Float64 storage.
 
 ## Context
 
 The existing [STFT](core-and-stft.md), [scalar spectra](magnitude-and-power.md),
 [decibel](decibel-conversion.md), [Mel](mel-spectrogram.md), [MFCC](mfcc.md), and
-[acoustic feature](acoustic-features.md) fixtures describe Spectral's mathematical
-conventions. A second library implementation provides an independent comparison for these
-definitions. Real recordings introduce natural spectral variation and changing energy
-across frames.
+[acoustic feature](acoustic-features.md) fixtures record Spectral’s numerical conventions.
+Independent library implementations check those conventions on recordings with varying
+spectra and energy.
 
 ## Reference conventions
 

@@ -1,9 +1,8 @@
 # @spectral/player
 
-Browser media transport independent of the visualization. `createPlayer` exposes playback,
-seeking, volume, looping, playback ranges and snapshots. `connectPlayer` optionally
-synchronizes a player with a shared controller; control-policy exports provide common
-labels, formatting and action decisions for UI adapters.
+Browser transport for playback, seeking, volume, loops, and bounded time ranges.
+`connectPlayer` synchronizes playback with a controller. UI adapters can share control
+labels, formatting, and action policy through the package exports.
 
 ```ts
 import { createPlayer, connectPlayer } from '@spectral/player';
@@ -19,10 +18,9 @@ player.dispose();
 controller.dispose();
 ```
 
-The player owns its audio element and any object URL it creates for a blob; the caller
-retains the original source. The connection borrows both stores and returns an unsubscribe
-function; disconnecting does not dispose either. Dispose the player to release its media
-resources and listeners. Playback can reject under browser autoplay policy.
+The player owns its audio element and creates and revokes blob URLs. The caller owns the
+original source and disposes both stores after disconnecting. Call `play()` from a user
+gesture to meet browser autoplay requirements.
 
 ## Annotation playback
 
@@ -68,5 +66,4 @@ React and Solid `AnnotationPanel` components accept `play`, `stop`, and `jump` a
 `onPlay`, `onStop`, and `onJump`, with `playingAnnotationId` and `disabled` from the
 snapshot mapped to `playingAnnotationId` and `playbackDisabled`.
 
-See [composable audio player](../../docs/adr/composable-audio-player.md). Package tests
-live in `test/`.
+See [composable audio player](../../docs/adr/composable-audio-player.md).

@@ -27,9 +27,8 @@ The playgrounds enable `overview.prefetch` for tiled recordings. The controller 
 independently bounded overview job alongside the detail tile queue, keeps it running
 through viewport changes, and publishes it as soon as it is complete. Detail tiles remain
 visible while both jobs progress. The combined analysis status becomes ready once the
-overview and current detail tiles are available. This makes the overview available for
-rapid zooming and for missing detail tiles as soon as the reduction finishes. Background
-overview failure leaves detail analysis available, and a wide view may retry the overview.
+overview and current detail tiles are available. If the overview fails, detail analysis
+continues and a wide view can retry the overview.
 
 Wheel-enabled viewers render the available overview consistently during rapid viewport
 changes, then restore detail after 100 ms of inactivity. This avoids switching repeatedly

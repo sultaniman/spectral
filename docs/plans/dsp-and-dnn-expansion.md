@@ -2,25 +2,13 @@
 
 **Status** Proposed implementation plan.
 
-Source specification:
-[Spectral product and technical specification](../specs/spectral-product-and-technical-spec.md).
-Related roadmap:
-[composable audio visualization components](component-building-blocks.md).
+Add browser DSP for reproducible model inputs and let applications project timestamped
+model outputs into existing audio views. Downstream applications choose the training or
+inference runtime. The same numerical APIs serve direct callers and workers.
 
-The [audio engineering and measurement plan](audio-engineering-and-measurement.md) builds
-on these DSP primitives for calibrated metering, recording quality review, critical
-listening, reference comparisons and non-destructive processing.
-
-## Goal
-
-Extend Spectral into a browser-native audio preprocessing and DSP toolkit. Applications
-should be able to compose numerical operations, extract reproducible inputs for deep
-neural networks (DNNs), inspect intermediate representations, and synchronize model
-outputs with existing audio visualizations.
-
-The same numerical operations must be usable in headless DSP workflows, worker jobs, model
-adapters, and interactive applications. Model training and inference can be supplied by
-downstream applications through their chosen runtime.
+See the [product specification](../specs/spectral-product-and-technical-spec.md),
+[component plan](component-building-blocks.md), and
+[measurement plan](audio-engineering-and-measurement.md).
 
 ## Current foundation
 
@@ -63,19 +51,16 @@ flowchart TD
 - Extend `packages/workers` with execution adapters once the corresponding core operations
   have defined chunk and state semantics. Reuse cancellation, transferable buffers,
   backpressure and bounded execution.
-- Keep model-specific profiles, tensor preparation and runtime adapters in a logical
-  interoperability layer. Evaluate an independently consumable package when concrete
-  consumers justify one. Any runtime integration is optional and depends on the numerical
-  layer.
+- Keep model profiles, tensor preparation, and optional runtime adapters above `core`.
+  Split them into a package when downstream use warrants it.
 - Use `packages/visualization` for numerical projections and `packages/viewer` for browser
   plot lifecycles. React and Solid consume the same contracts through the
   [component building-block plan](component-building-blocks.md).
 - Preserve source-relative seconds, channel identity, units, effective configuration and
   precision throughout the pipeline. Document resampling delays, padding, segment offsets
   and any mapping from output frames to source time.
-- Retain explicit buffer ownership. Each output declares whether it borrows, copies or
-  transfers storage. Apply memory limits to intermediate buffers as well as result
-  buffers, and bound the number of concurrent jobs.
+- State whether outputs borrow, copy, or transfer buffers. Bound intermediate and result
+  storage and concurrent jobs.
 
 ### Frequency range semantics
 
@@ -165,7 +150,7 @@ reproducible values and time coordinates, using an in-memory or bounded source p
 - [ ] **Pre-emphasis, DC removal and quality measurements.** Provide configurable
       pre-emphasis and DC removal. Add clipping counts, peak and RMS summaries, and SNR
       estimates when a noise reference or estimation method is available. Verify known
-      synthetic inputs and clearly identify the analysis method.
+      synthetic inputs and record the analysis method.
 
 **Checkpoint** Signal preprocessing is reusable without a viewer. Whole-record statistics
 use a suitable two-pass source or supplied statistics when bounded execution is requested.
@@ -406,10 +391,8 @@ capability stable.
 | Tensor exports and batch execution    | Profile and buffer ownership contracts                             |
 | Feature plots and prediction overlays | Corresponding result contracts and shared component contexts       |
 
-The next implementation milestone is channel handling and resampling. It establishes a
-reusable signal preparation path for both raw-waveform DNNs and conventional spectral
-analysis. Fourier compatibility and independent spectral feature work can advance in
-parallel after the relevant contracts have been defined.
+Start with channel selection, mixing, and resampling. Fourier compatibility can proceed
+using the existing complex STFT contract.
 
 ## References
 

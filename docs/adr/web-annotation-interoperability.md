@@ -17,7 +17,7 @@ display scale changes, and different analysis parameters. Standard temporal frag
 already express audio intervals. Frequency and point markers need additional terms with
 defined units and channel semantics.
 
-The following libraries were evaluated.
+### Alternatives considered
 
 - [Annotorious](https://annotorious.dev/guides/data-model/) provides an image annotation
   model and W3C image adapter. Its geometric target model is suited to image coordinates.

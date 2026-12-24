@@ -4,11 +4,10 @@
 
 ## Decision
 
-Generate labeled ticks in `@spectral/visualization` using the same coordinate scales as
-the plot. Each tick exposes its numerical value, projected position, and label. Use
-`drawAxis` from `@spectral/render-svg` to draw the baseline, tick marks, and labels inside
-a caller-owned SVG group. Applications can use the same tick records for custom React,
-Solid, Canvas, or other visuals.
+Generate ticks in `@spectral/visualization` with the plot's coordinate scales. Each tick
+has a value, position, and label. `drawAxis` from `@spectral/render-svg` draws the
+baseline, tick marks, and labels in a caller-owned SVG group. Custom visuals can use the
+tick records directly.
 
 ## Context
 

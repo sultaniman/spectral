@@ -11,9 +11,8 @@ the caller, which can later share it with a controller or multiple custom views.
 
 ## Context
 
-Zoom and pan must feel consistent on linear, logarithmic and Mel displays while the stored
-viewport remains meaningful in physical coordinates. Dense rendering should also find the
-cells intersecting the visible range without scanning the full spectrum.
+Zoom and pan use linear, logarithmic, or Mel display coordinates. Store the viewport in
+seconds and hertz, and find visible cells without scanning the full spectrum.
 
 ## Consequences
 

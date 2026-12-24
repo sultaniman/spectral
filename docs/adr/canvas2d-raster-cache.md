@@ -4,9 +4,8 @@
 
 The reference [Canvas2D renderer](canvas2d-spectrogram-renderer.md) maps each
 backing-pixel center to an existing analysis frame and frequency bin. Browser benchmarks
-recorded spectrogram content redraws of approximately 23–27 ms at P95. The rasterizer
-repeatedly resolved the same data frame, and the viewer sometimes redrew on analysis
-progress even when its visible buffers had stayed the same.
+recorded P95 spectrogram redraws of about 23–27 ms. The rasterizer resolved data frames
+repeatedly. Analysis progress sometimes triggered redraws with unchanged visible buffers.
 
 ## Decision
 
@@ -25,9 +24,8 @@ reference.
 Applications may create a `SpectrogramRasterCache` and pass it to `drawSpectrogram`. The
 cache retains colored columns indexed by weak identity of the source value array and frame
 offset. It holds a single active intensity, palette and frequency-row mapping. Changes to
-that mapping clear cached columns. Time navigation can reuse columns whenever it samples
-the same source frame. Missing columns are never retained, so newly arrived tile data is
-immediately eligible for rendering.
+that mapping clear cached columns. Time navigation can reuse columns for the same source
+frame. The cache skips missing columns so it can render tile data as soon as it arrives.
 
 Cached borrowed values, intensity mappings and color maps must stay stable under their
 respective identities. A custom visual that changes one in place must clear its cache

@@ -1,8 +1,7 @@
 # @spectral/visualization
 
 Renderer-independent models for waveform and spectrogram display, viewport navigation,
-axes, ticks, color mapping, cursors, selections, and annotation projection. The package
-does not draw or manage interaction state.
+axes, ticks, color mapping, cursors, selections, and annotation projection.
 
 ```ts
 import { createLinearScale, createTimeTicks } from '@spectral/visualization';
@@ -24,12 +23,11 @@ resize handles, with frequency-only regions spanning the view's time domain.
 
 `createSpectrogramModel` borrows the result and buffers, which must stay alive and
 unchanged. `createTiledSpectrogramModel` snapshots tile records but borrows their results
-and buffers; exact queries return no value for unloaded cells. An optional overview
-supplies display values and is not an exact numerical readout. Mel axes borrow their
-coordinate arrays. The package snapshots color stops and returns new lookup tables.
+and buffers. Exact queries return `undefined` for unloaded cells. An optional overview
+supplies reduced values for display. Mel axes borrow their coordinate arrays. The package
+copies color stops and returns new lookup tables.
 
 See the [coordinate model](../../docs/adr/visualization-coordinate-model.md),
 [viewport navigation](../../docs/adr/viewport-navigation.md),
 [color mapping](../../docs/adr/intensity-and-color-mapping.md), and
-[selection](../../docs/adr/time-and-time-frequency-selections.md) decisions. Package tests
-live in [test](test/).
+[selection](../../docs/adr/time-and-time-frequency-selections.md) decisions.

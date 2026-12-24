@@ -21,9 +21,9 @@ support shared styling recipes.
 
 Use `@ark-ui/react` and `@ark-ui/solid` within the corresponding framework binding
 packages for complex controls, including sliders, multi-thumb ranges, custom selects,
-menus and popovers. Use native HTML elements for simple buttons, inputs and readouts.
-Select compatible Ark UI releases when implementing the components, retaining the existing
-React 18/19 and Solid 1.x targets.
+menus and popovers. Use native HTML elements for buttons, inputs, and readouts. Select
+compatible Ark UI releases when implementing the components, retaining the existing React
+18/19 and Solid 1.x targets.
 
 The Spectral controller and player remain the authoritative sources of playback, analysis,
 display and interaction values. Bind controlled Ark UI components to their actions and
@@ -48,11 +48,10 @@ UI nonmodal popover, using projected source coordinates as a virtual anchor. The
 renderer and `AnnotationLayer` own annotation geometry and appearance, and the form owns
 only its controlled draft inputs and validation feedback.
 
-Plot roots can opt into annotation selection and resize gestures through
-`annotationInteraction`. The playgrounds route those events into the same editor draft
-used by the numeric inputs. The annotation layer projects the controller's transient
-preview and the active interval's resize handles, while ordinary selection gestures and
-playback retain their existing behavior.
+Plot roots can opt into annotation selection and resizing through `annotationInteraction`.
+The playgrounds use one draft for plot gestures and numeric inputs. The annotation layer
+draws the controller’s preview and active resize handles. Selection gestures and playback
+stay independent of the draft.
 
 Use CSS for HTML and SVG presentation. Use typed rendering/display options for raster
 pixel appearance and shared geometry. Resolve any theme-derived raster settings at the

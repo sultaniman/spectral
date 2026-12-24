@@ -93,22 +93,20 @@ and playing flag and clamps the position to the known source duration. The
 [composable audio player decision](composable-audio-player.md) describes the optional
 transport and two-way synchronization.
 
-Annotation collections support `setAnnotations`, `addAnnotation`, `updateAnnotation`, and
-`removeAnnotation` through the same validated snapshot path. `setActiveAnnotation` sets a
-separate identifier for focus across linked plots and annotation panels. Source
-replacement and removal of the active record clear that identifier. Selection, annotation
-focus, and playback retain independent lifetimes.
+`setAnnotations`, `addAnnotation`, `updateAnnotation`, and `removeAnnotation` publish
+validated annotation collections. `setActiveAnnotation` stores the annotation ID that
+plots and panels use for focus. Replacing the source or removing the active record clears
+that ID. Selection, annotation focus, and playback retain independent lifetimes.
 
 `setAnnotationPreview` publishes the validated temporary annotation shown in place of its
 committed record, or as the draft of a new record. The original annotation collection
 remains available to subscribers and interchange code. Applications clear the preview on
 save or cancellation, and source replacement clears it with the other interaction state.
 
-Subscriptions provide render invalidation. Consumers can compare result, viewport,
-channel, and display references to decide when to redraw the data plots, while interaction
-updates redraw the relevant overlays. `dispose()` invalidates analysis, publishes a
-terminal snapshot, releases source and result references, and removes subscriptions. It is
-idempotent. Subsequent mutations are rejected.
+Compare result, viewport, channel, and display references to decide when to redraw data
+plots. Interaction changes redraw their overlays. `dispose()` invalidates analysis,
+publishes a terminal snapshot, releases source and result references, and removes
+subscriptions. It is idempotent. Subsequent mutations are rejected.
 
 ## Verification
 

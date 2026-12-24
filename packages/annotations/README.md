@@ -22,12 +22,11 @@ const document = exportWebAnnotation(annotation);
 const imported = importWebAnnotation(document);
 ```
 
-`createAnnotation` validates and snapshots a region, optional body, motivation and color.
-If no ID is supplied, it generates a UUID using browser cryptographic randomness. Regions
-can be time points, time ranges, frequency ranges, or time-frequency ranges; frequency
-regions may identify a channel. `annotationRegionFromSelection` converts a time or
-time-frequency selection. Ranges must be finite, nonnegative, and nonempty; IDs and
-sources must be absolute IRIs.
+`createAnnotation` validates and copies the input. Omit the ID to generate a UUID using
+browser cryptographic randomness. Regions can be time points, time ranges, frequency
+ranges, or time-frequency ranges. Frequency regions may specify a channel.
+`annotationRegionFromSelection` converts time and time-frequency selections. Use finite,
+nonnegative, nonempty ranges and absolute IRIs for the ID and source.
 
 The optional color is a six-digit RGB hex string normalized to uppercase. Omit it to use
 the renderer's default theme color. `createAnnotationDraft(annotation)` initializes
@@ -40,13 +39,11 @@ React or Solid adapter. `createAnnotationPlayback` in
 [@spectral/player](../player/README.md#annotation-playback) handles interval playback and
 marker navigation from committed annotations.
 
-`importWebAnnotation` preserves a copy of the input document and exposes an `annotation`
-only when its context and selectors can be interpreted safely. Unsupported documents can
-therefore round-trip without an invented native region. Import never fetches a remote
-JSON-LD context. `exportWebAnnotation` serializes native values or copies preserved
-documents, retaining inherited context. Corresponding page and collection import/export
-functions support embedded pages and preserve imported documents. Inputs and returned
-document snapshots are copied; callers own the returned values.
+`importWebAnnotation` copies the input document and interprets supported contexts and
+selectors offline. Export the imported record to preserve its document and inherited
+context, including unsupported selectors. Export the native `annotation` to produce the
+canonical profile. Page and collection functions also handle embedded pages. The caller
+owns the returned copies.
 
 The adapter recognizes the canonical namespace and companion context, as well as legacy
 Markdown-based namespace terms. Native exports include the canonical inline context for

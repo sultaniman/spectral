@@ -20,12 +20,12 @@ source has no spectral result. The renderer-independent `createTimeNavigation` h
 with the existing [viewport model](viewport-navigation.md).
 
 Keep `sourceDurationSeconds` separate from the displayed range, which can include
-transform padding. When analysis arrives or the applicable domain changes, preserve the
-current time window where possible and clamp it to valid bounds. An untouched full-source
-view expands to the full spectral extent on first result. A replacement with the same
-explicit source identity preserves the window where possible. A different or absent
-identity retains the source reset policy. Tiled analysis follows the shared viewport after
-a time navigation action. An unknown or empty domain has no time range.
+transform padding. Preserve the time window within valid bounds when analysis arrives or
+the domain changes. An untouched full-source view expands to the full spectral extent on
+the first result. Replacing the source preserves the window where it fits if the explicit
+source ID matches. A different or absent source ID resets the window. Time navigation
+updates tile requests through the shared viewport. An unknown or empty domain has no time
+range.
 
 Add `useSpectralSelector` and `usePlayerSelector` to the React binding, and
 `createSpectralSelector` and `createPlayerSelector` to Solid. Each accepts a snapshot

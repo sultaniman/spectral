@@ -1,9 +1,13 @@
 # Browser tests
 
-The browser TypeScript configuration checks Playwright specifications and shared test
-helpers. The React and Solid fixture sources are compiled separately by Vite during the
-tests, using their respective framework JSX settings. They are excluded from the shared
-TypeScript configuration because the two JSX transforms require different settings.
+From the repository root:
 
-Run `pnpm exec tsc --noEmit -p tests/browser/tsconfig.json` to check the specifications
-and helpers.
+```sh
+pnpm build
+pnpm exec playwright install --only-shell chromium
+pnpm test:browser
+pnpm exec tsc --noEmit -p tests/browser/tsconfig.json
+```
+
+The TypeScript command covers specs and their helpers. Vite compiles React and Solid
+fixtures during the tests with separate JSX settings.

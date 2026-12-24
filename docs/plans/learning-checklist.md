@@ -1,10 +1,7 @@
 # Spectral learning checklist
 
-**Current focus** Composable audio playback and transport synchronization.
-
-Check off a topic once you can explain it, work through a small example, and relate it to
-Spectral's implementation or a numerical reference. Add new topics as development
-progresses.
+Check off a topic after explaining it and reproducing an example from Spectral or a
+reference implementation.
 
 ## Audio fundamentals and ingestion
 

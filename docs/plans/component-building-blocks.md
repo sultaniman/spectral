@@ -14,27 +14,10 @@ Related decisions: [headless controller](../adr/headless-controller.md),
 
 ## Goal
 
-Provide a set of independently usable components for audio playback, waveforms,
-spectrograms, shared timeline navigation, cursor and playhead tracking, selections, and
-annotation workflows. Applications should compose their own layout, controls, visual
-styling, and custom data views through the same shared analysis and interaction contracts.
-
-Both React and Solid receive equivalent capabilities. The existing all-in-one
-`WaveformViewer` and `SpectrogramViewer` become convenient compositions of the smaller
-building blocks. The headless packages remain usable independently of any mounted visual
-component.
-
-## Current foundation
-
-| Area              | Existing implementation                                                     | Gap for composition                                                                     |
-| ----------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Analysis and data | Dense and tiled spectrograms, PCM sources, worker reductions                | Expose local view data and waveform envelope readiness to custom components             |
-| Waveform          | SVG renderer and asynchronous envelope extraction                           | Independent time navigation, explicit envelope resource and separately mountable layers |
-| Spectrogram       | Canvas2D renderer, bounded raster cache and overview fallback               | Separate raster from axes, overlays and interaction controls                            |
-| Player            | Native player, headless actions, snapshots and `connectPlayer`              | Reusable accessible controls and configurable connection lifecycle                      |
-| Synchronization   | One shared controller, cursor and selection coordinates, playback following | Explicit tools, follow behavior, view-local settings and selective subscriptions        |
-| Annotations       | Validated regions, projections, overlays and W3C JSON-LD adapters           | Reusable creation, selection, editing and list components                               |
-| Bindings          | Native React and Solid providers, full snapshot hooks, combined viewers     | Shared plot primitives, granular subscriptions and consistent composition APIs          |
+Let React and Solid applications compose playback, plots, navigation, selections, and
+annotations from independently mounted components. Keep the same data and interaction
+contracts for custom views and complete viewers. See the
+[package guide](../../packages/README.md).
 
 ## Architecture
 
@@ -58,7 +41,7 @@ flowchart TD
   C --> T[Shared timeline and interaction state]
   T --> W[Waveform root]
   T --> G[Spectrogram root]
-  T --> A[Annotation list / editor]
+  T --> A[Annotation panel / editor]
   P --> PC[Player controls]
   W --> WS[Waveform surface]
   G --> GS[Spectrogram surface]
@@ -91,8 +74,8 @@ precomputed result without an audio player or decoded PCM.
 
 ## Proposed component catalog
 
-Names below describe the intended React and Solid exports. The exact component prop
-signatures will be established in the first implementation phase.
+See the [package guide](../../packages/README.md#spectralreact-and-spectralsolid) for
+implemented exports and props.
 
 | Building block      | Components or headless APIs                                                                                                                | Responsibility                                                                                                               |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -109,7 +92,7 @@ signatures will be established in the first implementation phase.
 | Playback            | `PlayPauseButton`, `StopButton`, `SeekSlider`, `CurrentTime`, `Duration`, `VolumeSlider`, `MuteButton`, `PlaybackRateSelect`, `LoopToggle` | Accessible control primitives composed around the player                                                                     |
 | Synchronization     | `PlaybackSync`, follow toggle, follow status                                                                                               | Connect transport and controller with optional tracking and explicit lifecycle                                               |
 | Annotations         | `AnnotationLayer`, `AnnotationPanel`, `AnnotationEditor`, annotation actions                                                               | Render or navigate records, create from selections, edit and export by stable identifier                                     |
-| Convenience views   | Existing `WaveformViewer`, `SpectrogramViewer`, optional example `PlayerControls`                                                          | Compose a complete working interface from the primitives with sensible defaults                                              |
+| Convenience views   | Existing `WaveformViewer`, `SpectrogramViewer`, optional example `PlayerControls`                                                          | Compose a complete viewer from the primitives                                                                                |
 
 Use plain named exports for tree shaking and consistent interfaces across frameworks.
 Provide equivalent component capabilities, style hooks and accessible behavior in React
@@ -559,7 +542,7 @@ configuration.
       popover and shared controlled editor. Verify W3C export/import round trips across
       the component workflow.
 - [x] Add direct annotation hit-testing and optional region editing handles, building on
-      the completed [interactive annotation editor](interactive-annotation-editor.md).
+      the [interactive annotation editor](interactive-annotation-editor.md).
 
 ### 6. Integration recipes and compatibility checks
 
@@ -589,24 +572,13 @@ configuration.
       repeated analysis requests. Check keyboard navigation and accessible names for the
       control and annotation workflows.
 
-The initial timeline, selectors, plot handle and player-control implementation passes the
-workspace build and type checks, all 903 unit and numerical tests, and all 27 Chromium
-tests. Independent plot roots, separately mounted data surfaces and overlays, configurable
-frequency viewports, display and annotation controls, follow policies and the full
-component gallery remain in scope for the following implementation stages.
-
-This sequencing allows player control primitives to proceed in parallel with plot-surface
-work once their subscription contracts are stable. Shared controller time-range semantics
-and plot context should be settled first.
+See the [annotation implementation record](interactive-annotation-editor.md#verification)
+for test coverage of the completed annotation workflow.
 
 ## Follow-up capabilities
 
-Build additional synchronization between distinct recording sessions when a concrete
-multi-track workflow is ready. A future sync group can link selected timeline domains with
-explicit time offsets and independent analysis budgets. A single shared controller already
-covers multiple views of one recording. Simultaneous playback of independent audio tracks,
-sample-accurate mixing and alignment analysis warrant their own transport and
-synchronization plan.
+For multiple recordings, define explicit time offsets and independent analysis budgets.
+Sample-accurate mixing and simultaneous playback need a separate transport plan.
 
 Additional framework adapters and accelerated renderers can reuse the browser plot and
 layer contracts once the component API is stable. Performance comparisons should use the

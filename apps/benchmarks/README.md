@@ -11,14 +11,13 @@ pnpm benchmark -- --minutes=10 --channels=2 --sample-rate=48000
 pnpm benchmark -- --full
 ```
 
-The full matrix covers 1, 10, and 60 minute recordings in mono and stereo at 44.1 and 48
-kHz. The longer fit scenarios may take considerable time.
+The full matrix covers 1-, 10-, and 60-minute recordings in mono and stereo at 44.1 and 48
+kHz.
 
-Each scenario uses deterministic synthetic seekable PCM generated on demand, the actual
-tiled worker, controller and Canvas/SVG viewers. A synthetic waveform envelope is supplied
-to exercise SVG drawing. A separate generated one-minute PCM16 WAV records whole-buffer
-metadata parsing, browser decoding (including decoder buffer copies), and worker-side
-waveform extraction. Its size stays fixed as the range-readable workload grows.
+Each scenario generates seekable PCM on demand and uses the tiled worker, controller, and
+Canvas/SVG viewers. SVG drawing uses a supplied waveform envelope. A separate one-minute
+PCM16 WAV measures metadata parsing, whole-buffer browser decoding, and worker waveform
+extraction. Its size stays fixed as the seekable workload grows.
 
 The report records environment and analysis settings, individual source reads, completed
 worker jobs, viewer render samples and actions, plus percentile summaries in milliseconds
@@ -37,8 +36,7 @@ and cache byte counters.
   viewer. Per-action deltas track reuse and capacity eviction independently of analysis
   tiles.
 
-Compare runs on the same machine and browser, with similar load and display settings. Use
-the timing observations to establish baselines before introducing performance thresholds.
+Compare runs on the same machine and browser with similar load and display settings.
 
 ## Recorded reference runs
 
@@ -54,26 +52,22 @@ evidence of causation.
 | 10 minutes | 71.2 ms / 9,373.2 ms                       | 39.0 ms / 8,854.6 ms                        | 441 / 231,745,536 bytes / 8,396,784 bytes        |
 | 60 minutes | 70.4 ms / 54,854.7 ms                      | 40.7 ms / 54,483.1 ms                       | 2,638 / 1,390,497,792 bytes / 8,396,784 bytes    |
 
-The same runs recorded the following spectrogram content redraw and animation-frame gap
-distributions. Counts are the number of content redraw samples; differences in sample
-counts and run conditions limit direct comparisons.
+Differences in sample counts and run conditions limit comparisons of redraw and frame-gap
+percentiles.
 
 | Scenario   | Content redraw P95, full → custom | Redraw samples, full → custom | Frame gap P95, full → custom | Custom peak raster bytes |
 | ---------- | --------------------------------- | ----------------------------- | ---------------------------- | ------------------------ |
 | 10 minutes | 24.1 → 4.8 ms                     | 263 → 42                      | 50.0 → 16.7 ms               | 4,364,184                |
 | 60 minutes | 23.1 → 4.8 ms                     | 1,360 → 42                    | 50.0 → 16.8 ms               | 4,349,544                |
 
-Each matching run recorded a peak of 8,404,992 bytes in analysis tiles and 16,801,776
-bytes in tiles plus overview. Raster bytes are separate from these analysis cache
-counters. Frame gaps include browser scheduling; these single-run observations do not
-establish a performance guarantee.
+Each matching run peaked at 8,404,992 bytes in analysis tiles and 16,801,776 bytes in
+tiles plus overview. The raster cache is counted separately.
 
 First fit scanned the source in one streaming worker job and reported zero long tasks in
 both later runs. Warm fit reported 0.1 ms and 0.2 ms ready time respectively, with no
-reads or worker jobs and 896 raster cache hits in each. Action elapsed time includes two
-animation-frame opportunities; warm fit elapsed was approximately 33 ms. The fixed-size
-overview keeps retained output bounded, but first fit still reads and analyzes the
-recording. These counters do not measure total browser memory or temporary allocations.
+reads or worker jobs and 896 raster cache hits in each. Warm fit elapsed time was about 33
+ms through two animation-frame opportunities. First fit scans the recording and retains a
+fixed-size overview.
 
 The full report was `benchmark-results/2026-12-22T17-26-22.079Z-full.json`; the later
 reports were `benchmark-results/2026-12-22T17-42-42.901Z-custom.json` and

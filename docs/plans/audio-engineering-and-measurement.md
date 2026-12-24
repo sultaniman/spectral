@@ -2,23 +2,13 @@
 
 **Status** Proposed implementation plan.
 
-This plan follows the
-[Spectral product and technical specification](../specs/spectral-product-and-technical-spec.md)
-and builds on the [DSP and audio DNN expansion plan](dsp-and-dnn-expansion.md) and the
-[composable audio visualization components plan](component-building-blocks.md).
+Add calibrated audio measurements, region audition, recording comparisons, and
+non-destructive processing. Expose measurements as headless operations and meters as
+standalone components. Use the existing playgrounds to demonstrate complete workflows.
+Live input follows file-based measurement.
 
-## Goal
-
-Extend Spectral with browser-native audio measurement, critical listening, recording
-quality inspection, reference comparison and non-destructive signal processing. Audio
-engineers working in recording, mixing, mastering, broadcast, restoration and acoustic
-measurement should be able to inspect recorded signals, reproduce measurements and
-audition the regions or channels that explain a result.
-
-Provide each measurement as a headless numerical operation and each meter or inspection
-tool as an independently usable component. Demonstrate complete workflows using the
-existing playgrounds. Live input is a subsequent milestone outside the initial product
-scope.
+See the [product specification](../specs/spectral-product-and-technical-spec.md),
+[DSP plan](dsp-and-dnn-expansion.md), and [component plan](component-building-blocks.md).
 
 ## Foundation and dependencies
 
@@ -32,10 +22,7 @@ scope.
 | Comparison and reporting       | Shared timeline, selection, annotation, player, component contexts and DSP phase 8 spectrum and feature plots |
 | Bounded execution              | Worker cancellation, chunked source reads, processing state and memory limits                                 |
 
-DSP plan phase numbers in this document refer to the DSP and audio DNN expansion plan.
-General-purpose transforms, filters, resampling, channel operations and features retain
-their implementation sequence there. Engineering-specific requirements below extend those
-primitives through measurement conventions, test cases and application workflows.
+DSP phase numbers refer to the [DSP plan](dsp-and-dnn-expansion.md).
 
 ## Architecture and measurement contracts
 
@@ -382,9 +369,8 @@ public live APIs.
       an application-managed sink and source identity for saved annotations. Verify
       partial/final statistics and bounded retention during long sessions.
 
-**Checkpoint** Run bounded live measurements with clearly identified source-clock coverage
-and measured latency, and reproduce the recorded measurements through the file-analysis
-path.
+**Checkpoint** Run bounded live measurements with source-clock coverage and measured
+latency, and reproduce the recorded measurements through the file-analysis path.
 
 ## Integration recipes and interchange
 
@@ -453,7 +439,5 @@ path.
 | P3       | Processing, restoration and export                | Shared filters, inverse STFT, measurement and audition contracts        |
 | P4       | Live measurement                                  | Stateful bounded operations and live browser integration                |
 
-Start with native-rate PCM access, full-scale measurement conventions and basic calibrated
-meters. Loudness and true peak can proceed as soon as the shared resampling and filtering
-primitives are available. Spectrum, stereo and quality inspection can advance as their
-respective DSP and visualization contracts stabilize.
+Start with native-rate PCM access, full-scale conventions, and basic calibrated meters.
+Loudness and true peak require resampling and filtering.

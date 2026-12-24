@@ -12,10 +12,9 @@ through separate packages. Python is reserved for development validation.
 
 ## Context and rationale
 
-The first useful analysis path needs PCM input, windows, FFT and result assembly together.
-Independent contracts, DSP and analysis packages would add build and publication
-boundaries before consumers require them. Synchronous batch operations also give future
-workers a predictable analysis entry point to invoke off the main thread.
+Batch STFT needs PCM, windows, FFT, and result assembly. Keeping them in one package
+avoids extra build and publication boundaries. Workers can call the same synchronous
+analysis functions off the main thread.
 
 ### PCM and source contracts
 

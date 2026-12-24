@@ -19,13 +19,11 @@ function analyze(
 }
 ```
 
-Worker requests copy PCM before transfer so caller-owned sample buffers remain usable.
-Results arrive with transferred buffers owned by the recipient. Abort signals cancel work,
-and disposing an analyzer cancels its active job. Chunked analysis and reductions bound
-reads and output allocations; worker construction can be injected for integration or
-testing. The package also publishes the `@spectral/workers/worker` browser worker entry.
+Worker requests copy PCM before transfer. The caller owns the original PCM and the
+returned buffers. Abort signals and analyzer disposal cancel active jobs. Chunked analysis
+and reductions bound reads and output allocations. Provide a worker factory to override
+construction. Use `@spectral/workers/worker` for the worker entry.
 
 See [web worker analysis](../../docs/adr/web-worker-analysis.md),
 [worker reductions](../../docs/adr/worker-reductions.md), and
-[chunked STFT](../../docs/adr/chunked-stft-and-incremental-analysis.md). Package tests
-live in `test/`.
+[chunked STFT](../../docs/adr/chunked-stft-and-incremental-analysis.md).

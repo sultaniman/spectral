@@ -7,13 +7,12 @@ import { expect, type Locator, type Page } from '@playwright/test';
 /** Serve the built application and static assets through an isolated Playwright origin. */
 export async function servePlayground(
   page: Page,
-  framework: 'react' | 'solid',
+  target: PlaygroundFramework | 'browser-example',
   secure = false,
 ): Promise<string> {
-  const origin = `${secure ? 'https' : 'http'}://spectral-${framework}.test`;
-  const directory = fileURLToPath(
-    new URL(`../../../apps/${framework}-playground/dist/`, import.meta.url),
-  );
+  const origin = `${secure ? 'https' : 'http'}://spectral-${target}.test`;
+  const app = target === 'browser-example' ? target : `${target}-playground`;
+  const directory = fileURLToPath(new URL(`../../../apps/${app}/dist/`, import.meta.url));
   await page.route(`${origin}/**`, async (route) => {
     const pathname = new URL(route.request().url()).pathname;
     if (pathname === '/favicon.ico') {
@@ -23,7 +22,7 @@ export async function servePlayground(
 
     const name =
       pathname === '/' ||
-      (framework === 'solid' && route.request().resourceType() === 'document')
+      (target === 'solid' && route.request().resourceType() === 'document')
         ? 'index.html'
         : pathname.slice(1);
     const contentType = name.endsWith('.html')

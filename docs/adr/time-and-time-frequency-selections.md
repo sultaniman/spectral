@@ -10,15 +10,15 @@ source-relative coordinates shared across views of the same audio. The ranges ar
 half-open, with finite, nonnegative endpoints and positive spans.
 
 `@spectral/render-svg` provides a selection overlay and a pointer gesture binding. The
-application owns the preview and committed selection values and can share them with a
-future controller or framework binding.
+application owns preview and committed selections and can share them through the
+controller and framework bindings.
 
 ## Context
 
 Waveform and spectrogram previews use different sample and frequency resolutions. A
 selection stored in screen positions would change its meaning when a view zooms, pans, or
-switches frequency scale. Physical ranges also provide the basis for the planned temporal
-and time-frequency annotations.
+switches frequency scale. Temporal and time-frequency annotations also use physical
+ranges.
 
 ## Consequences
 

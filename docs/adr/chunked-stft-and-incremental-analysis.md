@@ -4,9 +4,8 @@
 
 The existing [batch STFT](core-and-stft.md) and
 [Web Worker analysis](web-worker-analysis.md) accept in-memory PCM. Long recordings
-require bounded range reads and a result representation that can be consumed
-progressively. The `AudioSource` contract already exposes absolute sample offsets, channel
-metadata, optional length, seekability, and cancellation.
+require bounded reads and incremental results. `AudioSource` exposes absolute sample
+offsets, channel metadata, optional length, seekability, and cancellation.
 
 ## Decision
 

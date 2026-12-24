@@ -7,8 +7,8 @@ viewer renders Canvas2D spectrograms and SVG waveforms on the browser's main thr
 wide viewport can request a reduced-resolution overview in addition to the bounded
 full-resolution cache.
 
-Before changing these execution and rendering paths, we need repeatable measurements of
-their latency, throughput, memory usage, and responsiveness.
+Compare changes to analysis and rendering using repeatable measurements of latency,
+throughput, memory usage, and responsiveness.
 
 ## Decision
 

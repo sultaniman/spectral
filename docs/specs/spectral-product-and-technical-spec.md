@@ -1,44 +1,18 @@
-# Spectral
+# Spectral product and technical specification
 
-## Product and Technical Specification
-
-**Status:** Draft v0.2  
-**Product:** Open-source, browser-first TypeScript toolkit  
-**Primary audience:** Audio researchers and speech developers  
-**Primary goal:** Provide a numerically validated path from audio files or sample sources
-to inspectable analysis data and interactive visualizations.
+**Status** Draft v0.2.
 
 ## 1. Product definition
 
-Spectral is a framework-agnostic JavaScript/TypeScript library for parsing audio inputs,
-decoding audio, analyzing signals, extracting spectral data, and visualizing results in
-the browser.
-
-The product combines:
-
-- Audio and metadata parsing through replaceable providers.
-- Browser-native decoding where the browser supports the format.
-- Signal-processing primitives and documented transforms.
-- Numerical results that applications can inspect and export.
-- Renderer-independent visualization and interaction models.
-- Canvas2D rendering as the first reference backend, with GPU backends added behind the
-  same rendering contract.
-- Optional workers and framework adapters.
-
-Numerical reliability and coordinate correctness are core product requirements. The
-toolkit is infrastructure for applications that need to inspect audio; it is not a digital
-audio workstation.
-
-The supported runtime is modern browser JavaScript. DOM-free packages should avoid browser
-globals so they remain portable, but Node.js compatibility is not a 1.0 requirement.
+Spectral parses and decodes audio, computes validated analysis, and displays results in
+modern browsers. Core processing is independent of the DOM and frameworks. Node.js
+compatibility is outside the 1.0 requirements.
 
 ### 1.1 Primary users and jobs
 
 Researchers and speech developers are the first audience. Secondary users include
 developers of scientific and educational tools, audio inspection applications, and digital
 forensics software.
-
-Primary jobs:
 
 1. **Analyze audio without a UI.** Supply decoded samples or an audio source, run a
    configured transform, and access values, coordinates, units, and processing metadata.
@@ -105,25 +79,14 @@ Primary jobs:
 
 ### 2.1 Architecture approach
 
-The project uses a bottom-up, contract-first approach while preserving the full product
-scope.
-
-| Approach                                                   | Trade-off                                                                                                                                      |
-| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Build a complete viewer first                              | Validates an integrated experience early, but risks coupling data and analysis APIs to the first renderer.                                     |
-| Split every layer into a published package immediately     | Maximizes independent adoption up front, but fixes package boundaries before their maintenance value is known.                                 |
-| Define layer contracts, then implement in dependency order | Establishes stable data and numerical boundaries first; requires discipline to keep early contracts useful across later renderers and sources. |
-
-The selected approach is the third. Implement and validate the data path from parsing and
-audio sources through analysis, results, and visualization semantics. Use Canvas2D as the
-first renderer, then add GPU rendering and framework adapters against shared contracts.
-Package boundaries remain logical until independent publication is useful.
+Define and test the data contracts in dependency order, then use them in the reference
+Canvas2D renderer and framework adapters. A viewer-first design risks coupling analysis to
+the renderer. Publish packages when independent use justifies maintaining their
+interfaces.
 
 ## 3. Layered architecture
 
-The layers below describe dependency direction and contracts. They are not a requirement
-to publish one package per layer. Package boundaries can be adjusted as usage and
-maintenance costs become clear.
+These layers describe dependencies. A package can contain more than one layer.
 
 ```text
 File --> parsing/metadata --> decoder --> audio source
@@ -269,9 +232,7 @@ The initial dense matrix layout is frame-major:
 index = frameIndex * binCount + binIndex
 ```
 
-The public result contract may expose dense and chunked forms without forcing all
-transforms to use the same storage strategy. Any view or transfer semantics must document
-whether buffers are copied, shared, or transferred.
+Document whether each result buffer is copied, shared, or transferred.
 
 ### 3.6 Visualization semantics
 
@@ -391,17 +352,16 @@ annotation preview across linked views while the committed collection remains av
 for persistence and interchange. Persistence and source identity remain the consuming
 application's responsibility.
 
-The React and Solid adapters provide standalone controlled annotation panels and editors,
-as well as overlays. The analysis playgrounds demonstrate the annotation workspace with a
-plot-anchored editor, source-relative time and frequency fields, activation, explicit
-navigation to a region, and file import/export. The plot roots support opt-in direct
-annotation selection and interval resize gestures. Valid changes to editor drafts preview
-immediately in linked plots; committing replaces the original record and cancellation
-discards the preview. Annotation panels can expose controlled playback actions for time
-intervals and timestamp navigation for markers. The player package provides
-`createAnnotationPlayback` to coordinate these actions with the recording's existing
-transport and preserve the committed playback selection. The playgrounds derive local
-source IDs from the SHA-256 digest of encoded audio on browsers with secure digest
+The React and Solid adapters provide controlled annotation panels, editors, and overlays.
+The playground editor opens beside the annotation. It accepts source-relative time and
+frequency bounds and supports navigation and file import and export. The plot roots
+support opt-in direct annotation selection and interval resize gestures. Valid changes to
+editor drafts preview immediately in linked plots; committing replaces the original record
+and cancellation discards the preview. Annotation panels can expose controlled playback
+actions for time intervals and timestamp navigation for markers. The player package
+provides `createAnnotationPlayback` to coordinate these actions with the recording's
+existing transport and preserve the committed playback selection. The playgrounds derive
+local source IDs from the SHA-256 digest of encoded audio on browsers with secure digest
 capability.
 
 #### W3C Web Annotation interoperability
@@ -726,56 +686,17 @@ Record dependency versions, licenses, and notices; audit them during releases.
 
 ## 8. Monorepo organization
 
-The workspace has twelve implemented packages. Additional packages below describe the
-planned structure. Publish packages incrementally when independent adoption justifies the
-maintenance and compatibility cost. The [core package decision](../adr/core-and-stft.md)
-describes the current internal contract, DSP, and analysis boundaries.
+| Path          | Contents                                                         |
+| ------------- | ---------------------------------------------------------------- |
+| `packages/`   | Library packages and package tests                               |
+| `apps/`       | React and Solid playgrounds, the browser example, and benchmarks |
+| `validation/` | Python references, fixtures, and report generators               |
+| `tests/`      | Browser and workspace integration tests                          |
+| `docs/`       | Specifications, plans, and ADRs                                  |
 
-```text
-spectral/
-|-- packages/
-|   |-- core/             # PCM, DSP, analysis, result contracts (implemented)
-|   |-- audio-file/       # Parsing, Web Audio, PCM source adapter (implemented)
-|   |-- visualization/    # Coordinates, viewport, color semantics (implemented)
-|   |-- render-canvas/    # Reference renderer (implemented)
-|   |-- render-svg/       # SVG waveform renderer (implemented)
-|   |-- render-webgl/     # Optional accelerated renderer (deferred)
-|   |-- controller/       # Headless state and task coordination (implemented)
-|   |-- workers/          # Optional worker execution (implemented)
-|   |-- annotations/      # Native models and W3C Web Annotation adapters (implemented)
-|   |-- viewer/           # Shared browser viewer (implemented)
-|   |-- player/           # Composable browser playback transport (implemented)
-|   |-- react/            # React bindings (implemented)
-|   |-- solid/            # Solid bindings (implemented)
-|   |-- svelte/
-|   |-- elements/         # Web Component
-|   `-- embed/
-|-- apps/
-|   |-- react-playground/ # Vite React example (implemented)
-|   |-- solid-playground/ # Vite Solid example (implemented)
-|   |-- docs/
-|   `-- benchmarks/
-|-- validation/
-|   |-- python/
-|   |-- fixtures/
-|   `-- reports/
-|-- tests/
-|   |-- numerical/
-|   |-- integration/
-|   `-- browser/
-|-- docs/
-|   |-- adr/              # Accepted architecture and numerical decisions
-|   |-- plans/            # Active plans and learning checklist
-|   `-- specs/            # Product specification
-|-- pnpm-workspace.yaml
-|-- tsconfig.json
-|-- vitest.config.ts
-`-- package.json
-```
-
-Import direction must remain acyclic. DSP and analysis have no DOM or UI framework
-dependency. Parsing providers remain independent of analysis. Renderers consume
-visualization contracts. Framework bindings consume the shared controller and viewer APIs.
+See the [package guide](../../packages/README.md) for entry points. Dependencies must
+remain acyclic. Parsing is independent of analysis. Renderers consume visualization
+contracts. Framework bindings use the shared controller and viewer.
 
 ## 9. Delivery sequence
 
@@ -786,10 +707,6 @@ product scope; later phases add capabilities without redefining earlier data con
 
 **Status** Implemented. [Core package and batch STFT](../adr/core-and-stft.md).
 
-Deliver core audio/source/result contracts, numerical convention decisions for STFT,
-deterministic Python fixtures, FFT backend abstraction, window functions, and a validated
-batch STFT path.
-
 **Acceptance:** A caller can analyze supplied PCM with explicit configuration, inspect
 coordinates and units, and reproduce outputs against versioned Python references within
 documented tolerances.
@@ -799,9 +716,6 @@ documented tolerances.
 **Status** Implemented.
 [Audio file parsing and decoding](../adr/audio-file-parsing-and-decoding.md).
 
-Deliver WAV and browser-supported MP3 workflows, metadata providers, capability detection,
-clear errors for unsupported formats, and sample-source adapters.
-
 **Acceptance:** A browser consumer can load supported files, inspect available metadata,
 decode to documented PCM, and pass the result to analysis. Browser-dependent support and
 whole-buffer memory behavior are documented.
@@ -809,10 +723,6 @@ whole-buffer memory behavior are documented.
 ### Phase 3: Analysis and extraction
 
 **Status** Implemented. See the [analysis decisions](../adr/README.md).
-
-Deliver magnitude and power outputs, decibel conversion, Mel spectrograms, MFCCs,
-multichannel behavior, and initial acoustic features (spectral centroid, bandwidth,
-rolloff, flux, and RMS energy). Add conventions, fixtures, and reports per transform.
 
 **Acceptance:** Every published transform has a stable configuration contract,
 coordinates, units, numerical conventions, and reproducible validation evidence.
@@ -823,11 +733,6 @@ coordinates, units, numerical conventions, and reproducible validation evidence.
 navigation, intensity and color mapping, Canvas2D spectrogram rasterization, SVG
 waveforms, shared axes, synchronized cursor readouts, selections, and annotation overlays
 and interchange are implemented.
-
-Deliver linear and logarithmic frequency views, configurable color maps and dynamic range,
-waveforms with shared time coordinates, axes, cursor readout, zoom and pan, responsive and
-high-DPI rendering, time/time-frequency selections, and W3C Web Annotation import/export
-for supported segment selectors.
 
 **Acceptance:** A consumer can load a supported file, display a Canvas spectrogram,
 inspect coordinates and values, navigate the view, select a region, access the underlying
@@ -851,10 +756,6 @@ wide zoom levels.
 [Worker-side reductions](../adr/worker-reductions.md) implement bounded asynchronous
 waveform extraction and spectrogram overview aggregation with one worker per job.
 
-Deliver headless interaction state, playback synchronization, task cancellation and
-progress, worker execution, chunked STFT, incremental/tiled results, viewport-aware
-computation where supported, and bounded caching.
-
 **Acceptance:** A chunked source can be analyzed and inspected progressively with
 documented read and cache bounds; main-thread interaction remains responsive in
 representative browser workloads. A headless consumer can subscribe to the current result
@@ -871,9 +772,8 @@ The [component building-block plan](../plans/component-building-blocks.md) cover
 proposed next steps for standalone and synchronized views, reusable playback controls,
 tracking policies, annotation workflows, and shared plot and data contexts.
 
-Deliver React, Solid, Svelte, Web Components, and standalone embedding. Evaluate WebGL2
-rendering with fallback behavior when benchmarks warrant acceleration. Add cross-renderer
-and adapter contract checks.
+Remaining work includes Svelte, Web Components, and standalone embedding. Evaluate WebGL2
+with fallback and cross-renderer checks when benchmarks warrant it.
 
 **Acceptance:** Integrations share the same analysis and controller behavior; Canvas and
 WebGL agree on coordinate and color semantics within defined rendering tolerances. React
@@ -943,24 +843,14 @@ behavior require explicit release notes and semantic versioning.
 
 ## 11. Documentation
 
-Documentation covers:
-
-- Getting started and standalone analysis.
-- Parsing, metadata, and WAV/MP3 behavior.
-- Transform explanations and numerical conventions.
-- Python interoperability and validation reports.
-- React, Solid, Svelte, Web Component, and embed integrations.
-- Working with chunked sources and large recordings.
-- Performance limits and browser compatibility.
-- Visualization customization, coordinate systems, and renderer selection.
-- Headless React and Solid integration, custom visualization examples, reactive data
-  access, and result ownership.
-- W3C Web Annotation import/export, temporal selectors, and toolkit-specific frequency
-  selectors.
-- Custom source, decoder, transform, feature, and renderer providers.
-
-A public validation report lists supported transforms, compatibility profiles, reference
-versions, measured errors, and tested environments.
+- Quickstarts for standalone analysis, supported audio files, and framework and embed
+  integrations.
+- Transform conventions, Python reference profiles, and validation reports with errors and
+  tested environments.
+- Guide to chunked sources, memory limits, browser compatibility, and performance.
+- Public APIs for custom visuals, result ownership, display settings, providers, and
+  annotations.
+- Web Annotation JSON-LD examples for temporal and Spectral frequency selectors.
 
 ## 12. Risks and responses
 
@@ -977,25 +867,9 @@ versions, measured errors, and tested environments.
 | Dependencies change maintenance or license status | Track versions, notices, and periodic audits; keep critical dependencies replaceable                      |
 | Advanced transforms delay foundational quality    | Sequence them after stable source, result, and validation contracts                                       |
 
-## 13. Decisions and open implementation questions
+## 13. Open implementation questions
 
-### Decisions recorded in this specification
-
-- Researchers and speech developers are the primary audience.
-- Modern browser JavaScript is the supported runtime; Node.js compatibility is not
-  required for 1.0.
-- Parsing, analysis, extraction, visualization, and rendering are all part of the intended
-  product.
-- Work proceeds bottom up through explicit data contracts and layer boundaries.
-- Canvas2D is the first reference renderer; GPU rendering is a later backend.
-- W3C Web Annotation JSON-LD is the annotation interchange format; temporal segments use
-  Media Fragments selectors.
-- Frequency ranges and time points use documented toolkit selector extensions.
-- DSP and analysis remain independent of the DOM and UI frameworks.
-- Python is for development validation only.
-- Whole-buffer browser decoding is not described as bounded-memory processing.
-- Broad capability is delivered in dependency order; phase sequencing is not a scope
-  reduction.
+See the [ADR index](../adr/README.md) for accepted API and numerical decisions.
 
 ### To settle before the relevant API is stable
 
@@ -1008,13 +882,3 @@ versions, measured errors, and tested environments.
 - The initial browser and operating-system support matrix.
 - Measured numerical tolerances and performance targets for each supported workload.
 - Which file decoder providers, if any, support bounded-memory access for each format.
-
-These are explicit implementation decisions, not reasons to weaken the product goals.
-Resolve each before the public contract that depends on it becomes stable.
-
-## 14. Success criteria
-
-The toolkit succeeds when researchers and speech developers can use the same documented
-data model to parse or supply audio, run validated analysis and feature extraction,
-inspect numerical values, and build interactive visualizations without reimplementing the
-coordinate, rendering, and interaction foundations for each application.

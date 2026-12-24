@@ -3,9 +3,8 @@
 ## Context
 
 Dense analysis runs synchronous DSP over potentially large PCM buffers. The controller
-already accepts asynchronous analysis providers and coordinates their progress,
-cancellation, and results. Moving the existing transforms into a dedicated worker lets the
-browser continue handling rendering and interaction during analysis.
+accepts asynchronous providers, tracks progress and results, and cancels work. A dedicated
+worker runs the transforms while the main thread handles rendering and input.
 
 ## Decision
 

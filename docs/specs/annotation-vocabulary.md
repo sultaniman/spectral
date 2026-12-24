@@ -56,9 +56,9 @@ Fragments selector with finite start and end times instead.
 
 `spectral:color` is an optional presentation property on an Annotation. Its value is a
 string with a leading hash and six RGB hexadecimal digits, such as `#22D3EE`. Native
-construction normalizes colors to uppercase. Omit the property to use the renderer's
-theme-default color. The renderer derives the region opacity, border shade and label
-contrast from the one color.
+construction normalizes colors to uppercase. Omit the property to use the renderer's theme
+color. The renderer uses 12% fill opacity and derives the border shade and label contrast
+from the stored color.
 
 Imports interpret supported compact and full-IRI color properties in the understood
 context. Invalid, unrecognized or conflicting colors fall back to the theme default. The

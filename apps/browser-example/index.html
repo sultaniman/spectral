@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-spectral-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Spectral browser example</title>
+    <style>
+      body {
+        margin: 0;
+        font:
+          1rem / 1.5 system-ui,
+          sans-serif;
+      }
+
+      main {
+        max-width: 64rem;
+        margin-inline: auto;
+        padding: 1.5rem;
+      }
+
+      #plot {
+        height: clamp(14rem, 44vh, 26rem);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Spectrogram and annotations</h1>
+      <label>
+        Open audio
+        <input id="recording" type="file" accept=".wav,.mp3,audio/wav,audio/mpeg" />
+      </label>
+      <p id="status" role="status">Choose a short WAV or MP3 file.</p>
+      <div id="plot"></div>
+      <p>Drag on the spectrogram to select a time and frequency range.</p>
+      <button id="export" type="button" disabled>
+        Export selection as Web Annotation
+      </button>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

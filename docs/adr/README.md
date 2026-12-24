@@ -1,9 +1,8 @@
 # Architecture decisions
 
-Accepted decisions describe the contracts, numerical conventions, and implementation
-trade-offs of the current code and planned implementation. The
-[product specification](../specs/spectral-product-and-technical-spec.md) retains the
-broader scope and delivery roadmap.
+These records document Spectral’s contracts, numerical conventions, and trade-offs. See
+the [product specification](../specs/spectral-product-and-technical-spec.md) for scope and
+delivery phases.
 
 | Decision                                                                          | Area                                                                                     |
 | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |

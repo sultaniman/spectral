@@ -3,9 +3,9 @@
 ## Context
 
 The [chunked STFT path](chunked-stft-and-incremental-analysis.md) yields independent,
-globally positioned result tiles. Interactive navigation requires a predictable way to
-find the required tiles, retain overlapping results during a pan, and discard results when
-the recording or analysis configuration changes.
+globally positioned result tiles. Navigation requests tiles for the visible range, retains
+overlapping results during a pan, and discards results when the recording or analysis
+configuration changes.
 
 ## Decision
 

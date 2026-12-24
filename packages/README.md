@@ -1,7 +1,7 @@
 # Workspace packages
 
-Each package has a local README covering its purpose, public API, usage, and important
-ownership or implementation conventions.
+Run the [browser integration example](../apps/browser-example/README.md) to decode a file,
+analyze it in a worker, and display the result using the public APIs.
 
 - [Core](core/README.md)
 - [Audio file](audio-file/README.md)
@@ -61,10 +61,8 @@ ownership, output limits, and numerical conventions.
 
 ### Reproduce numerical validation
 
-The generated report records measured errors and the FFT source hash. Reports are
-generated locally from committed fixtures and report scripts. The fixtures were generated
-with Python 3.12.14 and NumPy 2.2.6. From the repository root with Python 3.12 available,
-run:
+The report records measured errors and the FFT source hash. The committed fixtures use
+Python 3.12.14 and NumPy 2.2.6. Run from the repository root with Python 3.12.
 
 ```sh
 venv_dir=$(mktemp -d)
@@ -77,8 +75,6 @@ pnpm validation:stft:report
 ```
 
 ### Magnitude and power spectrograms
-
-Convert the raw STFT `result` above into scalar values.
 
 ```ts
 import { magnitudeSpectrogram, powerSpectrogram } from '@spectral/core';
@@ -94,9 +90,8 @@ Magnitude and squared magnitude preserve the STFT coordinates, storage precision
 one-sided scaling. Power uses the squared input unit. Each result owns its channel arrays
 and metadata.
 
-See the [numerical conventions](../docs/adr/magnitude-and-power.md). To regenerate the
-scalar reference fixtures and report with the pinned Python environment from above, run
-the following commands.
+Regenerate the scalar fixtures and report using the pinned Python environment. See the
+[magnitude and power conventions](../docs/adr/magnitude-and-power.md).
 
 ```sh
 "$venv_dir/bin/python" validation/python/generate_spectrogram_fixtures.py
@@ -105,8 +100,6 @@ pnpm validation:spectrogram:report
 ```
 
 ### Decibel conversion
-
-Convert either scalar spectrogram to dB with an explicit reference and floor.
 
 ```ts
 import { decibelSpectrogram } from '@spectral/core';
@@ -119,9 +112,8 @@ Magnitude uses 20 log10 and power uses 10 log10 relative to the supplied referen
 preserve the spectrogram coordinates and storage precision, and record the source
 quantity, reference, source unit, and floor in `result.decibel`.
 
-See the [decibel conventions](../docs/adr/decibel-conversion.md). To regenerate the
-reference fixtures and report with the pinned Python environment from above, run the
-following commands.
+Regenerate the decibel fixtures and report using the pinned Python environment. See the
+[decibel conventions](../docs/adr/decibel-conversion.md).
 
 ```sh
 "$venv_dir/bin/python" validation/python/generate_decibel_fixtures.py
@@ -131,8 +123,8 @@ pnpm validation:decibels:report
 
 ### Mel spectrograms
 
-Project a linear power spectrogram onto triangular Mel bands. Specify the number of bands,
-the frequency range in hertz, the Mel scale, and the filter normalization.
+Project a linear power spectrogram onto triangular Mel bands over a frequency range in
+hertz.
 
 ```ts
 import { melSpectrogram } from '@spectral/core';
@@ -153,9 +145,8 @@ The output preserves frame timing and channel order, and records the nonuniform 
 frequencies, triangular filter points, and effective options. Both HTK and Slaney scales
 and optional Slaney area normalization are supported.
 
-See the [Mel conventions](../docs/adr/mel-spectrogram.md). To regenerate the reference
-fixtures and report with the pinned Python environment from above, run the following
-commands.
+Regenerate the Mel fixtures and report using the pinned Python environment. See the
+[Mel conventions](../docs/adr/mel-spectrogram.md).
 
 ```sh
 "$venv_dir/bin/python" validation/python/generate_mel_fixtures.py
@@ -178,9 +169,8 @@ Each result contains one coefficient array per channel, indexed in frame-major o
 `frameIndex * features.shape.coefficientCount + coefficientIndex`. The metadata records
 the input STFT, Mel and decibel settings and the DCT convention.
 
-See the [MFCC conventions](../docs/adr/mfcc.md). To regenerate the reference fixtures and
-SciPy numerical report with the pinned Python environment from above, run the following
-commands.
+Regenerate the MFCC fixtures and SciPy report using the pinned Python environment. See the
+[MFCC conventions](../docs/adr/mfcc.md).
 
 ```sh
 "$venv_dir/bin/python" validation/python/generate_mfcc_fixtures.py
@@ -189,8 +179,6 @@ pnpm validation:mfcc:report
 ```
 
 ### Frame-wise acoustic features
-
-Extract scalar time series from the magnitude and power spectrograms and decoded PCM.
 
 ```ts
 import {
@@ -212,9 +200,8 @@ Each result stores one value per frame and channel. Centroid, bandwidth, and rol
 in hertz. Flux and RMS retain the source amplitude unit. The effective settings, time
 coordinates, storage precision, and channel labels are available in the returned result.
 
-See the [acoustic feature conventions](../docs/adr/acoustic-features.md). To regenerate
-the reference fixtures and numerical report with the pinned Python environment from above,
-run the following commands.
+Regenerate the acoustic feature fixtures and report using the pinned Python environment.
+See the [acoustic feature conventions](../docs/adr/acoustic-features.md).
 
 ```sh
 "$venv_dir/bin/python" validation/python/generate_acoustic_feature_fixtures.py
@@ -224,20 +211,17 @@ pnpm validation:acoustic-features:report
 
 ### Cross-library and real-audio validation
 
-The public analysis pipeline is also compared against pinned librosa and SciPy reference
-values using deterministic signals and
-[licensed recording excerpts](../validation/audio/README.md). See the
-[validation decision](../docs/adr/cross-library-and-real-audio-validation.md) for the
-corresponding numerical conventions and provenance.
+The analysis tests compare deterministic signals and licensed excerpts against pinned
+librosa and SciPy references. See the [fixture provenance](../validation/audio/README.md)
+and [validation decision](../docs/adr/cross-library-and-real-audio-validation.md).
 
-Run the comparison tests and regenerate their numerical report from the committed
-fixtures:
+Run the comparison tests and report from the committed fixtures.
 
 ```sh
 pnpm validation:cross-library:report
 ```
 
-To regenerate the reference data with the pinned Python environment from above:
+Regenerate the reference data using the pinned Python environment.
 
 ```sh
 "$venv_dir/bin/python" validation/python/generate_cross_library_fixtures.py
@@ -252,8 +236,7 @@ Read WAV and MP3 metadata and decode files to PCM with Web Audio.
 
 ## `@spectral/visualization`
 
-Inspect scalar STFT or Mel spectrograms, map coordinates to positions, and query values
-using the same operations available to future built-in renderers.
+Query scalar STFT or Mel spectrograms and map source coordinates to plot positions.
 
 ```ts
 import {
@@ -286,9 +269,8 @@ ownership, boundary rules, and scale behavior.
 
 ### Viewport navigation
 
-Use the model's axis extents to establish navigation bounds. Zoom and pan return new time
-and frequency ranges, which can be stored in application state and passed to the shared
-coordinate and visibility calculations.
+Use the model's axis extents as navigation bounds. Pass the time and frequency ranges
+returned by zoom and pan to coordinate and visibility calculations.
 
 ```ts
 import { createViewportModel } from '@spectral/visualization';
@@ -338,9 +320,8 @@ const index = lookupColorIndex(mapper.toIntensity(-40), 256);
 const rgba = table.subarray(index * 4, index * 4 + 4);
 ```
 
-The display range remains explicit and consistent across views, channels, and renderers.
-See the [color mapping conventions](../docs/adr/intensity-and-color-mapping.md) for the
-raw-to-dB mapper, interpolation, and lookup table semantics.
+See the [color mapping conventions](../docs/adr/intensity-and-color-mapping.md) for
+raw-to-dB mapping, interpolation, and lookup tables.
 
 ## `@spectral/render-canvas`
 
@@ -528,10 +509,9 @@ const disposeCursor = bindCursorInteraction(
 );
 ```
 
-The cursor time stays continuous across both views. The sample and spectral readouts
-expose their actual coordinates and units. Call `disposeCursor()` when the plots are
-removed. A headless or framework integration can also call `cursorFromPosition` and
-`projectCursor` directly for its own interaction and overlay rendering.
+The cursor time stays continuous across both views. Readouts use actual sample and
+spectral coordinates. Call `disposeCursor()` when removing the plots. Use
+`cursorFromPosition` and `projectCursor` for custom interaction and overlays.
 [Cursor architecture decision](../docs/adr/cursor-synchronization-and-readouts.md).
 
 ### Time and time-frequency selections
@@ -719,18 +699,16 @@ const { result, spectrogram, viewportModel, viewport, timeRange, source } =
   controller.getSnapshot();
 ```
 
-The provider can also be asynchronous and read from an `AudioSource`. Pass an existing
-scalar spectrogram to `setResult(result, sourceIri)` to use the controller with
-precomputed data. The controller borrows the source and result buffers. `cancel()` signals
-the running task, and a newer source or analysis invalidates its pending result.
+An asynchronous executor can read an `AudioSource`. Pass a precomputed scalar spectrogram
+to `setResult(result, sourceIri)`. The controller borrows source and result buffers.
+`cancel()` signals the running task. A newer source or analysis invalidates its pending
+result.
 
 For spectrogram rendering, pass the snapshot's `spectrogram`, `viewportModel`, `viewport`,
 `channelIndex`, and `display.intensity` and `display.colorMap` to the Canvas renderer when
 available. Derive local coordinate scales from
 `viewportModel.scales(viewport, positions)`. For a waveform, use `timeRange` and `source`
 with your own bar density and dimensions. Each view chooses its own position ranges.
-
-The existing bindings accept the controller actions directly.
 
 ```ts
 const disposeCursor = bindCursorInteraction(plots, controller.setCursor);
@@ -756,9 +734,8 @@ Synchronize playback with the application's transport. The controller exposes `s
 their pointer bindings, unsubscribe, and call `controller.dispose()` to cancel work and
 release controller-held data.
 
-`getSnapshot()` and `subscribe()` are stable closure-bound functions for future reactive
-framework bindings. See the
-[headless controller decision](../docs/adr/headless-controller.md) for ownership,
+`getSnapshot()` and `subscribe()` retain their identity and can be passed as callbacks.
+See the [headless controller decision](../docs/adr/headless-controller.md) for ownership,
 lifecycle, defaults, and cancellation behavior.
 
 ## `@spectral/workers`
@@ -804,12 +781,10 @@ const envelope = await analyzer.analyze(
 analyzer.dispose();
 ```
 
-Each analyzer runs one job at a time. It copies in-memory PCM before transferring the
-samples and returns result buffers to the caller. Applications can continue to use their
-original PCM for visualizations and playback. The optional `createWorker` factory allows
-applications to supply a dedicated module worker from their own bundle. See the
-[Web Worker analysis decision](../docs/adr/web-worker-analysis.md) for lifecycle and
-buffer ownership.
+Each analyzer runs one job at a time. It copies PCM before transfer and returns result
+buffers to the caller. Supply a `createWorker` factory to use a worker from your bundle.
+See the [Web Worker analysis decision](../docs/adr/web-worker-analysis.md) for lifecycle
+and buffer ownership.
 
 For bounded asynchronous waveform extraction, use `extractWaveformEnvelope` with in-memory
 PCM or a known-length audio source.
@@ -824,10 +799,9 @@ const envelope = await extractWaveformEnvelope(
 );
 ```
 
-The worker accumulates extrema over the original absolute sample buckets and returns a
-`WaveformEnvelopeResult`. The built-in browser viewer uses this path automatically. An
-explicit envelope or an optional `loadEnvelope` callback lets integrations supply their
-own implementation. See the
+The worker accumulates extrema in absolute sample buckets and returns a
+`WaveformEnvelopeResult`. The viewer uses this worker unless a caller supplies an envelope
+or `loadEnvelope` callback. See the
 [worker-side reduction decision](../docs/adr/worker-reductions.md).
 
 ### Incremental analysis for large sources
@@ -966,8 +940,8 @@ dimensions. For a standalone measurement, see the
 
 ## `@spectral/react` and `@spectral/solid`
 
-Both framework adapters accept a borrowed `SpectralController` and expose the same shared
-snapshot and actions to custom visuals, even when no built-in viewer is mounted.
+Both adapters expose a borrowed `SpectralController` snapshot and actions to custom
+visuals independently of a mounted viewer.
 
 ### React
 
@@ -1021,12 +995,10 @@ function CustomReadout() {
 </SpectralProvider>;
 ```
 
-Each package exports `WaveformViewer` and `useSpectralController` as well. A React
-consumer can pass an explicit controller to the hook, and a Solid consumer can pass a
-controller accessor to `createSpectralSnapshot`. Providers are optional for explicit
-controllers. Viewer elements need a sized host. An optional waveform envelope or custom
-loader lets integrations provide waveform data; the viewer also requests envelopes
-asynchronously for supported sources. See the
+Both packages export `WaveformViewer` and `useSpectralController`. React accepts an
+explicit controller in its snapshot hook. Solid accepts a controller accessor in
+`createSpectralSnapshot`. Size the viewer host in CSS. The waveform viewer loads envelopes
+asynchronously or uses a supplied envelope or loader. See the
 [worker reduction decision](../docs/adr/worker-reductions.md).
 
 ### Controlled annotation panels and editors
@@ -1069,12 +1041,10 @@ import { annotationFromDraft } from '@spectral/annotations';
 </>;
 ```
 
-In the example, `beginNewDraft` calls `createAnnotationDraft()` and `beginEditDraft`
-passes the selected native annotation to `createAnnotationDraft(previous)`. The host can
-update an externally stored collection or use the controller's annotation actions. The
-panel's Import and Export callbacks and the editor's Delete, Reveal and Use current
-selection callbacks are optional. Both controls support the same style hooks as the other
-Spectral controls. The Solid versions use the same prop and draft shape.
+`beginNewDraft` calls `createAnnotationDraft()` and `beginEditDraft` calls
+`createAnnotationDraft(previous)`. Store committed records in the host or use the
+controller's annotation actions. Import, Export, Delete, Reveal, and Use current selection
+are optional callbacks. React and Solid use the same props and draft shape.
 
 Supply `onPlay`, `onStop`, and `onJump` to add controlled playback actions to the panel.
 `playingAnnotationId` switches the active interval's action to Stop and `playbackDisabled`
@@ -1093,11 +1063,10 @@ the controller, then commit the annotation on Save.
 
 ### Default styles and customization
 
-Import the optional stylesheet using `@spectral/react/styles.css`,
-`@spectral/solid/styles.css`, or `@spectral/viewer/styles.css` for the browser viewer. All
-three expose the same framework-independent monochrome recipe. Components use a light
-baseline without a theme scope. Wrap any collection of components in an element with
-`data-spectral-theme="light"` or `data-spectral-theme="dark"` to choose a theme locally.
+Import `@spectral/react/styles.css`, `@spectral/solid/styles.css`, or
+`@spectral/viewer/styles.css` for the same monochrome styles. The default theme is light.
+Set `data-spectral-theme="light"` or `data-spectral-theme="dark"` on a parent element to
+set the local theme.
 
 ```tsx
 import { PlayPauseButton, SeekSlider } from '@spectral/react';
@@ -1118,12 +1087,10 @@ import '@spectral/react/styles.css';
 }
 ```
 
-The recipe styles documented `data-spectral-component` and `data-spectral-part` attributes
-inside the `spectral` cascade layer. Normal application CSS and per-instance
-`--spectral-*` values can customize individual parts. Importing the stylesheet only
-affects Spectral parts and explicit theme scopes. Components remain usable with completely
-application-defined styling. Choose spectrogram colors through the controller or plot
-display API.
+The stylesheet targets `data-spectral-component` and `data-spectral-part` inside the
+`spectral` cascade layer. Override parts with application CSS or per-instance
+`--spectral-*` values. Choose spectrogram colors through the controller or plot display
+API.
 
 The Solid adapter also exports `Button`, `Select`, `Checkbox` and a controlled
 `RangeSlider`. The range, seek and volume sliders use the same named parts and styling
@@ -1183,11 +1150,10 @@ player.setVolume(0.75);
 player.pause();
 ```
 
-The transport is independent of audio decoding and analysis. You can connect it to a
-controller that already has the corresponding source or analysis result. Supply the
-matching encoded resource when the recording changes. `getSnapshot()` and `subscribe()`
-expose the media clock, duration, status, volume, mute, playback rate, loop, and errors
-without mounting controls.
+The transport plays encoded audio. Supply the encoded resource that matches the controller
+source when the recording changes. `getSnapshot()` and `subscribe()` expose the media
+clock, duration, status, volume, mute, rate, loop, and errors independently of mounted
+controls.
 
 Compose `PlayerProvider` with `SpectralProvider`, and use `usePlayerSnapshot` and
 `usePlayer` in React, or `createPlayerSnapshot` and `usePlayer` in Solid, to build custom

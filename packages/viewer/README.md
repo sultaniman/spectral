@@ -1,10 +1,10 @@
 # @spectral/viewer
 
-Framework-independent DOM viewers for waveform and spectrogram plots. `mountWaveform` and
-`mountSpectrogram` mount complete viewers; their root variants allow individual surface,
-axes, cursor, playhead, selection, annotation and loading parts to be mounted separately.
-`createPlotHandle` and `createWaveformResource` expose lower-level geometry and envelope
-lifecycle primitives. Import `@spectral/viewer/styles.css` for the supplied styles.
+Mount waveform and spectrogram viewers in the DOM with `mountWaveform` and
+`mountSpectrogram`. Their root variants mount surfaces, axes, cursor, playhead, selection,
+annotation, and loading parts separately. `createPlotHandle` and `createWaveformResource`
+provide geometry and envelope data. Import `@spectral/viewer/styles.css` for the default
+styles.
 
 ```ts
 import { createController } from '@spectral/controller';
@@ -23,12 +23,14 @@ viewer.dispose();
 controller.dispose();
 ```
 
-Viewers borrow their controller and source buffers. A root owns its DOM, plot handle,
-mounted parts and waveform resource, and disposes them together; it does not dispose the
-controller. Waveform resources cancel superseded work and may retain an overview while
-detail loads. Spectrogram content uses Canvas2D and a raster cache; waveform and overlays
-use SVG. Local plot display overrides can differ while navigation and interactions remain
-shared.
+Viewers borrow their controller and source buffers. A root disposes its DOM, plot handle,
+mounted parts, and waveform resource. Dispose the controller separately. A waveform
+resource cancels superseded work and may retain an overview while detail loads. The
+spectrogram uses Canvas2D and waveform and overlays use SVG. Plots can use different
+display settings while sharing navigation and interactions.
+
+For a complete file-to-plot example using the worker executor, run the
+[browser integration example](../../apps/browser-example/README.md).
 
 The annotation layer renders committed records and the controller's transient preview.
 Supply `annotationInteraction` to enable plot selection and resize handles. The host
@@ -40,5 +42,4 @@ for stationary handle clicks. See the
 See
 [resource queries and composable plots](../../docs/adr/resource-queries-and-composable-plots.md),
 [plot handle and local display](../../docs/adr/plot-handle-and-local-display.md), and
-[Canvas2D raster cache](../../docs/adr/canvas2d-raster-cache.md). Package tests live in
-`test/`.
+[Canvas2D raster cache](../../docs/adr/canvas2d-raster-cache.md).
