@@ -27,27 +27,27 @@ export function planTileRequest(
     range.start === range.endExclusive
       ? first
       : Math.ceil(range.endExclusive / framesPerTile);
-  let capacity = Math.min(
-    maxTiles,
-    Math.floor(maxBytes / (bytesPerFrame * framesPerTile + fixedTileBytes)),
-  );
-  let shortOnly = false;
+  const fullTileBytes = bytesPerFrame * framesPerTile + fixedTileBytes;
+  const capacity = Math.min(maxTiles, Math.floor(maxBytes / fullTileBytes));
+  let count = Math.min(last - first, capacity);
+  let start = Math.min(last - count, first + Math.floor((last - first - count) / 2));
 
-  if (
-    capacity === 0 &&
-    last > first &&
-    last === Math.ceil(totalFrames / framesPerTile) &&
-    (totalFrames - (last - 1) * framesPerTile) * bytesPerFrame + fixedTileBytes <=
-      maxBytes
-  ) {
-    capacity = 1;
-    shortOnly = true;
+  // The final tile may be shorter, so it can admit one more tile within the same budget.
+  if (last > first && last === Math.ceil(totalFrames / framesPerTile)) {
+    const finalBytes =
+      (totalFrames - (last - 1) * framesPerTile) * bytesPerFrame + fixedTileBytes;
+    if (finalBytes <= maxBytes && maxTiles > 0) {
+      const finalCount = Math.min(
+        last - first,
+        maxTiles,
+        1 + Math.floor((maxBytes - finalBytes) / fullTileBytes),
+      );
+      if (finalCount > count) {
+        count = finalCount;
+        start = last - count;
+      }
+    }
   }
-
-  const count = Math.min(last - first, capacity);
-  const start = shortOnly
-    ? last - 1
-    : Math.min(last - count, first + Math.floor((last - first - count) / 2));
 
   return {
     target: Object.freeze({
