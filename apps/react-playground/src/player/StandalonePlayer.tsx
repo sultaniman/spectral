@@ -5,11 +5,13 @@ import {
   createStandalonePlayerSession,
   type StandalonePlotKind,
 } from '@spectrals/playground-shared/standalone-player';
-import { analysisStatus } from '@spectrals/playground-shared/workspace';
+import { analysisErrorMessage } from '@spectrals/playground-shared/workspace';
+import { createRecordingActions } from '@spectrals/playground-shared/recording-actions';
+import { AnalysisIndicator } from '../studio/AnalysisIndicator.js';
 import styles from '@spectrals/playground-shared/standalone.module.css';
 import { PlayerControls } from './PlayerControls.js';
 import { StandalonePlot } from './StandalonePlot.js';
-import { useStudioRecording } from './StudioLayout.js';
+import { useStudioRecording } from '../studio/StudioLayout.js';
 
 /** Mount a separate player session for each standalone page. */
 export function StandalonePlayer({ kind }: { kind: StandalonePlotKind }) {
@@ -53,13 +55,7 @@ function PlayerDemo({
   );
   const isSpectrogram = kind === 'spectrogram';
   const plotLabel = isSpectrogram ? 'Spectrogram' : 'Waveform';
-  const status = analysisStatus(analysis, isOpening);
-  const analysisError =
-    analysis.status === 'error'
-      ? analysis.error instanceof Error
-        ? analysis.error.message
-        : String(analysis.error)
-      : '';
+  const analysisError = analysisErrorMessage(analysis);
   const error = viewerError || sourceError || analysisError;
 
   useStudioRecording(
@@ -67,18 +63,11 @@ function PlayerDemo({
       () => ({
         controller,
         sourceSession,
-        loadSample() {
-          setError('');
-          sourceSession.loadSample();
-        },
-        openFile(file: File) {
-          setError('');
-          return sourceSession.openFile(file);
-        },
-        openUrl(url: string) {
-          setError('');
-          return sourceSession.openUrl(url);
-        },
+        ...createRecordingActions({
+          controller,
+          sourceSession,
+          clearViewerError: () => setError(''),
+        }),
       }),
       [controller, sourceSession],
     ),
@@ -89,22 +78,11 @@ function PlayerDemo({
       <div className={`player-demo-heading ${styles.heading}`}>
         <h2>Player &amp; {kind}</h2>
         {(isOpening || isSpectrogram) && (
-          <span
-            className="analysis-indicator"
-            data-status={status.status}
-            role="status"
-            data-testid={
-              isSpectrogram ? 'spectrogram-analysis-status' : 'analysis-indicator'
-            }
-          >
-            <i aria-hidden="true" />
-            {status.label}
-            {status.progress !== undefined && (
-              <span className="analysis-progress" aria-hidden="true">
-                {status.progress}%
-              </span>
-            )}
-          </span>
+          <AnalysisIndicator
+            analysis={analysis}
+            opening={isOpening}
+            testId={isSpectrogram ? 'spectrogram-analysis-status' : undefined}
+          />
         )}
       </div>
       {error && (

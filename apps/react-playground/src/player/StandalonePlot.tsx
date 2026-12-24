@@ -15,10 +15,8 @@ import {
   channelLabel,
   displayControls,
   dynamicRangeSlider,
-  formatFrequency,
   paletteGradient,
   sameSelection,
-  selectReadout,
   selectWorkspaceLayout,
   setDisplayRange,
   setFrequencyScale,
@@ -32,14 +30,19 @@ import {
 import styles from '@spectrals/playground-shared/standalone.module.css';
 import workspaceStyles from '@spectrals/playground-shared/workspace.module.css';
 
-type PlotKind = 'waveform' | 'spectrogram';
+import {
+  selectStandaloneReadout,
+  standaloneReadout,
+  type StandalonePlotKind,
+} from '@spectrals/playground-shared/standalone-player';
+
 type SelectionMode = 'time' | 'time-frequency';
 
 export function StandalonePlot({
   kind,
   onError,
 }: {
-  kind: PlotKind;
+  kind: StandalonePlotKind;
   onError: (cause: unknown) => void;
 }) {
   const controller = useSpectralController();
@@ -267,45 +270,31 @@ function SpectrogramRange({ showLegend }: { showLegend: boolean }) {
   );
 }
 
-function PlotReadout({ kind }: { kind: PlotKind }) {
+function PlotReadout({ kind }: { kind: StandalonePlotKind }) {
   const controller = useSpectralController();
-  const { timeRange, cursor, selectionPreview, selections } = useSpectralSelector(
-    selectReadout,
-    sameSelection,
-  );
-  const viewport = useSpectralSelector((snapshot) => snapshot.viewport);
-  const selection = selectionPreview ?? selections.at(-1);
-  const cursorFrequency = kind === 'spectrogram' ? cursor?.frequencyHz : undefined;
-  const selectedFrequency = kind === 'spectrogram' ? selection?.frequencyHz : undefined;
-  const selectedTime = selection?.timeSeconds;
+  const snapshot = useSpectralSelector(selectStandaloneReadout, sameSelection);
+  const readout = standaloneReadout(snapshot, kind);
 
   return (
     <div className={`plot-player-readout ${styles.readout}`}>
       <span className="technical-value" data-testid={`${kind}-window`}>
-        {timeRange ? `${timeRange.min.toFixed(2)}–${timeRange.max.toFixed(2)} s` : '—'}
+        {readout.time}
       </span>
-      {kind === 'spectrogram' && viewport && (
+      {readout.frequency && (
         <span className="technical-value" data-testid="spectrogram-frequency-window">
-          {formatFrequency(viewport.frequencyHz.min)}–
-          {formatFrequency(viewport.frequencyHz.max)}
+          {readout.frequency}
         </span>
       )}
       <span className="technical-value" data-testid={`${kind}-cursor`}>
-        Cursor {cursor ? `${cursor.timeSeconds.toFixed(2)} s` : '—'}
-        {cursorFrequency !== undefined && ` · ${formatFrequency(cursorFrequency)}`}
+        Cursor {readout.cursor}
       </span>
       <span className="technical-value" data-testid={`${kind}-selection`}>
-        Selection{' '}
-        {selectedTime
-          ? `${selectedTime.min.toFixed(2)}–${selectedTime.max.toFixed(2)} s`
-          : '—'}
-        {selectedFrequency &&
-          ` · ${formatFrequency(selectedFrequency.min)}–${formatFrequency(selectedFrequency.max)}`}
+        Selection {readout.selection}
       </span>
       <Button
         controlSize="sm"
         variant="ghost"
-        disabled={!selection}
+        disabled={!readout.hasSelection}
         onClick={() => controller.updateSelection({ type: 'clear' })}
       >
         Clear selection

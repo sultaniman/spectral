@@ -1,16 +1,9 @@
-/** Keep the studio header and theme mounted while recording sessions change with the route. */
-import {
-  createContext,
-  useContext,
-  useLayoutEffect,
-  useState,
-  useSyncExternalStore,
-  type Dispatch,
-  type SetStateAction,
-} from 'react';
-import { Link, Outlet, useRouterState } from '@tanstack/react-router';
+/** Render the current recording metadata and the studio's persistent controls. */
+import { useState, useSyncExternalStore } from 'react';
+import { Link } from '@tanstack/react-router';
 import { Button, Select } from '@spectrals/react';
 import type { SpectralController } from '@spectrals/controller';
+import type { RecordingActions } from '@spectrals/playground-shared/recording-actions';
 import type { SourceSession } from '@spectrals/playground-shared/source-session';
 import {
   applyWorkspaceTheme,
@@ -22,34 +15,16 @@ import {
 import shell from '@spectrals/playground-shared/shell.module.css';
 import { OpenUrlControl } from './OpenUrlControl.js';
 
-export interface StudioRecording {
+export interface StudioRecording extends RecordingActions {
   controller: SpectralController;
   sourceSession: SourceSession;
-  loadSample(): void;
-  openFile(file: File): Promise<void>;
-  openUrl(url: string): Promise<void>;
-}
-
-const RecordingContext = createContext<
-  Dispatch<SetStateAction<StudioRecording | undefined>> | undefined
->(undefined);
-
-/** Attach the current page's file actions and release them when it leaves. */
-export function useStudioRecording(recording: StudioRecording) {
-  const setRecording = useContext(RecordingContext);
-  if (!setRecording) throw new Error('Studio layout is missing');
-
-  useLayoutEffect(() => {
-    setRecording(recording);
-    return () => setRecording((current) => (current === recording ? undefined : current));
-  }, [recording, setRecording]);
 }
 
 const idleRecording = { fileName: '—', isOpening: false, error: '' };
 const getIdleRecording = () => idleRecording;
 const noSubscription = () => () => {};
 
-function StudioHeader({ recording }: { recording?: StudioRecording }) {
+export function StudioHeader({ recording }: { recording?: StudioRecording }) {
   const [theme, setTheme] = useState<WorkspaceTheme>(() =>
     document.documentElement.dataset.spectralTheme === 'light' ? 'light' : 'dark',
   );
@@ -152,25 +127,5 @@ function StudioHeader({ recording }: { recording?: StudioRecording }) {
         <Link to="/annotations">Annotations</Link>
       </nav>
     </>
-  );
-}
-
-/** Render the shared header and the active route. */
-export function StudioLayout() {
-  const [recording, setRecording] = useState<StudioRecording>();
-  const standalone = useRouterState({
-    select: ({ location }) =>
-      ['/player', '/spectrogram'].includes(location.pathname.replace(/\/$/, '')),
-  });
-
-  return (
-    <main
-      className={`${shell.studio} studio${standalone ? ` ${shell.standalone} player-demo` : ''}`}
-    >
-      <StudioHeader recording={recording} />
-      <RecordingContext value={setRecording}>
-        <Outlet />
-      </RecordingContext>
-    </main>
   );
 }
