@@ -1,7 +1,7 @@
 # @spectral/react
 
-React 19 bindings for the Spectral controller, player, and viewer. Use the complete
-viewers or compose a plot from individual parts.
+React bindings for the Spectral controller, player, and viewer. Use the complete viewers
+or compose a plot from individual parts.
 
 For a file-backed app, follow the [React setup](../../docs/react-integration.md).
 

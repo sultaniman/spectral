@@ -17,6 +17,15 @@ describe the region and playback uses the original audio.
 
 <SpectralDemo kind="spectrogram" />
 
+### Pan and zoom
+
+- **Pan.** After zooming in, hold **Command** on macOS or **Ctrl** on Windows and Linux
+  before dragging the plot. You can also drag with the middle mouse button or turn on
+  **Pan** below the plot and drag without a modifier.
+- **Zoom.** Hold **Command** or **Ctrl** while scrolling over the plot to zoom around the
+  pointer. Add **Shift** to zoom only the time axis, or **Option** (**Alt** on Windows and
+  Linux) to zoom only the frequency axis.
+
 ## Add a plot to a session
 
 `mountSpectrogram` registers the plot with the same browser session used for playback. The
@@ -31,10 +40,11 @@ const unmountSpectrogram = mountSpectrogram(spectrogramHost, session);
 ```
 
 Give `spectrogramHost` a height and call `unmountSpectrogram()` before disposing the
-session. The [core transform reference][core] covers transform conventions and output
-units. The [audio decoding guide][decoding] covers codec support and memory limits.
+session. See
+[Spectrogram palette and intensity](/docs/customization/#spectrogram-palette-and-intensity)
+for display mappings. The [core transform reference][core] covers transform conventions
+and output units. The [audio decoding guide][decoding] covers codec support and memory
+limits.
 
-[core]:
-  https://github.com/sultaniman/spectral/tree/main/packages/core#compute-a-power-spectrogram
-[decoding]:
-  https://github.com/sultaniman/spectral/tree/main/packages/audio-file#browser-decoding-and-memory
+[core]: /docs/reference/core/#compute-a-power-spectrogram
+[decoding]: /docs/reference/audio-file/#browser-decoding-and-memory

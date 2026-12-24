@@ -13,6 +13,7 @@
     "@spectral/browser": "workspace:*",
     "@spectral/playground-shared": "workspace:*",
     "@spectral/react": "workspace:*",
+    "@spectral/visualization": "workspace:*",
     "fumadocs-core": "^17.0.3",
     "fumadocs-mdx": "^16.0.0",
     "fumadocs-ui": "^17.0.1",

@@ -18,4 +18,4 @@ Open the address printed by the command.
 The legacy `/player.html` URL redirects to `/player`.
 
 See the [playground guide](../README.md) for controls and the
-[Solid 2 integration](../../docs/solid-integration.md) for app code.
+[Solid integration](../../docs/solid-integration.md) for app code.

@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useId, useState } from 'react';
+import { assetPath } from '../lib/asset-path';
 
 const ActiveDemo = dynamic(
   () => import('./active-demo').then((module) => module.ActiveDemo),
@@ -19,11 +20,12 @@ const titles = {
   waveform: 'Waveform + player',
   spectrogram: 'Spectrogram',
   annotations: 'Annotations',
+  composition: 'Waveform + spectrogram + player',
 } as const;
 
 export type DemoKind = keyof typeof titles;
-const demoWav = '/samples/quick-brown-fox.wav';
-const demoMp3 = '/samples/quick-brown-fox.mp3';
+const demoWav = assetPath('/samples/quick-brown-fox.wav');
+const demoMp3 = assetPath('/samples/quick-brown-fox.mp3');
 
 export function SpectralDemo({ kind }: { kind: DemoKind }) {
   const [active, setActive] = useState(false);

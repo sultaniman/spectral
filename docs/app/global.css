@@ -7,25 +7,10 @@
 @source './';
 @source '../components';
 
-@font-face {
-  font-family: 'OpenMono';
-  src: url('/fonts/OpenMono-Regular.woff2') format('woff2');
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Source Sans 3';
-  src: url('/fonts/SourceSans3-Upright.woff2') format('woff2');
-  font-style: normal;
-  font-weight: 200 900;
-  font-display: swap;
-}
-
 @theme {
-  --font-sans: 'Source Sans 3', system-ui, sans-serif;
-  --font-mono: 'OpenMono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-sans: var(--font-source-sans), system-ui, sans-serif;
+  --font-mono:
+    var(--font-open-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 .spectral-docs-prose,

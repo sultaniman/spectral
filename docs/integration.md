@@ -4,7 +4,7 @@
 | -------------------------------------------------- | --------------------------------------------------------------------------- |
 | Decoded samples and want a spectrogram or features | [Core analysis](../packages/core/README.md#compute-a-power-spectrogram)     |
 | A browser app and want file playback or plots      | [Browser example](#mount-browser-tools-without-a-framework)                 |
-| A React or Solid app                               | [React 19](react-integration.md) or [Solid 2](solid-integration.md)         |
+| A React or Solid app                               | [React](react-integration.md) or [Solid](solid-integration.md)              |
 | An audio source that exposes bounded reads         | [Worker analysis](../packages/workers/README.md#analyze-a-source-in-chunks) |
 
 Spectral packages are private workspace dependencies. In your app's `package.json`, list

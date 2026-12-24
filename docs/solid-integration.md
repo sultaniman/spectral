@@ -1,10 +1,10 @@
-# Use Spectral in Solid 2
+# Use Spectral in Solid
 
 ## Play a recording
 
 Add `@spectral/browser` and `@spectral/solid` as `workspace:*` dependencies in your app.
 Run `pnpm install` and `pnpm build` from the repository root. Create `Recording.tsx` in
-your client-rendered Solid 2 app.
+your client-rendered Solid app.
 
 ```tsx
 import { onCleanup } from 'solid-js';

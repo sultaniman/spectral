@@ -1,0 +1,88 @@
+---
+title: Concepts
+description: Shared session state, plot composition, and rendering extension points.
+---
+
+import { SpectralDemo } from '../components/spectral-demo';
+
+<SpectralDemo kind="composition" />
+
+Change **Palette**, toggle **Show cursor**, or drag a time range and press **Play
+selection**.
+
+Hold **Command** on macOS or **Ctrl** on Windows and Linux while dragging either plot to
+pan, or while scrolling over it to zoom. For axis shortcuts, see
+[Pan and zoom](/docs/spectrogram/#pan-and-zoom).
+
+## State and presentation
+
+| Scope               | Owns                                                                         |
+| ------------------- | ---------------------------------------------------------------------------- |
+| Browser session     | Recording, player, controller, and analysis demand                           |
+| Shared controller   | Time range, frequency viewport, selection, cursor, annotations, and playback |
+| Plot root           | Geometry, mounted layers, and local display overrides                        |
+| CSS wrapper or part | Colors, sizing, typography, and SVG presentation                             |
+
+[Customization options](/docs/customization/) ·
+[CSS custom properties](/docs/css-variables/)
+
+## Compose linked plots
+
+1. Create one session using the [React](/docs/react/) or [Solid](/docs/solid/) setup.
+2. Call `attachPlot('waveform')` and `attachPlot('spectrogram')` on that session. Release
+   both attachments during cleanup.
+3. Render both roots under the same controller. Give their hosts equal widths and explicit
+   heights.
+
+```tsx
+import {
+  CursorLayer,
+  FrequencyAxis,
+  Playhead,
+  SelectionLayer,
+  SpectrogramRoot,
+  SpectrogramSurface,
+  TimeAxis,
+  WaveformRoot,
+  WaveformSurface,
+} from '@spectral/react';
+
+export function RecordingPlots() {
+  return (
+    <div className="recording-plots">
+      <WaveformRoot style={{ height: 100 }} axes={{ reserveSpace: true }}>
+        <WaveformSurface />
+        <SelectionLayer />
+        <Playhead />
+        <CursorLayer />
+      </WaveformRoot>
+      <SpectrogramRoot style={{ height: 260 }}>
+        <SpectrogramSurface />
+        <TimeAxis />
+        <FrequencyAxis />
+        <SelectionLayer />
+        <Playhead />
+        <CursorLayer />
+      </SpectrogramRoot>
+    </div>
+  );
+}
+```
+
+`reserveSpace` retains axis gutters on the waveform so the time coordinates align. In
+plain TypeScript, mount the roots with `mountWaveformRoot` and `mountSpectrogramRoot` from
+`@spectral/viewer` and register each layer with `root.mountPart(part)`.
+
+## Replace or extend a layer
+
+| Output                      | API                                                                                                                                                                                              |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Cursor or transport readout | `useSpectralSelector` reads `cursor` or `playback` from the controller.                                                                                                                          |
+| Custom overlay              | `usePlotSnapshot()` reads plot dimensions and scales. Map seconds, hertz, or amplitude to plot pixels once the corresponding scale exists.                                                       |
+| Waveform polyline           | Omit `WaveformSurface`. Read the root's `waveform` resource with `useWaveform`. Map each bucket midpoint divided by `sampleRate` to x. Map the channel's `min` and `max` arrays to two y series. |
+| Custom renderer host        | `createPlotHandle` supplies geometry, display overrides, and draw scheduling. `createWaveformResource` supplies envelope data.                                                                   |
+| Annotation layer            | Mount `AnnotationLayer` and pass `annotationInteraction` for direct selection and resize. See the [annotations guide](/docs/annotations/).                                                       |
+
+React hooks are shown here. Solid provides `createSpectralSelector`, `createPlotSnapshot`,
+and `createWaveform`. See [renderer options](/docs/customization/#low-level-renderers) for
+the Canvas2D and SVG entry points.

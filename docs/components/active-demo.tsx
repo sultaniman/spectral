@@ -26,6 +26,7 @@ import {
   type AnnotationWorkspace,
 } from '@spectral/playground-shared/annotation-workspace';
 import { DemoAnnotationPlot, DemoAnnotations } from './demo-annotations';
+import { ComposedDemoPlots } from './composed-demo-plots';
 import type { DemoKind } from './spectral-demo';
 
 interface DemoSession {
@@ -50,9 +51,12 @@ export function ActiveDemo({ kind, sampleUrl }: DemoProps) {
 
   useEffect(() => {
     const session = createBrowserSession();
-    const releasePlot = session.attachPlot(
-      kind === 'waveform' ? 'waveform' : 'spectrogram',
-    );
+    const releaseWaveform =
+      kind === 'waveform' || kind === 'composition'
+        ? session.attachPlot('waveform')
+        : undefined;
+    const releaseSpectrogram =
+      kind !== 'waveform' ? session.attachPlot('spectrogram') : undefined;
     const annotations =
       kind === 'annotations'
         ? {
@@ -66,7 +70,8 @@ export function ActiveDemo({ kind, sampleUrl }: DemoProps) {
 
     return () => {
       annotations?.workspace.dispose();
-      releasePlot();
+      releaseWaveform?.();
+      releaseSpectrogram?.();
       session.dispose();
     };
   }, [kind, sampleUrl]);
@@ -155,6 +160,8 @@ function DemoControls({
           pan={pan}
           onError={(error) => setPlotError(message(error))}
         />
+      ) : kind === 'composition' ? (
+        <ComposedDemoPlots pan={pan} onError={(error) => setPlotError(message(error))} />
       ) : spectrogram ? (
         <SpectrogramViewer
           aria-label="Spectrogram"

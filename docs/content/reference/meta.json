@@ -1,0 +1,21 @@
+{
+  "title": "Package reference",
+  "pages": [
+    "index",
+    "browser",
+    "react",
+    "solid",
+    "audio-file",
+    "core",
+    "workers",
+    "controller",
+    "player",
+    "viewer",
+    "visualization",
+    "render-canvas",
+    "render-svg",
+    "annotations",
+    "browser-example",
+    "benchmarks"
+  ]
+}

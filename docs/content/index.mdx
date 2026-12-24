@@ -20,6 +20,9 @@ Spectral packages are private workspace packages. Use Node.js 24 and the pnpm ve
 pinned in the repository. Add `@spectral/browser` to your app's `package.json` with the
 version `workspace:*`, then run `pnpm install` and `pnpm build` from the repository root.
 
+For framework bindings, `@spectral/react` requires React and React DOM 19, and
+`@spectral/solid` requires Solid 2 and `@solidjs/web`.
+
 ## Connect a waveform and player
 
 Mount both tools on one browser session so they share the recording, playhead, and
@@ -52,6 +55,8 @@ audio URL. When your app removes the embed, call the returned cleanup function.
 
 ## Next steps
 
+- [Compose and style your own views](/docs/concepts/).
+- [Integrate with plain TypeScript](/docs/browser/).
 - Use a framework binding with the [React](/docs/react/) or [Solid](/docs/solid/) guide.
 - [Inspect audio with a spectrogram](/docs/spectrogram/).
 - [Label and export regions](/docs/annotations/).

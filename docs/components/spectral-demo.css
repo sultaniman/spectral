@@ -52,8 +52,8 @@
 }
 
 .dark .spectral-demo {
-  --demo-accent: #edbe79;
-  --demo-accent-ink: #201608;
+  --demo-accent: #fff;
+  --demo-accent-ink: #171717;
   --spectral-color-scheme: dark;
 }
 
@@ -185,6 +185,32 @@
 
 .spectral-demo-spectrogram {
   block-size: clamp(12rem, 35vw, 16rem);
+}
+
+.spectral-demo-composition {
+  --spectral-waveform-bar-fill: light-dark(#176797, #75c4ed);
+  --spectral-playhead: light-dark(#ad4017, #ffae83);
+  --spectral-raster-playhead: #ffae83;
+  --spectral-playhead-stroke-width: 2px;
+  --spectral-cursor-dasharray: 2 4;
+}
+
+.spectral-demo-overview {
+  block-size: clamp(5rem, 15vw, 7rem);
+}
+
+.spectral-demo-display,
+.spectral-demo-display > label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.spectral-demo-display {
+  flex-wrap: wrap;
+  gap: 0.375rem 1rem;
+  border-block-end: 1px solid var(--demo-border);
+  padding: 0.5rem var(--demo-inset);
 }
 
 .spectral-demo-transport {

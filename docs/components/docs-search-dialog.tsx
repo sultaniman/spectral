@@ -12,9 +12,10 @@ import {
   SearchDialogOverlay,
 } from 'fumadocs-ui/components/dialog/search';
 import type { SharedProps } from 'fumadocs-ui/contexts/search';
+import { assetPath } from '../lib/asset-path';
 
 export function DocsSearchDialog(props: SharedProps) {
-  const search = useStaticSearch({ from: '/api/search.json' });
+  const search = useStaticSearch({ from: assetPath('/api/search.json') });
 
   return (
     <SearchDialog {...search} {...props}>

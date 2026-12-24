@@ -1,4 +1,4 @@
-# Use Spectral in React 19
+# Use Spectral in React
 
 ## Play a recording
 

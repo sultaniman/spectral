@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
+import { assetPath } from '../lib/asset-path';
 import { siteNavigation } from '../lib/site-navigation';
 import styles from './home.module.css';
 
@@ -25,17 +26,11 @@ const demos = [
 
 export default function HomePage() {
   return (
-    <HomeLayout
-      {...siteNavigation}
-      links={[
-        { text: 'Docs', url: '/docs' },
-        { text: 'Demos', url: '/#demos' },
-      ]}
-    >
+    <HomeLayout {...siteNavigation} links={[{ text: 'Docs', url: '/docs' }]}>
       <div className={styles.page}>
         <section className={styles.hero} aria-labelledby="home-title">
           <div className={styles.intro}>
-            <h1 id="home-title">Build tools for browser audio</h1>
+            <h1 id="home-title">Audio analysis in the browser</h1>
             <p>
               Explore recordings with linked waveforms, spectrograms, and playback.
               Analyze samples and annotate regions with a TypeScript toolkit that runs in
@@ -57,7 +52,7 @@ export default function HomePage() {
                 <span>0 Hz</span>
               </div>
               <Image
-                src="/speech-analysis.png"
+                src={assetPath('/speech-analysis.png')}
                 alt="A speech waveform above its spectrogram, with most energy concentrated at lower frequencies."
                 width={1200}
                 height={520}

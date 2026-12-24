@@ -1,9 +1,9 @@
 # @spectral/solid
 
-Solid 2 components for playback, waveforms, spectrograms, and annotation editing. Use the
+Solid components for playback, waveforms, spectrograms, and annotation editing. Use the
 complete viewers or compose a plot from individual parts.
 
-For a file-backed app, follow the [Solid 2 setup](../../docs/solid-integration.md).
+For a file-backed app, follow the [Solid setup](../../docs/solid-integration.md).
 
 ## Composing a view
 

@@ -1,0 +1,155 @@
+---
+title: Customization options
+description: Configure plot layers, display mappings, gestures, controls, and renderers.
+---
+
+[Composition example](/docs/concepts/#compose-linked-plots) ·
+[CSS custom properties](/docs/css-variables/)
+
+## Plot options
+
+Apply these to `WaveformViewer`, `SpectrogramViewer`, `WaveformRoot`, or
+`SpectrogramRoot`. Direct DOM mounts from `@spectral/viewer` accept the same plot options.
+Full viewers mount the default layers. Roots mount only the registered layers.
+
+| Option                           | Type or values                       | Effect                                                                                                |
+| -------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `controller`                     | `SpectralController`                 | Override the binding's controller provider. Direct mounts take it as an argument.                     |
+| `viewId`                         | `string`                             | Identify the plot in cursor and annotation events. Omit for a generated ID.                           |
+| `display`                        | `PlotDisplayOverrides`               | Override channel, amplitude limit, palette, or intensity per plot.                                    |
+| `axes.time`                      | `boolean`                            | Show the mounted time axis. Defaults to `true`.                                                       |
+| `axes.vertical`                  | `boolean`                            | Show the mounted amplitude or frequency axis. Defaults to `true`.                                     |
+| `axes.reserveSpace`              | `boolean`                            | Retain both axis gutters when axes are absent or hidden. Defaults to `false`.                         |
+| `selectionMode`                  | `'time'`, `'time-frequency'`         | Waveform uses time only. Spectrogram defaults to time and frequency.                                  |
+| `dragMode`                       | `'select'`, `'pan'`                  | Choose the primary drag action. Command-drag, Ctrl-drag, and middle-button drag pan in select mode.   |
+| `wheelZoom`                      | `false`, `true`, `'modifier'`        | Off by default. `true` zooms on scroll. In `'modifier'` mode, hold Command or Ctrl while scrolling.   |
+| `annotationInteraction.onSelect` | `(id, viewId) => void`               | Receive annotation selection from the plot.                                                           |
+| `annotationInteraction.onResize` | `(event) => void`                    | Receive `start`, `preview`, `commit`, `cancel`, or `tap` with the annotation ID, plot ID, and region. |
+| `onError`                        | `(error: unknown) => void`           | Handle viewer errors.                                                                                 |
+| `onRender`                       | `(sample: ViewRenderSample) => void` | Observe render duration, dimensions, data availability, and raster cache counters.                    |
+| `waveformStyle`                  | `WaveformStyle`                      | Configure waveform bar geometry.                                                                      |
+| `envelope`                       | `WaveformEnvelopeResult`             | Supply a precomputed waveform envelope.                                                               |
+| `loadEnvelope`                   | `typeof extractWaveformEnvelope`     | Override the default waveform envelope loader.                                                        |
+
+Convenience viewers expose `style`, `aria-label`, and React `className` or Solid `class`.
+Framework roots also accept host `div` attributes. See
+[Pan and zoom](/docs/spectrogram/#pan-and-zoom) for the spectrogram shortcuts.
+
+### Waveform bar geometry
+
+| `waveformStyle` field | Default  | Effect                                                                                         |
+| --------------------- | -------- | ---------------------------------------------------------------------------------------------- |
+| `mode`                | `'peak'` | `'peak'` draws symmetric bars. `'signed'` draws the actual minimum and maximum of each bucket. |
+| `gapRatio`            | `0.4`    | Fraction of each bucket width reserved for spacing, in `[0, 1)`.                               |
+| `minBarHeight`        | `1`      | Minimum bar height in CSS pixels.                                                              |
+| `borderRadius`        | `0`      | Corner radius in CSS pixels, capped at half the smaller bar dimension.                         |
+
+## Display and viewport
+
+### Per-plot display overrides
+
+Omitted `display` fields inherit controller settings. Fields can be changed through
+binding props or `plot.setDisplay(overrides)`.
+
+| Field                    | Type or values                                      | Shared controller setter                                         |
+| ------------------------ | --------------------------------------------------- | ---------------------------------------------------------------- |
+| `channelIndex`           | Zero-based channel index                            | `setChannelIndex(index)`                                         |
+| `waveformAmplitudeLimit` | Positive finite magnitude                           | `setWaveformAmplitudeLimit(limit)`. Default `1`.                 |
+| `colorMap`               | `ColorMap` from `createColorMap(...)`               | `setColorMap(nameOrStops)`. Default `'viridis'`.                 |
+| `intensity`              | `IntensityMapper` from `createIntensityMapper(...)` | `setIntensity(options)`. Pass `undefined` for automatic mapping. |
+
+### Spectrogram palette and intensity
+
+| API                     | Options                                                                                                                                                   |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createColorMap`        | `'grayscale'`, `'viridis'`, `'magma'`, or ascending stops from `0` to `1`. Each stop has `position` and `color` as four RGBA bytes.                       |
+| `createIntensityMapper` | `{ mode: 'stored', range }` maps the stored unit. `{ mode: 'decibels', range, sourceQuantity, reference }` converts raw `'power'` or `'magnitude'` to dB. |
+| `createDecibelRange`    | `(maxDb, dynamicRangeDb)` returns `{ min, max }` with a positive dynamic range.                                                                           |
+
+The browser session stores dB values. Pass this object as `display` to a spectrogram.
+Replacing the map or intensity mapper recolors the existing data.
+
+```ts
+import { createColorMap, createIntensityMapper } from '@spectral/visualization';
+
+export const display = {
+  colorMap: createColorMap([
+    { position: 0, color: [9, 15, 30, 255] },
+    { position: 1, color: [228, 251, 255, 255] },
+  ]),
+  intensity: createIntensityMapper({ mode: 'stored', range: { min: -60, max: 0 } }),
+};
+```
+
+### Shared viewport and navigation
+
+| API or option                                                         | Effect                                                                                                                                                                                  |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `setViewportOptions({ frequencyScale, timeBounds, frequencyBounds })` | Select `'linear'`, `'log'`, or `{ kind: 'mel', convention: 'htk' \| 'slaney' }`. Optional bounds crop the axes in seconds and hertz. Log projection requires positive frequency bounds. |
+| `setViewport({ timeSeconds, frequencyHz })`                           | Set visible ranges within the viewport bounds.                                                                                                                                          |
+| `setTimeRange({ min, max })`                                          | Set the shared visible time range in seconds.                                                                                                                                           |
+| `zoom({ time, frequency })`, `zoomTime({ factor, anchor })`           | Zoom either axis with a positive factor and optional normalized anchor. The default anchor is `0.5`.                                                                                    |
+| `pan({ time, frequency })`, `panTime(fraction)`                       | Move by a fraction of the current span.                                                                                                                                                 |
+| `fitTime()`, `fitSelection(selection?)`, `resetViewport()`            | Fit the full timeline, fit a selection, or restore the viewport bounds.                                                                                                                 |
+| `PlotNavigation` or `mountPlotNavigation`                             | `frequency` displays frequency pan controls. `panMode` and `onPanModeChange` control the optional Pan toggle.                                                                           |
+
+## Layers and controls
+
+### Mountable parts
+
+| Framework component                     | `root.mountPart` key |
+| --------------------------------------- | -------------------- |
+| `WaveformSurface`, `SpectrogramSurface` | `surface`            |
+| `TimeAxis`                              | `time-axis`          |
+| `AmplitudeAxis`, `FrequencyAxis`        | `vertical-axis`      |
+| `Playhead`                              | `playhead`           |
+| `CursorLayer`                           | `cursor`             |
+| `SelectionLayer`                        | `selection`          |
+| `AnnotationLayer`                       | `annotations`        |
+| `LoadingIndicator`                      | `loading`            |
+
+Set `className` (React) or `class` (Solid), `style`, or `aria-label` on a part. Direct
+mounts expose `mountPart(...).element` for DOM styling. The
+[CSS reference](/docs/css-variables/#scope-an-override) shows selectors for nested SVG
+elements.
+
+### Playback and form controls
+
+| Component or API             | Custom options                                                                                                                         |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Player controls              | `player` overrides the provider. Controls also accept host HTML attributes.                                                            |
+| `PlayPauseButton`            | `range` limits playback to a time interval.                                                                                            |
+| `CurrentTime`, `Duration`    | `format(seconds)` returns the display string. Seconds may be `undefined`.                                                              |
+| `SeekSlider`, `VolumeSlider` | `disabled`. Volume also accepts `showValue`.                                                                                           |
+| `PlaybackRateSelect`         | `rates`. Defaults to `[0.5, 0.75, 1, 1.25, 1.5, 2]`.                                                                                   |
+| `Button`                     | `variant` accepts `'primary'`, `'secondary'`, or `'ghost'`.                                                                            |
+| `Button`, `Select`           | `controlSize` accepts `'sm'`, `'md'`, or `'lg'`.                                                                                       |
+| `RangeSlider`                | `value`, `min`, `max`, `step`, `largeStep`, `disabled`, `valueText`, `onValueChange`.                                                  |
+| `createPlayer`               | `createAudio` supplies the owned media element. `onSubscriberError` handles subscriber errors.                                         |
+| `connectPlayer`              | `followPlayback` keeps the playhead in view. `followSelection` accepts a boolean or predicate for constraining playback to selections. |
+
+### Annotation controls
+
+| Component          | State props                                                                                             | Callbacks                                                                           |
+| ------------------ | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `AnnotationPanel`  | `annotations`, `activeAnnotationId`, `disabled`, `playingAnnotationId`, `playbackDisabled`              | `onSelect`, `onAdd`, `onEdit`, `onImport`, `onExport`, `onPlay`, `onStop`, `onJump` |
+| `AnnotationEditor` | `draft`, `bounds` (`durationSeconds`, `maxFrequencyHz`, `channelCount`), `disabled`, `error`, `warning` | `onChange`, `onSave`, `onCancel`, `onDelete`, `onReveal`, `onUseSelection`          |
+
+## Low-level renderers
+
+| API                                                               | Options                                                                                                                                                               |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createPlotHandle`                                                | `viewId`, `display`, `onDraw`                                                                                                                                         |
+| `createWaveformResource`                                          | `getInput(freshGeometry?)`, `onError`. Input fields are `source`, `sourceId`, `timeRange`, `width`, `height`, `channelIndex`, `disposed`, `envelope`, `loadEnvelope`. |
+| `drawWaveform`                                                    | `envelope`, `timeSeconds`, `width`, `height`, `channelIndex`, `amplitudeLimit`, plus `mode`, `gapRatio`, `minBarHeight`, `borderRadius`.                              |
+| `drawSpectrogram`                                                 | `model`, `viewportModel`, `viewport`, `channelIndex`, `intensity`, `colorMap`, `maxRasterBytes`, `rasterCache`.                                                       |
+| `calculateCanvasDimensions`, `resizeCanvas`                       | `cssWidth`, `cssHeight`, `devicePixelRatio`, `maxRasterBytes`. The default raster limit is 128 MiB.                                                                   |
+| `createSpectrogramRasterCache`                                    | `maxBytes` (16 MiB), `maxColumns` (4096).                                                                                                                             |
+| `createTimeTicks`, `createFrequencyTicks`, `createAmplitudeTicks` | `minSpacing` in position units and `format(value)`.                                                                                                                   |
+| `drawAxis`                                                        | `range`, `ticks`, `side`, `offset`, `tickLength`, `labelGap`.                                                                                                         |
+| `drawCursor`                                                      | `projection`, `time`, `vertical`.                                                                                                                                     |
+| `drawSelection`, `drawSelectionHandles`                           | `projection`. Handles also accept handle projections and a `'selection'` or `'annotation'` part type.                                                                 |
+| `drawAnnotations`                                                 | Projected records and optional `interactive` hit targets.                                                                                                             |
+
+[Viewer](/docs/reference/viewer/) · [Visualization](/docs/reference/visualization/) ·
+[Canvas2D](/docs/reference/render-canvas/) · [SVG](/docs/reference/render-svg/)

@@ -1,3 +1,14 @@
 {
-  "pages": ["index", "react", "solid", "spectrogram", "annotations", "reference"]
+  "pages": [
+    "index",
+    "concepts",
+    "browser",
+    "react",
+    "solid",
+    "spectrogram",
+    "annotations",
+    "customization",
+    "css-variables",
+    "reference"
+  ]
 }

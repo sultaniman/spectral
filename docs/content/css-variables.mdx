@@ -1,0 +1,192 @@
+---
+title: CSS custom properties
+description: Spectral theme tokens, component overrides, and renderer-assigned properties.
+---
+
+## Scope an override
+
+Import `styles.css` from `@spectral/browser`, `@spectral/viewer`, `@spectral/react`, or
+`@spectral/solid`. Set `data-spectral-theme="light"` or `"dark"` on the wrapper. Set
+custom properties on that wrapper or on a specific part.
+
+```css
+.recording-plots {
+  --spectral-radius: 0px;
+  --spectral-waveform-bar-fill: #2672a6;
+  --spectral-raster-playhead: #ffae83;
+  --spectral-playhead-stroke-width: 2px;
+  --spectral-cursor-dasharray: 2 4;
+}
+
+.recording-plots
+  [data-spectral-component='spectrogram-viewer'][data-spectral-part='cursor'] {
+  --spectral-cursor-opacity: 0.6;
+}
+```
+
+Selectors can combine `data-spectral-component` with `data-spectral-part`. For example,
+scope a slider thumb with
+`[data-spectral-component='seek-slider'][data-spectral-part='thumb']`.
+
+## Theme colors
+
+| Property                       | Light     | Dark      | Target                                        |
+| ------------------------------ | --------- | --------- | --------------------------------------------- |
+| `--spectral-color-scheme`      | `light`   | `dark`    | Native controls                               |
+| `--spectral-background`        | `#fff`    | `#0a0a0a` | Base background, slider thumb border fallback |
+| `--spectral-surface`           | `#f5f5f5` | `#151515` | Control and panel background                  |
+| `--spectral-surface-hover`     | `#e8e8e8` | `#292929` | Hover background                              |
+| `--spectral-foreground`        | `#111`    | `#f5f5f5` | Primary text                                  |
+| `--spectral-muted`             | `#595959` | `#a3a3a3` | Secondary text and indicators                 |
+| `--spectral-border`            | `#bdbdbd` | `#353535` | Panel dividers                                |
+| `--spectral-border-strong`     | `#767676` | `#767676` | Control borders                               |
+| `--spectral-accent`            | `#111`    | `#f5f5f5` | Primary actions and active states             |
+| `--spectral-accent-foreground` | `#fff`    | `#0a0a0a` | Text and icons on accent surfaces             |
+| `--spectral-plot-background`   | `#fff`    | `#0f0f0f` | Plot background                               |
+| `--spectral-grid`              | `#d4d4d4` | `#303030` | Waveform zero line                            |
+| `--spectral-slider-track`      | `#bdbdbd` | `#505050` | Slider track background                       |
+| `--spectral-select-chevron`    | Dark SVG  | Light SVG | Select arrow image                            |
+
+## Typography and spacing
+
+| Property                          | Default                                               |
+| --------------------------------- | ----------------------------------------------------- |
+| `--spectral-font-family`          | `system-ui, sans-serif`                               |
+| `--spectral-font-mono`            | `ui-monospace, 'SFMono-Regular', Consolas, monospace` |
+| `--spectral-text-xxs`             | `10px`                                                |
+| `--spectral-text-xs`              | `11px`                                                |
+| `--spectral-text-sm`              | `12px`                                                |
+| `--spectral-text-md`              | `13px`                                                |
+| `--spectral-text-lg`              | `14px`                                                |
+| `--spectral-text-xl`              | `18px`                                                |
+| `--spectral-font-weight-normal`   | `400`                                                 |
+| `--spectral-font-weight-medium`   | `500`                                                 |
+| `--spectral-font-weight-semibold` | `600`                                                 |
+| `--spectral-line-height-tight`    | `1.2`                                                 |
+| `--spectral-line-height-normal`   | `1.4`                                                 |
+| `--spectral-space-1`              | `4px`                                                 |
+| `--spectral-space-2`              | `8px`                                                 |
+| `--spectral-space-3`              | `12px`                                                |
+| `--spectral-space-4`              | `16px`                                                |
+| `--spectral-space-5`              | `20px`                                                |
+| `--spectral-radius`               | `0px`                                                 |
+
+## Plot geometry and axes
+
+| Property                          | Default or fallback      | Target                          |
+| --------------------------------- | ------------------------ | ------------------------------- |
+| `--spectral-plot-radius`          | `--spectral-radius`      | Plot background corners         |
+| `--spectral-plot-padding-block`   | `10px`                   | Top and unreserved bottom inset |
+| `--spectral-plot-padding-inline`  | `12px`                   | Right and unreserved left inset |
+| `--spectral-time-axis-gutter`     | `24px`                   | Reserved bottom inset           |
+| `--spectral-vertical-axis-gutter` | `52px`                   | Reserved left inset             |
+| `--spectral-axis`                 | `--spectral-muted`       | Axis lines, ticks, and labels   |
+| `--spectral-axis-font-family`     | `--spectral-font-family` | Axis labels                     |
+| `--spectral-axis-font-size`       | `--spectral-text-xxs`    | Axis labels                     |
+
+## Waveform
+
+| Property                               | Default or fallback                   | Target                      |
+| -------------------------------------- | ------------------------------------- | --------------------------- |
+| `--spectral-waveform`                  | `--spectral-foreground`               | Waveform SVG color          |
+| `--spectral-waveform-bar-fill`         | `currentColor`                        | Bar fill                    |
+| `--spectral-waveform-bar-opacity`      | `1`                                   | Bar opacity                 |
+| `--spectral-waveform-bar-radius`       | `--spectral-waveform-rendered-radius` | CSS override for bar radius |
+| `--spectral-waveform-bar-stroke`       | `none`                                | Bar outline                 |
+| `--spectral-waveform-bar-stroke-width` | `0`                                   | Bar outline width           |
+
+Set the spectrogram raster colors through
+[display options](/docs/customization/#spectrogram-palette-and-intensity).
+
+## Playhead, cursor, and selection
+
+| Property                             | Default or fallback                | Target                                      |
+| ------------------------------------ | ---------------------------------- | ------------------------------------------- |
+| `--spectral-playhead`                | `--spectral-accent`                | Playback position line                      |
+| `--spectral-playhead-stroke-width`   | `1.5px`                            | Playback line width                         |
+| `--spectral-playhead-dasharray`      | `none`                             | Playback line dash pattern                  |
+| `--spectral-playhead-opacity`        | `1`                                | Playback line opacity                       |
+| `--spectral-raster-playhead`         | `--spectral-playhead`, then `#fff` | Playback line over the spectrogram          |
+| `--spectral-cursor`                  | `--spectral-muted`                 | Pointer tracker lines                       |
+| `--spectral-cursor-stroke-width`     | `1px`                              | Tracker line width                          |
+| `--spectral-cursor-dasharray`        | `4 3`                              | Tracker line dash pattern                   |
+| `--spectral-cursor-opacity`          | `1`                                | Tracker line opacity                        |
+| `--spectral-raster-cursor`           | `--spectral-cursor`, then `#fff`   | Tracker lines over the spectrogram          |
+| `--spectral-selection`               | `--spectral-accent`                | Waveform selection and resize handles       |
+| `--spectral-raster-selection`        | `#fff`                             | Spectrogram selection and resize handles    |
+| `--spectral-selection-handle-fill`   | `currentColor`                     | Selection and annotation resize handle fill |
+| `--spectral-selection-handle-stroke` | `--spectral-plot-background`       | Resize handle outline                       |
+| `--spectral-selection-handle-radius` | `--spectral-radius`                | Resize handle corner radius                 |
+
+## Annotations and loading
+
+| Property                                    | Default or fallback                              | Target                                                   |
+| ------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------- |
+| `--spectral-annotation-border`              | Derived from record color, then `currentColor`   | Region outline and time marker                           |
+| `--spectral-annotation-fill`                | Record color, then `currentColor`                | Region fill                                              |
+| `--spectral-annotation-opacity`             | `0.12`                                           | Region fill opacity                                      |
+| `--spectral-annotation-label-background`    | Derived annotation border color                  | Label background                                         |
+| `--spectral-annotation-label-color`         | Contrast color derived from the record           | Label text                                               |
+| `--spectral-annotation-default-label-color` | `light-dark(#fff, #000)`; `#000` on spectrograms | Label text for records without a color                   |
+| `--spectral-annotation-font-size`           | `--spectral-text-sm`                             | Plot annotation labels                                   |
+| `--spectral-annotation-playback-size`       | `40px`                                           | Annotation list playback button width and minimum height |
+| `--spectral-loading-color`                  | `--spectral-accent`                              | Loading indicator                                        |
+| `--spectral-loading-indicator-height`       | `2px`                                            | Loading bar height                                       |
+| `--spectral-loading-label-color`            | `--spectral-muted`                               | Loading label                                            |
+| `--spectral-loading-pulse-duration`         | `1.4s`                                           | Loading pulse period                                     |
+| `--spectral-loading-pulse-min-opacity`      | `0.3`                                            | Minimum loading pulse opacity                            |
+
+## Buttons, selects, and checkboxes
+
+| Property                                 | Default or fallback                                   | Target                                   |
+| ---------------------------------------- | ----------------------------------------------------- | ---------------------------------------- |
+| `--spectral-control-height-sm`           | `26px`                                                | Small controls                           |
+| `--spectral-control-height`              | `28px`                                                | Medium controls                          |
+| `--spectral-control-height-lg`           | `32px`                                                | Large controls                           |
+| `--spectral-control-padding-block`       | `3px`                                                 | Vertical control padding                 |
+| `--spectral-control-padding-inline`      | `--spectral-space-2`                                  | Horizontal control padding               |
+| `--spectral-control-radius`              | `--spectral-radius`                                   | Button and select corners                |
+| `--spectral-icon-size`                   | `16px`                                                | Navigation and icon button glyphs        |
+| `--spectral-focus`                       | `--spectral-accent`                                   | Keyboard focus outlines                  |
+| `--spectral-primary-background`          | `--spectral-accent`                                   | Primary and play/pause button background |
+| `--spectral-primary-border`              | `--spectral-accent`                                   | Primary and play/pause button border     |
+| `--spectral-select-padding-end`          | `24px`                                                | Space reserved for the select arrow      |
+| `--spectral-select-chevron-size`         | `12px`                                                | Select arrow size                        |
+| `--spectral-checkbox-size`               | `14px`                                                | Checkbox and loop toggle dimensions      |
+| `--spectral-checkbox-radius`             | `--spectral-control-radius`, then `--spectral-radius` | Checkbox corners                         |
+| `--spectral-checkbox-background`         | `--spectral-surface`                                  | Unchecked fill                           |
+| `--spectral-checkbox-border`             | `--spectral-border-strong`                            | Unchecked border                         |
+| `--spectral-checkbox-checked-background` | `--spectral-accent`                                   | Checked and indeterminate fill           |
+| `--spectral-checkbox-checked-border`     | `--spectral-accent`                                   | Checked and indeterminate border         |
+| `--spectral-checkbox-checked-foreground` | `--spectral-accent-foreground`                        | Check or indeterminate mark color        |
+| `--spectral-checkbox-mark-stroke`        | `2px`                                                 | Check or indeterminate mark thickness    |
+
+## Sliders
+
+| Property                               | Default or fallback         | Target                                 |
+| -------------------------------------- | --------------------------- | -------------------------------------- |
+| `--spectral-slider-control-height`     | `--spectral-control-height` | Slider interaction area                |
+| `--spectral-slider-track-height`       | `3px`                       | Track thickness                        |
+| `--spectral-slider-track-radius`       | `--spectral-radius`         | Track and range corners                |
+| `--spectral-slider-fill`               | `--spectral-accent`         | Filled track segment                   |
+| `--spectral-slider-thumb-size`         | `12px`                      | Thumb dimensions                       |
+| `--spectral-slider-thumb-color`        | `--spectral-accent`         | Thumb fill                             |
+| `--spectral-slider-thumb-border-color` | `--spectral-background`     | Thumb border                           |
+| `--spectral-slider-thumb-border-width` | `1px`                       | Thumb border width                     |
+| `--spectral-slider-thumb-outline`      | `--spectral-accent`         | Thumb outer ring                       |
+| `--spectral-slider-thumb-radius`       | `--spectral-radius`         | Thumb corner radius                    |
+| `--spectral-volume-muted-fill`         | `--spectral-muted`          | Muted volume range                     |
+| `--spectral-volume-muted-thumb`        | `--spectral-muted`          | Muted volume thumb fill and outer ring |
+
+## Component-assigned properties
+
+| Property                              | Assigned by                                 | Override                                                                                      |
+| ------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `--spectral-local-control-height`     | Small and large size selectors              | Set the corresponding `--spectral-control-height-sm` or `--spectral-control-height-lg` token. |
+| `--spectral-local-control-text`       | Small and large size selectors              | Set `--spectral-text-sm` or `--spectral-text-md`, respectively.                               |
+| `--spectral-waveform-rendered-radius` | Inline on each waveform bar                 | Use `waveformStyle.borderRadius` or `--spectral-waveform-bar-radius`.                         |
+| `--spectral-annotation-color`         | Inline on annotation rows and color options | Set the record or draft color.                                                                |
+
+[Viewer stylesheet](https://github.com/sultaniman/spectral/blob/main/packages/viewer/styles.css)
+·
+[Annotation stylesheet](https://github.com/sultaniman/spectral/blob/main/packages/viewer/annotation-controls.css)
