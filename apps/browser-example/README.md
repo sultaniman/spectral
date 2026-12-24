@@ -34,3 +34,14 @@ pnpm --filter @spectral/browser-example preview
 ```
 
 The production preview runs at [http://127.0.0.1:4175](http://127.0.0.1:4175).
+
+## Mount tools independently
+
+On the same server, open [the embed example](http://127.0.0.1:5175/embed.html). Choose a
+local recording or enter an audio URL. Toggle **Player**, **Waveform**, and
+**Spectrogram** to mount or unmount each independently. Leave only **Player** checked to
+play without decoding PCM or starting analysis.
+
+[The example source](src/embed.ts) shows how the host app mounts the tools, reports source
+errors, and disposes the shared session. See
+[the browser package](../../packages/browser/README.md).

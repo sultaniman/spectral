@@ -44,6 +44,10 @@ Open [the browser example](http://127.0.0.1:5175/) and choose a short recording.
 use `validation/audio/speech-libri1.wav` from this checkout.
 [Fixture attribution](validation/audio/README.md)
 
+Open [the browser embed example](http://127.0.0.1:5175/embed.html) on the same server to
+mount the player, waveform, and spectrogram independently. See
+[the browser package](packages/browser/README.md).
+
 The packages are private workspace dependencies. Build them in this checkout before
 running the examples.
 

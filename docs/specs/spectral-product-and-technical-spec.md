@@ -457,6 +457,7 @@ Framework adapters are thin bindings over the shared controller and viewer APIs:
 
 - React component and hook.
 - Solid component and reactive integration.
+- Framework-free player, waveform, and spectrogram mounts with a shared source session.
 - Svelte component and lifecycle binding.
 - Standard Web Component.
 - Standalone embed bundle built from the Web Component or lower-level APIs.
@@ -772,8 +773,10 @@ The [component building-block plan](../plans/component-building-blocks.md) cover
 proposed next steps for standalone and synchronized views, reusable playback controls,
 tracking policies, annotation workflows, and shared plot and data contexts.
 
-Remaining work includes Svelte, Web Components, and standalone embedding. Evaluate WebGL2
-with fallback and cross-renderer checks when benchmarks warrant it.
+The [browser embed package](../../packages/browser/README.md) mounts tools in host-owned
+DOM elements. Remaining work includes Svelte, Web Components, and a standalone embed
+bundle. Evaluate WebGL2 with fallback and cross-renderer checks when benchmarks warrant
+it.
 
 **Acceptance:** Integrations share the same analysis and controller behavior; Canvas and
 WebGL agree on coordinate and color semantics within defined rendering tolerances. React

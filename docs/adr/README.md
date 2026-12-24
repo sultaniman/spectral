@@ -34,6 +34,7 @@ delivery phases.
 | [Resource queries and composable plots](resource-queries-and-composable-plots.md) | Native resource subscriptions, independently mounted plot parts and lifecycle            |
 | [Component styling and Ark UI](component-styling-and-ark-ui.md)                   | Headless control primitives, shared style hooks, and renderer customization              |
 | [Composable audio player](composable-audio-player.md)                             | Native transport, playback synchronization, framework access, and viewport following     |
+| [Browser embed mounts](browser-embed-mounts.md)                                   | Independent DOM mounts that share a player, recording, and analysis session              |
 | [Spectrogram overview](spectrogram-overview.md)                                   | Bounded peak aggregation, full-recording fit, and detail fallback                        |
 | [Performance instrumentation](performance-instrumentation.md)                     | Worker and viewer timings, cache accounting, and reproducible browser benchmarks         |
 | [Worker-side reductions](worker-reductions.md)                                    | Bounded streaming waveform extrema and spectrogram overview aggregation                  |

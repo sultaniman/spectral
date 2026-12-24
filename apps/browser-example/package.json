@@ -12,11 +12,12 @@
   "dependencies": {
     "@spectral/annotations": "workspace:*",
     "@spectral/audio-file": "workspace:*",
+    "@spectral/browser": "workspace:*",
     "@spectral/controller": "workspace:*",
     "@spectral/viewer": "workspace:*",
     "@spectral/workers": "workspace:*"
   },
   "devDependencies": {
-    "vite": "^8.3.8"
+    "vite": "catalog:"
   }
 }

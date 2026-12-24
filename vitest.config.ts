@@ -9,6 +9,9 @@ export default defineConfig({
       '@spectral/annotations': fileURLToPath(
         new URL('./packages/annotations/src/index.ts', import.meta.url),
       ),
+      '@spectral/audio-file': fileURLToPath(
+        new URL('./packages/audio-file/src/index.ts', import.meta.url),
+      ),
       '@spectral/controller': fileURLToPath(
         new URL('./packages/controller/src/index.ts', import.meta.url),
       ),
@@ -20,6 +23,9 @@ export default defineConfig({
       ),
       '@spectral/render-canvas': fileURLToPath(
         new URL('./packages/render-canvas/src/index.ts', import.meta.url),
+      ),
+      '@spectral/render-svg': fileURLToPath(
+        new URL('./packages/render-svg/src/index.ts', import.meta.url),
       ),
       '@spectral/player': fileURLToPath(
         new URL('./packages/player/src/index.ts', import.meta.url),

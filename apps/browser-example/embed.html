@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-spectral-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Spectral browser embed</title>
+    <style>
+      body {
+        margin: 0;
+        font:
+          1rem / 1.5 system-ui,
+          sans-serif;
+      }
+
+      main {
+        max-width: 64rem;
+        margin-inline: auto;
+        padding: 1.5rem;
+      }
+
+      #open-url,
+      fieldset {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 1rem;
+        margin-block: 0.75rem;
+      }
+
+      #audio-url {
+        flex: 1 1 16rem;
+      }
+
+      #waveform {
+        height: 9rem;
+        margin-block-start: 1rem;
+      }
+
+      #spectrogram {
+        height: clamp(14rem, 42vh, 23rem);
+        margin-block-start: 1rem;
+      }
+
+      #player:empty,
+      #waveform:empty,
+      #spectrogram:empty {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Browser embed</h1>
+      <label>
+        Audio file
+        <input id="recording" type="file" accept="audio/*,.wav,.mp3" />
+      </label>
+      <form id="open-url">
+        <label for="audio-url">Audio URL</label>
+        <input id="audio-url" name="audio-url" inputmode="url" required />
+        <button type="submit">Open URL</button>
+      </form>
+      <fieldset id="tools">
+        <legend>Tools</legend>
+        <label><input type="checkbox" name="player" checked /> Player</label>
+        <label><input type="checkbox" name="waveform" checked /> Waveform</label>
+        <label><input type="checkbox" name="spectrogram" checked /> Spectrogram</label>
+      </fieldset>
+      <p id="status" role="status" aria-label="Recording status">
+        Choose an audio file or URL.
+      </p>
+      <div id="player"></div>
+      <div id="waveform"></div>
+      <div id="spectrogram"></div>
+    </main>
+    <script type="module" src="./src/embed.ts"></script>
+  </body>
+</html>

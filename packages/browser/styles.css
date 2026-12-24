@@ -1,0 +1,36 @@
+@import '@spectral/viewer/styles.css';
+
+@layer spectral {
+  :where([data-spectral-component='browser-player']) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--spectral-space-1, 4px) var(--spectral-space-2, 8px);
+    min-inline-size: 0;
+    color: var(--spectral-foreground, #111);
+    color-scheme: var(--spectral-color-scheme, light);
+    font: var(--spectral-text-sm, 12px) / var(--spectral-line-height-normal, 1.4)
+      var(--spectral-font-family, system-ui, sans-serif);
+  }
+
+  :where([data-spectral-component='browser-player'] > [data-spectral-part='seek']) {
+    inline-size: 100%;
+    min-inline-size: 0;
+    margin: 0;
+    accent-color: var(--spectral-accent, #111);
+  }
+
+  :where([data-spectral-component='browser-player'] > [data-spectral-part='time']) {
+    font-family: var(--spectral-font-mono, monospace);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  :where(
+    [data-spectral-component='browser-player'] > [data-spectral-component='player-status']
+  ) {
+    grid-column: 1 / -1;
+    overflow-wrap: anywhere;
+    text-transform: none;
+  }
+}

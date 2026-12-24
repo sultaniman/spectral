@@ -56,6 +56,9 @@ importers:
       '@spectral/audio-file':
         specifier: workspace:*
         version: link:../../packages/audio-file
+      '@spectral/browser':
+        specifier: workspace:*
+        version: link:../../packages/browser
       '@spectral/controller':
         specifier: workspace:*
         version: link:../../packages/controller
@@ -67,7 +70,7 @@ importers:
         version: link:../../packages/workers
     devDependencies:
       vite:
-        specifier: ^8.3.8
+        specifier: 'catalog:'
         version: 8.3.8(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
 
   apps/react-playground:
@@ -190,6 +193,24 @@ importers:
       '@spectral/core':
         specifier: workspace:*
         version: link:../core
+
+  packages/browser:
+    dependencies:
+      '@spectral/audio-file':
+        specifier: workspace:*
+        version: link:../audio-file
+      '@spectral/controller':
+        specifier: workspace:*
+        version: link:../controller
+      '@spectral/player':
+        specifier: workspace:*
+        version: link:../player
+      '@spectral/viewer':
+        specifier: workspace:*
+        version: link:../viewer
+      '@spectral/workers':
+        specifier: workspace:*
+        version: link:../workers
 
   packages/controller:
     dependencies:

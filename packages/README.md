@@ -13,6 +13,7 @@ analyze it in a worker, and display the result using the public APIs.
 - [Audio player](player/README.md)
 - [Viewer](viewer/README.md)
 - [Workers](workers/README.md)
+- [Browser embed](browser/README.md)
 - [React bindings](react/README.md)
 - [Solid bindings](solid/README.md)
 
