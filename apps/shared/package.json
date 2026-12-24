@@ -16,6 +16,7 @@
     "./inspector.module.css": "./inspector.module.css",
     "./toolbar.module.css": "./toolbar.module.css",
     "./player.module.css": "./player.module.css",
+    "./standalone.module.css": "./standalone.module.css",
     "./playback": "./playback.ts",
     "./workspace": "./workspace.ts",
     "./waveform-presets": "./waveform-presets.ts"

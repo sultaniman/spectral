@@ -154,27 +154,29 @@ for (const framework of ['react', 'solid'] as const) {
   });
 }
 
-test('solid dedicated annotations page resets audition on source replacement', async ({
-  page,
-}) => {
-  const origin = await servePlayground(page, 'solid');
-  await page.goto(`${origin}/annotations`);
-  const panel = page.getByRole('region', { name: 'Annotations', exact: true });
-  const play = panel.getByRole('button', { name: 'Play First note', exact: true });
-  const stop = panel.getByRole('button', { name: 'Stop First note', exact: true });
-  await expect(play).toBeEnabled();
-  await page.getByRole('combobox', { name: 'Speed', exact: true }).selectOption('0.5');
-  await play.click();
-  await expect(stop).toBeVisible();
-  await expect(page.getByTestId('player-status')).toHaveText('playing');
+for (const framework of ['react', 'solid'] as const) {
+  test(`${framework} dedicated annotations page resets audition on source replacement`, async ({
+    page,
+  }) => {
+    const origin = await servePlayground(page, framework);
+    await page.goto(`${origin}/annotations`);
+    const panel = page.getByRole('region', { name: 'Annotations', exact: true });
+    const play = panel.getByRole('button', { name: 'Play First note', exact: true });
+    const stop = panel.getByRole('button', { name: 'Stop First note', exact: true });
+    await expect(play).toBeEnabled();
+    await page.getByRole('combobox', { name: 'Speed', exact: true }).selectOption('0.5');
+    await play.click();
+    await expect(stop).toBeVisible();
+    await expect(page.getByTestId('player-status')).toHaveText('playing');
 
-  page.once('dialog', (dialog) => dialog.accept());
-  await page.getByRole('button', { name: 'Load sample', exact: true }).click();
-  await expect(page.getByTestId('analysis-indicator')).toHaveAttribute(
-    'data-status',
-    'ready',
-  );
-  await expect(play).toBeEnabled();
-  await expect(stop).toHaveCount(0);
-  await expect(page.getByTestId('player-status')).toHaveText('paused');
-});
+    page.once('dialog', (dialog) => dialog.accept());
+    await page.getByRole('button', { name: 'Load sample', exact: true }).click();
+    await expect(page.getByTestId('analysis-indicator')).toHaveAttribute(
+      'data-status',
+      'ready',
+    );
+    await expect(play).toBeEnabled();
+    await expect(stop).toHaveCount(0);
+    await expect(page.getByTestId('player-status')).toHaveText('paused');
+  });
+}

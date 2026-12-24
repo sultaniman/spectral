@@ -38,7 +38,7 @@ import {
   waveformPresets,
   type WaveformPreset,
 } from '@spectral/playground-shared/waveform-presets';
-import styles from './standalone.module.css';
+import styles from '@spectral/playground-shared/standalone.module.css';
 import workspaceStyles from '@spectral/playground-shared/workspace.module.css';
 
 type PlotKind = 'waveform' | 'spectrogram';

@@ -2,7 +2,7 @@
 import { createRouter, useNavigate, type RouteDefinition } from '@solidjs/router';
 import { lazy, type Component } from 'solid-js';
 import { render } from '@solidjs/web';
-import standaloneStyles from './standalone.module.css';
+import standaloneStyles from '@spectral/playground-shared/standalone.module.css';
 import { StudioLayout } from './studio-layout.js';
 import '@spectral/solid/styles.css';
 import '@spectral/playground-shared/playground.css';

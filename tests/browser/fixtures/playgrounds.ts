@@ -22,7 +22,7 @@ export async function servePlayground(
 
     const name =
       pathname === '/' ||
-      (target === 'solid' && route.request().resourceType() === 'document')
+      (target !== 'browser-example' && route.request().resourceType() === 'document')
         ? 'index.html'
         : pathname.slice(1);
     const contentType = name.endsWith('.html')

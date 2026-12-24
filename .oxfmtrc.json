@@ -9,6 +9,7 @@
     ".pnpm-store",
     "coverage",
     "playwright-report",
-    "test-results"
+    "test-results",
+    "apps/react-playground/src/routeTree.gen.ts"
   ]
 }

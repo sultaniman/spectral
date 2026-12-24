@@ -92,70 +92,71 @@ for (const framework of ['react', 'solid'] as const) {
   });
 }
 
-test('Solid annotations keeps the current recording when URL replacement is canceled', async ({
-  page,
-}) => {
-  const origin = await servePlayground(page, 'solid', true);
-  await page.goto(`${origin}/annotations`);
-  const panel = page.getByRole('region', { name: 'Annotations', exact: true });
-  await expect(panel.getByRole('heading', { name: 'Annotations (4)' })).toBeVisible();
-  await panel.getByRole('button', { name: 'Add', exact: true }).click();
-  const editor = page.getByRole('form', { name: 'Annotation editor' });
-  await editor.getByLabel('Label', { exact: true }).fill('Keep this annotation');
-  await editor.getByRole('button', { name: 'Create', exact: true }).click();
-  const added = panel.getByRole('button', { name: /^Keep this annotation/ });
-  await expect(added).toBeVisible();
+for (const framework of ['react', 'solid'] as const) {
+  test(`${framework} annotations keeps the current recording when URL replacement is canceled`, async ({
+    page,
+  }) => {
+    const origin = await servePlayground(page, framework, true);
+    await page.goto(`${origin}/annotations`);
+    const panel = page.getByRole('region', { name: 'Annotations', exact: true });
+    await expect(panel.getByRole('heading', { name: 'Annotations (4)' })).toBeVisible();
+    await panel.getByRole('button', { name: 'Add', exact: true }).click();
+    const editor = page.getByRole('form', { name: 'Annotation editor' });
+    await editor.getByLabel('Label', { exact: true }).fill('Keep this annotation');
+    await editor.getByRole('button', { name: 'Create', exact: true }).click();
+    const added = panel.getByRole('button', { name: /^Keep this annotation/ });
+    await expect(added).toBeVisible();
 
-  let fetches = 0;
-  await page.route(remoteUrl, async (route) => {
-    fetches++;
-    await route.fulfill({
-      contentType: 'audio/wav',
-      headers: { 'Access-Control-Allow-Origin': origin },
-      body: recording,
+    let fetches = 0;
+    await page.route(remoteUrl, async (route) => {
+      fetches++;
+      await route.fulfill({
+        contentType: 'audio/wav',
+        headers: { 'Access-Control-Allow-Origin': origin },
+        body: recording,
+      });
     });
-  });
-  const confirmation = page.waitForEvent('dialog').then(async (dialog) => {
-    const message = dialog.message();
-    await dialog.dismiss();
-    expect(message).toMatch(/annotations and drafts will be discarded/i);
-  });
-  await Promise.all([confirmation, submitUrl(page, remoteUrl)]);
+    const confirmation = page.waitForEvent('dialog').then(async (dialog) => {
+      const message = dialog.message();
+      await dialog.dismiss();
+      expect(message).toMatch(/annotations and drafts will be discarded/i);
+    });
+    await Promise.all([confirmation, submitUrl(page, remoteUrl)]);
 
-  expect(fetches).toBe(0);
-  await expect(added).toBeVisible();
-  await expect(page.locator('.studio-header strong')).toHaveText('Harmonic study.wav');
+    expect(fetches).toBe(0);
+    await expect(added).toBeVisible();
+    await expect(page.locator('.studio-header strong')).toHaveText('Harmonic study.wav');
 
-  page.once('dialog', (confirmationDialog) => confirmationDialog.accept());
-  await submitUrl(page, remoteUrl);
-  await expect(page.locator('.studio-header strong')).toHaveText('Remote tone.wav');
-  await expect(panel.getByRole('heading', { name: 'Annotations (0)' })).toBeVisible();
-  expect(fetches).toBe(1);
-});
-
-test('Solid standalone player and spectrogram routes open URL recordings', async ({
-  page,
-}) => {
-  const origin = await servePlayground(page, 'solid', true);
-  await page.route(remoteUrl, (route) =>
-    route.fulfill({
-      contentType: 'audio/wav',
-      headers: { 'Access-Control-Allow-Origin': origin },
-      body: recording,
-    }),
-  );
-
-  for (const [path, kind] of [
-    ['/player', 'waveform'],
-    ['/spectrogram', 'spectrogram'],
-  ]) {
-    await page.goto(`${origin}${path}`);
-    await expect(page.getByRole('heading', { name: `Player & ${kind}` })).toBeVisible();
+    page.once('dialog', (confirmationDialog) => confirmationDialog.accept());
     await submitUrl(page, remoteUrl);
     await expect(page.locator('.studio-header strong')).toHaveText('Remote tone.wav');
-    await expect(page.getByRole('slider', { name: 'Playback position' })).toHaveAttribute(
-      'aria-valuemax',
-      '3',
+    await expect(panel.getByRole('heading', { name: 'Annotations (0)' })).toBeVisible();
+    expect(fetches).toBe(1);
+  });
+
+  test(`${framework} standalone player and spectrogram routes open URL recordings`, async ({
+    page,
+  }) => {
+    const origin = await servePlayground(page, framework, true);
+    await page.route(remoteUrl, (route) =>
+      route.fulfill({
+        contentType: 'audio/wav',
+        headers: { 'Access-Control-Allow-Origin': origin },
+        body: recording,
+      }),
     );
-  }
-});
+
+    for (const [path, kind] of [
+      ['/player', 'waveform'],
+      ['/spectrogram', 'spectrogram'],
+    ]) {
+      await page.goto(`${origin}${path}`);
+      await expect(page.getByRole('heading', { name: `Player & ${kind}` })).toBeVisible();
+      await submitUrl(page, remoteUrl);
+      await expect(page.locator('.studio-header strong')).toHaveText('Remote tone.wav');
+      await expect(
+        page.getByRole('slider', { name: 'Playback position' }),
+      ).toHaveAttribute('aria-valuemax', '3');
+    }
+  });
+}

@@ -276,42 +276,44 @@ for (const framework of ['react', 'solid'] as const) {
   });
 }
 
-test('solid dedicated annotations page keeps the editor open after releasing a resize notch', async ({
-  page,
-}) => {
-  const origin = await servePlayground(page, 'solid');
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto(`${origin}/annotations`);
-  await expect(page.getByTestId('analysis-indicator')).toHaveAttribute(
-    'data-status',
-    'ready',
-  );
+for (const framework of ['react', 'solid'] as const) {
+  test(`${framework} dedicated annotations page keeps the editor open after releasing a resize notch`, async ({
+    page,
+  }) => {
+    const origin = await servePlayground(page, framework);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`${origin}/annotations`);
+    await expect(page.getByTestId('analysis-indicator')).toHaveAttribute(
+      'data-status',
+      'ready',
+    );
 
-  const id = 'urn:spectral:playground:annotation:glide';
-  const editor = page.getByRole('form', { name: 'Annotation editor' });
-  const region = overlay(page, 'spectrogram', id).locator(
-    '[data-annotation-part="geometry"]',
-  );
-  await expect(region).toBeVisible();
-  const width = await attribute(region, 'width');
-  const position = await pressHandle(page, handle(page, 'spectrogram', 'time-max', id));
-  await expect(editor).toBeVisible();
-  // Pointer jitter within the drag threshold still counts as a handle click.
-  await page.mouse.move(position.x + 1, position.y);
-  await page.mouse.up();
-  await expect(editor).toBeVisible();
-  await expect(editor.getByLabel('End (s)', { exact: true })).toHaveValue('2.86');
-  await expect.poll(() => attribute(region, 'width')).toBeCloseTo(width);
+    const id = 'urn:spectral:playground:annotation:glide';
+    const editor = page.getByRole('form', { name: 'Annotation editor' });
+    const region = overlay(page, 'spectrogram', id).locator(
+      '[data-annotation-part="geometry"]',
+    );
+    await expect(region).toBeVisible();
+    const width = await attribute(region, 'width');
+    const position = await pressHandle(page, handle(page, 'spectrogram', 'time-max', id));
+    await expect(editor).toBeVisible();
+    // Pointer jitter within the drag threshold still counts as a handle click.
+    await page.mouse.move(position.x + 1, position.y);
+    await page.mouse.up();
+    await expect(editor).toBeVisible();
+    await expect(editor.getByLabel('End (s)', { exact: true })).toHaveValue('2.86');
+    await expect.poll(() => attribute(region, 'width')).toBeCloseTo(width);
 
-  // Saving the unchanged draft closes the editor normally.
-  await editor.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(editor).toBeHidden();
-  expect(
-    (await exportRecords(page)).find((annotation) => annotation.id === id)?.region,
-  ).toEqual({
-    kind: 'time-frequency',
-    timeSeconds: { min: 1.62, max: 2.86 },
-    frequencyHz: { min: 2300, max: 4400 },
-    channelIndex: 0,
+    // Saving the unchanged draft closes the editor normally.
+    await editor.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(editor).toBeHidden();
+    expect(
+      (await exportRecords(page)).find((annotation) => annotation.id === id)?.region,
+    ).toEqual({
+      kind: 'time-frequency',
+      timeSeconds: { min: 1.62, max: 2.86 },
+      frequencyHz: { min: 2300, max: 4400 },
+      channelIndex: 0,
+    });
   });
-});
+}

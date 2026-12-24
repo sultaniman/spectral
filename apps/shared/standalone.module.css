@@ -1,4 +1,4 @@
-/** Style the standalone player workspace and responsive layout. */
+/** Style the standalone player pages in both playgrounds. */
 .content {
   display: flex;
   flex-direction: column;

@@ -8,13 +8,14 @@ export function OpenUrlControl({
   onOpen,
 }: {
   opening: boolean;
-  onOpen: (url: string) => Promise<void>;
+  onOpen?: (url: string) => Promise<void>;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
 
   return (
     <>
       <Button
+        disabled={!onOpen}
         aria-haspopup="dialog"
         aria-disabled={opening || undefined}
         data-disabled={opening ? '' : undefined}
@@ -36,7 +37,7 @@ export function OpenUrlControl({
           onSubmit={(event) => {
             event.preventDefault();
             const url = new FormData(event.currentTarget).get('url');
-            if (opening || typeof url !== 'string') return;
+            if (!onOpen || opening || typeof url !== 'string') return;
             dialog.current?.close();
             void onOpen(url);
           }}

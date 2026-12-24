@@ -3,52 +3,54 @@
 import { expect, test } from '@playwright/test';
 import { audioFile, servePlayground } from './fixtures/playgrounds.js';
 
-test('solid standalone spectrogram opens long recordings fitted to their full duration', async ({
-  page,
-}) => {
-  const origin = await servePlayground(page, 'solid');
-  await page.goto(`${origin}/spectrogram`);
-  await expect(page.getByTestId('spectrogram-analysis-status')).toHaveText(
-    'Analysis ready',
-  );
-  const sampleRate = 44100;
-  await page.getByLabel('Open audio', { exact: true }).setInputFiles({
-    name: 'long-stereo.wav',
-    mimeType: 'audio/wav',
-    buffer: audioFile({ sampleRate, frames: sampleRate * 60, channels: 2 }),
+for (const framework of ['react', 'solid'] as const) {
+  test(`${framework} standalone spectrogram opens long recordings fitted to their full duration`, async ({
+    page,
+  }) => {
+    const origin = await servePlayground(page, framework);
+    await page.goto(`${origin}/spectrogram`);
+    await expect(page.getByTestId('spectrogram-analysis-status')).toHaveText(
+      'Analysis ready',
+    );
+    const sampleRate = 44100;
+    await page.getByLabel('Open audio', { exact: true }).setInputFiles({
+      name: 'long-stereo.wav',
+      mimeType: 'audio/wav',
+      buffer: audioFile({ sampleRate, frames: sampleRate * 60, channels: 2 }),
+    });
+    await expect(page.getByText('long-stereo.wav', { exact: true })).toBeVisible();
+    const window = page.getByTestId('spectrogram-window');
+    await expect(window).toHaveText('0.00–60.00 s');
+    await expect(page.getByTestId('spectrogram-analysis-status')).toHaveText(
+      'Analysis ready',
+      { timeout: 30000 },
+    );
+    await expect
+      .poll(() =>
+        page
+          .locator('.spectral-spectrogram-canvas')
+          .evaluate((element: HTMLCanvasElement) => {
+            const pixels = element
+              .getContext('2d')!
+              .getImageData(0, Math.floor(element.height / 2), element.width, 1).data;
+            return Array.from(
+              { length: element.width },
+              (_, index) => pixels[index * 4 + 3],
+            ).every((alpha) => alpha === 255);
+          }),
+      )
+      .toBe(true);
+    await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+    await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+    await expect(window).toHaveText('22.50–37.50 s');
+    await expect(page.getByTestId('spectrogram-analysis-status')).toHaveText(
+      'Analysis ready',
+      { timeout: 30000 },
+    );
+    await page.getByRole('button', { name: 'Fit view' }).click();
+    await expect(window).toHaveText('0.00–60.00 s');
   });
-  await expect(page.getByText('long-stereo.wav', { exact: true })).toBeVisible();
-  const window = page.getByTestId('spectrogram-window');
-  await expect(window).toHaveText('0.00–60.00 s');
-  await expect(page.getByTestId('spectrogram-analysis-status')).toHaveText(
-    'Analysis ready',
-    { timeout: 30000 },
-  );
-  await expect
-    .poll(() =>
-      page
-        .locator('.spectral-spectrogram-canvas')
-        .evaluate((element: HTMLCanvasElement) => {
-          const pixels = element
-            .getContext('2d')!
-            .getImageData(0, Math.floor(element.height / 2), element.width, 1).data;
-          return Array.from(
-            { length: element.width },
-            (_, index) => pixels[index * 4 + 3],
-          ).every((alpha) => alpha === 255);
-        }),
-    )
-    .toBe(true);
-  await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
-  await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
-  await expect(window).toHaveText('22.50–37.50 s');
-  await expect(page.getByTestId('spectrogram-analysis-status')).toHaveText(
-    'Analysis ready',
-    { timeout: 30000 },
-  );
-  await page.getByRole('button', { name: 'Fit view' }).click();
-  await expect(window).toHaveText('0.00–60.00 s');
-});
+}
 
 for (const framework of ['react', 'solid'] as const) {
   test(`${framework} playground switches long stereo recordings to bounded viewport analysis`, async ({

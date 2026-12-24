@@ -17,17 +17,27 @@ import styles from '@spectral/playground-shared/player.module.css';
 import { formatClock } from '@spectral/playground-shared/workspace';
 
 /** Render playback controls with an optional selection range. */
-export function PlayerControls({ selection }: { selection?: PlaybackRange }) {
+export function PlayerControls({
+  embedded,
+  selection,
+}: {
+  embedded?: boolean;
+  selection?: PlaybackRange;
+}) {
   const error = usePlayerSelector((snapshot) => snapshot.error);
 
   return (
-    <section className={`player-panel ${styles.panel}`} aria-label="Audio player">
+    <section
+      className={`player-panel ${styles.panel}${embedded ? ` embedded-player ${styles.embedded}` : ''}`}
+      aria-label="Audio player"
+    >
       <div className={`player-transport ${styles.transport}`}>
         <div className={`transport-buttons ${styles.buttons}`}>
           <PlayPauseButton
             className="primary transport-play"
             data-spectral-icon-only=""
             range={selection}
+            title={selection ? 'Play or pause selected region' : 'Play or pause'}
           >
             <span
               className="icon icon-playback"
