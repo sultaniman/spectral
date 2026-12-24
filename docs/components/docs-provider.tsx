@@ -6,11 +6,6 @@ import { DocsSearchDialog } from './docs-search-dialog';
 
 export function DocsProvider({ children }: { children: ReactNode }) {
   return (
-    <RootProvider
-      theme={{ defaultTheme: 'dark' }}
-      search={{ SearchDialog: DocsSearchDialog }}
-    >
-      {children}
-    </RootProvider>
+    <RootProvider search={{ SearchDialog: DocsSearchDialog }}>{children}</RootProvider>
   );
 }
