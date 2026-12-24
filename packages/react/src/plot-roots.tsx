@@ -1,7 +1,6 @@
 /** Composable plot roots, snapshot subscriptions, and independently mounted visual parts. */
 import {
   createContext,
-  forwardRef,
   useCallback,
   useContext,
   useLayoutEffect,
@@ -9,7 +8,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import type { ComponentPropsWithoutRef, CSSProperties, ReactNode, Ref } from 'react';
+import type { ComponentPropsWithRef, CSSProperties, ReactNode } from 'react';
 import type { SpectralController } from '@spectral/controller';
 import {
   applyPartPresentation,
@@ -61,7 +60,7 @@ export function usePlotSelector<Selection>(
 }
 
 interface RootHostProps extends Omit<
-  ComponentPropsWithoutRef<'div'>,
+  ComponentPropsWithRef<'div'>,
   keyof SpectrogramViewerOptions | keyof WaveformViewerOptions | 'children'
 > {
   controller?: SpectralController;
@@ -75,7 +74,6 @@ export type SpectrogramRootProps = RootHostProps & SpectrogramViewerOptions;
 type InternalRootProps = RootHostProps &
   SpectrogramViewerOptions & {
     kind: 'waveform' | 'spectrogram';
-    hostRef?: Ref<HTMLDivElement>;
     waveformStyle?: WaveformViewerOptions['waveformStyle'];
     envelope?: WaveformViewerOptions['envelope'];
     loadEnvelope?: WaveformViewerOptions['loadEnvelope'];
@@ -88,10 +86,19 @@ function Root(props: InternalRootProps) {
   const setHost = useCallback(
     (element: HTMLDivElement | null) => {
       host.current = element;
-      if (typeof props.hostRef === 'function') props.hostRef(element);
-      else if (props.hostRef) props.hostRef.current = element;
+      if (typeof props.ref === 'function') {
+        const cleanup = props.ref(element);
+        if (typeof cleanup === 'function') {
+          return () => {
+            host.current = null;
+            cleanup();
+          };
+        }
+      } else if (props.ref) {
+        props.ref.current = element;
+      }
     },
-    [props.hostRef],
+    [props.ref],
   );
   const [mounted, setMounted] = useState<{
     root: PlotRoot;
@@ -167,7 +174,7 @@ function Root(props: InternalRootProps) {
   const {
     controller: _controller,
     kind: _kind,
-    hostRef: _hostRef,
+    ref: _ref,
     viewId: _viewId,
     display: _display,
     axes: _axes,
@@ -189,26 +196,20 @@ function Root(props: InternalRootProps) {
         mounted.controller === controller &&
         mounted.kind === props.kind &&
         mounted.viewId === props.viewId && (
-          <PlotContext.Provider value={mounted.root}>
-            {props.children}
-          </PlotContext.Provider>
+          <PlotContext value={mounted.root}>{props.children}</PlotContext>
         )}
     </div>
   );
 }
 
 /** Own a waveform plot and provide it to composable child parts. */
-export const WaveformRoot = forwardRef<HTMLDivElement, WaveformRootProps>(
-  function WaveformRoot(props, ref) {
-    return <Root {...props} kind="waveform" hostRef={ref} />;
-  },
-);
+export function WaveformRoot(props: WaveformRootProps) {
+  return <Root {...props} kind="waveform" />;
+}
 /** Own a spectrogram plot and provide it to composable child parts. */
-export const SpectrogramRoot = forwardRef<HTMLDivElement, SpectrogramRootProps>(
-  function SpectrogramRoot(props, ref) {
-    return <Root {...props} kind="spectrogram" hostRef={ref} />;
-  },
-);
+export function SpectrogramRoot(props: SpectrogramRootProps) {
+  return <Root {...props} kind="spectrogram" />;
+}
 
 /** Optional host styling and accessible label for a visual part. */
 export interface PlotPartProps {

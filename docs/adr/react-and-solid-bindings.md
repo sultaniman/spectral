@@ -56,10 +56,9 @@ Player control policies and default formatters are shared through `@spectral/pla
 framework bindings keep their native event handling and reactivity. The playground
 readouts subscribe independently of layout and player controls.
 
-Use React 19 for the React playground with React 18 and 19 as adapter peers. The Solid
-playground and adapter target [Solid 2](solid-2-bindings.md) and use
-`@solidjs/vite-plugin` to compile JSX. The Solid library emits TypeScript declarations.
-The React adapter uses the existing ESM package build pipeline.
+The React and Solid playgrounds and adapters target
+[React 19 and Solid 2](framework-version-baseline.md). See the
+[Solid 2 migration](solid-2-bindings.md) for the Solid-specific changes.
 
 WebGL2 remains an optional later renderer. Canvas2D is used by both framework playgrounds.
 An accelerated implementation will follow benchmark evidence and retain the shared data

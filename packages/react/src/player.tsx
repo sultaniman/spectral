@@ -13,7 +13,7 @@ export function PlayerProvider({
   player: SpectralPlayer;
   children: ReactNode;
 }) {
-  return <PlayerContext.Provider value={player}>{children}</PlayerContext.Provider>;
+  return <PlayerContext value={player}>{children}</PlayerContext>;
 }
 
 /** Resolve an explicitly supplied player or the nearest provider. */

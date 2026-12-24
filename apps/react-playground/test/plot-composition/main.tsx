@@ -59,7 +59,11 @@ function App() {
           id="wave-root"
           data-owner="application"
           ref={(element) => {
-            if (element) element.dataset.refAttached = 'yes';
+            if (!element) return;
+            element.dataset.refAttached = 'yes';
+            return () => {
+              element.dataset.refAttached = 'released';
+            };
           }}
           viewId={viewId}
           className="wave-host"

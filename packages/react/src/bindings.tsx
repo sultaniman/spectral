@@ -27,9 +27,7 @@ export function SpectralProvider({
   controller: SpectralController;
   children: ReactNode;
 }) {
-  return (
-    <ControllerContext.Provider value={controller}>{children}</ControllerContext.Provider>
-  );
+  return <ControllerContext value={controller}>{children}</ControllerContext>;
 }
 
 /** Resolve an explicitly supplied controller or the nearest provider. */

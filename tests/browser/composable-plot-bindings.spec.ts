@@ -149,8 +149,11 @@ for (const framework of ['react', 'solid'] as const) {
       'wave-next:second',
     );
     await expect(wave.locator('[data-spectral-part="surface"]')).toHaveCount(1);
+    const reactWave = framework === 'react' ? await wave.elementHandle() : undefined;
     await page.getByText('toggle root').click();
     await expect(wave).toHaveCount(0);
+    if (reactWave)
+      expect(await reactWave.getAttribute('data-ref-attached')).toBe('released');
     await expect(spectral.locator('[data-spectral-part="surface"]')).toHaveCount(1);
     await page.getByText('toggle root').click();
     await expect(wave.locator('[data-spectral-part="surface"]')).toHaveCount(1);

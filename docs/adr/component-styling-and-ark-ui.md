@@ -1,7 +1,8 @@
 # Component styling and Ark UI
 
 **Status** Accepted. [Solid 2 bindings](solid-2-bindings.md) supersedes the Solid-specific
-implementation choices below.
+implementation choices below. See the
+[current framework baseline](framework-version-baseline.md) for supported versions.
 
 ## Context
 
@@ -23,8 +24,7 @@ support shared styling recipes.
 Use `@ark-ui/react` and `@ark-ui/solid` within the corresponding framework binding
 packages for complex controls, including sliders, multi-thumb ranges, custom selects,
 menus and popovers. Use native HTML elements for buttons, inputs, and readouts. Select
-compatible Ark UI releases when implementing the components, retaining the existing React
-18/19 and Solid 1.x targets.
+headless control versions that support the framework baseline.
 
 The Spectral controller and player remain the authoritative sources of playback, analysis,
 display and interaction values. Bind controlled Ark UI components to their actions and
