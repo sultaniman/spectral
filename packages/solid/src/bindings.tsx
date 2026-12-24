@@ -79,7 +79,7 @@ type SpectrogramOptions = NonNullable<Parameters<typeof mountSpectrogram>[2]>;
 type ViewerOptions = SpectrogramOptions &
   Pick<
     WaveformViewerOptions,
-    'waveformStyle' | 'envelope' | 'loadEnvelope' | 'onTimeTap'
+    'waveformStyle' | 'envelope' | 'loadEnvelope' | 'onTimeTap' | 'onPlayheadScrub'
   >;
 type ViewerUpdate = (options: ViewerOptions) => void;
 
@@ -103,6 +103,7 @@ export interface ViewerProps {
 type InternalViewerProps = ViewerProps & {
   kind: 'spectrogram' | 'waveform';
   onTimeTap?: WaveformViewerOptions['onTimeTap'];
+  onPlayheadScrub?: WaveformViewerOptions['onPlayheadScrub'];
   waveformStyle?: WaveformViewerOptions['waveformStyle'];
   envelope?: WaveformViewerOptions['envelope'];
   loadEnvelope?: WaveformViewerOptions['loadEnvelope'];
@@ -127,6 +128,7 @@ function Viewer(props: InternalViewerProps): JSX.Element {
     wheelZoom: props.wheelZoom,
     annotationInteraction: props.annotationInteraction,
     onTimeTap: props.onTimeTap,
+    onPlayheadScrub: props.onPlayheadScrub,
     waveformStyle: props.waveformStyle,
     onError: props.onError,
     onRender: props.onRender,
@@ -193,6 +195,7 @@ export function WaveformViewer(
   props: Omit<ViewerProps, 'selectionMode'> & {
     selectionMode?: WaveformViewerOptions['selectionMode'];
     onTimeTap?: WaveformViewerOptions['onTimeTap'];
+    onPlayheadScrub?: WaveformViewerOptions['onPlayheadScrub'];
     waveformStyle?: WaveformViewerOptions['waveformStyle'];
     envelope?: WaveformViewerOptions['envelope'];
     loadEnvelope?: WaveformViewerOptions['loadEnvelope'];

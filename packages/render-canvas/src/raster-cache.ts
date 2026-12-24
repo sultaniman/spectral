@@ -78,6 +78,7 @@ export class RasterCache implements SpectrogramRasterCache {
       id = ++this.nextIdentity;
       this.identities.set(object, id);
     }
+
     return id;
   }
 
@@ -87,6 +88,7 @@ export class RasterCache implements SpectrogramRasterCache {
       this.misses++;
       return undefined;
     }
+
     this.hits++;
     // Map insertion order makes a successful read the most recently used entry.
     this.entries.delete(key);
@@ -107,6 +109,7 @@ export class RasterCache implements SpectrogramRasterCache {
       this.bytes -= removed.byteLength;
       this.evictions++;
     }
+
     this.entries.set(key, value);
     this.bytes += value.byteLength;
   }

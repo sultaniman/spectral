@@ -79,7 +79,7 @@ export type SpectrogramRootProps = RootHostProps & SpectrogramViewerOptions;
 
 type InternalRootProps = RootHostProps &
   SpectrogramViewerOptions &
-  Pick<WaveformViewerOptions, 'onTimeTap'> & {
+  Pick<WaveformViewerOptions, 'onTimeTap' | 'onPlayheadScrub'> & {
     kind: 'waveform' | 'spectrogram';
     waveformStyle?: WaveformViewerOptions['waveformStyle'];
     envelope?: WaveformViewerOptions['envelope'];
@@ -99,6 +99,7 @@ function Root(props: InternalRootProps): JSX.Element {
     wheelZoom: props.wheelZoom,
     annotationInteraction: props.annotationInteraction,
     onTimeTap: props.onTimeTap,
+    onPlayheadScrub: props.onPlayheadScrub,
     onError: props.onError,
     onRender: props.onRender,
     waveformStyle: props.waveformStyle,
@@ -165,6 +166,7 @@ function Root(props: InternalRootProps): JSX.Element {
     'wheelZoom',
     'annotationInteraction',
     'onTimeTap',
+    'onPlayheadScrub',
     'onError',
     'onRender',
     'waveformStyle',
@@ -243,6 +245,7 @@ function Part(
             inputStyle.setProperty(property, String(value));
         }
       }
+
       const styles = Array.from(inputStyle, (property) => ({
         property,
         value: inputStyle.getPropertyValue(property),

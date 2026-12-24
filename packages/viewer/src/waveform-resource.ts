@@ -312,6 +312,7 @@ export function createWaveformResource(
           snapshot.error,
         );
       }
+
       return;
     }
 

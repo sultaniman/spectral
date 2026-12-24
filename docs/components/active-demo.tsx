@@ -40,6 +40,7 @@ const icePalette = [
 
 interface DemoSession {
   readonly session: BrowserSession;
+  readonly openRecording: (source: File | string) => void;
   readonly annotations?: {
     readonly workspace: AnnotationWorkspace;
     readonly anchors: AnnotationAnchors;
@@ -60,6 +61,57 @@ export function ActiveDemo({ kind, sampleUrl }: DemoProps) {
 
   useEffect(() => {
     const session = createBrowserSession();
+    let samplePending = false;
+    let sourceCleared = false;
+    const unsubscribe = session.controller.subscribe(() => {
+      if (!samplePending) return;
+
+      const { sourceId } = session.controller.getSnapshot();
+      if (!sourceId) {
+        sourceCleared = true;
+        return;
+      }
+
+      if (!sourceCleared) return;
+
+      samplePending = false;
+      session.controller.setAnnotations([
+        {
+          id: 'urn:spectral:demo:annotation:first-phrase',
+          source: sourceId,
+          region: {
+            kind: 'time-frequency',
+            timeSeconds: { min: 0.4, max: 2.2 },
+            frequencyHz: { min: 200, max: 3500 },
+          },
+          body: { type: 'TextualBody', value: 'First phrase', purpose: 'tagging' },
+          color: '#22D3EE',
+        },
+        {
+          id: 'urn:spectral:demo:annotation:second-phrase',
+          source: sourceId,
+          region: {
+            kind: 'time-frequency',
+            timeSeconds: { min: 3.8, max: 5.3 },
+            frequencyHz: { min: 200, max: 3500 },
+          },
+          body: { type: 'TextualBody', value: 'Second phrase', purpose: 'tagging' },
+          color: '#EAB308',
+        },
+        {
+          id: 'urn:spectral:demo:annotation:ending',
+          source: sourceId,
+          region: { kind: 'time-range', timeSeconds: { min: 5.6, max: 7.3 } },
+          body: { type: 'TextualBody', value: 'Ending', purpose: 'tagging' },
+          color: '#F472B6',
+        },
+      ]);
+    });
+    function openRecording(source: File | string) {
+      samplePending = kind === 'annotations' && source === sampleUrl;
+      sourceCleared = !session.controller.getSnapshot().sourceId;
+      void session.setSource(source);
+    }
     const releaseWaveform =
       kind === 'waveform' || kind === 'composition'
         ? session.attachPlot('waveform')
@@ -74,10 +126,11 @@ export function ActiveDemo({ kind, sampleUrl }: DemoProps) {
           }
         : undefined;
     session.controller.setColorMap(kind === 'composition' ? icePalette : 'magma');
-    setDemo({ session, annotations });
-    void session.setSource(sampleUrl);
+    setDemo({ session, annotations, openRecording });
+    openRecording(sampleUrl);
 
     return () => {
+      unsubscribe();
       annotations?.workspace.dispose();
       releaseWaveform?.();
       releaseSpectrogram?.();
@@ -106,6 +159,7 @@ function DemoControls({
   sampleUrl,
   session,
   annotations,
+  openRecording: setRecording,
 }: DemoSession & DemoProps) {
   const { isOpening, error, fileName } = useSyncExternalStore(
     session.subscribe,
@@ -114,6 +168,10 @@ function DemoControls({
   const analysis = useSpectralSelector((snapshot) => snapshot.analysis);
   const sourceId = useSpectralSelector((snapshot) => snapshot.sourceId);
   const playerError = usePlayerSelector((snapshot) => snapshot.error);
+  const canSeek = usePlayerSelector(
+    ({ durationSeconds, sourceError, disposed }) =>
+      !disposed && !sourceError && durationSeconds !== undefined && durationSeconds > 0,
+  );
   const selection = useSpectralSelector((snapshot) => snapshot.selections.at(-1));
   const palette = useSpectralSelector(({ display }) =>
     typeof display.colorMapDefinition === 'string' ? display.colorMapDefinition : 'ice',
@@ -134,7 +192,7 @@ function DemoControls({
 
   function openRecording(source: File | string) {
     setPlotError('');
-    void session.setSource(source);
+    setRecording(source);
   }
 
   function playWaveformPosition(timeSeconds: number) {
@@ -251,6 +309,7 @@ function DemoControls({
           className="spectral-demo-plot"
           axes={{ time: showAxes, vertical: showAxes }}
           onTimeTap={playWaveformPosition}
+          onPlayheadScrub={!isOpening && canSeek ? session.player.seek : undefined}
           onError={(error) => setPlotError(message(error))}
         />
       )}

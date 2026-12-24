@@ -153,6 +153,67 @@ test('solid waveform and spectrogram resize committed selections with their hand
   expect(errors).toEqual([]);
 });
 
+test('dragging a selection moves it without resizing and supports cancellation', async ({
+  page,
+}) => {
+  const origin = await servePlayground(page, 'solid');
+
+  for (const kind of ['player', 'spectrogram'] as const) {
+    await page.goto(`${origin}/${kind}`);
+    const isSpectrogram = kind === 'spectrogram';
+    const surface = page.locator(
+      isSpectrogram ? '.spectral-spectrogram-canvas' : '.spectral-waveform-svg',
+    );
+    if (isSpectrogram) {
+      await expect(page.getByTestId('spectrogram-analysis-status')).toHaveText(
+        'Analysis ready',
+      );
+    } else {
+      await expect(surface.locator('rect').first()).toBeVisible();
+    }
+    const plot = (await surface.boundingBox())!;
+    await page.mouse.move(plot.x + plot.width * 0.2, plot.y + plot.height * 0.3);
+    await page.mouse.down();
+    await page.mouse.move(plot.x + plot.width * 0.5, plot.y + plot.height * 0.6, {
+      steps: 6,
+    });
+    await page.mouse.up();
+
+    const body = page.locator('[data-spectral-part="selection-body-hitbox"]');
+    const preview = page.locator('[data-spectral-part="selection-preview"] rect');
+    await expect(body).toBeVisible();
+    const original = (await body.boundingBox())!;
+
+    async function moveBody() {
+      const x = original.x + original.width / 2;
+      const y = original.y + original.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + plot.width * 0.17, y + plot.height * 0.15, { steps: 6 });
+      await expect(preview).toBeVisible();
+      await expect(body).toBeHidden();
+    }
+
+    await moveBody();
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    await expect(body).toBeVisible();
+    expect(await body.boundingBox()).toEqual(original);
+    await expect(preview).toHaveCount(0);
+
+    await moveBody();
+    await page.mouse.up();
+    await expect(body).toBeVisible();
+    await expect(preview).toHaveCount(0);
+    const moved = (await body.boundingBox())!;
+    expect(moved.x).toBeGreaterThan(original.x);
+    if (isSpectrogram) expect(moved.y).toBeGreaterThan(original.y);
+    else expect(moved.y).toBeCloseTo(original.y);
+    expect(moved.width).toBeCloseTo(original.width, 1);
+    expect(moved.height).toBeCloseTo(original.height, 1);
+  }
+});
+
 for (const kind of ['player', 'spectrogram'] as const) {
   test(`solid ${kind} bounds playback when a region is selected or resized while playing`, async ({
     page,

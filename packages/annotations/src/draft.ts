@@ -116,6 +116,7 @@ export function annotationDraftRegion(
     default:
       throw new TypeError('Unknown annotation region');
   }
+
   validateRegion(region);
 
   if ('timeSeconds' in region && bounds.durationSeconds !== undefined) {
@@ -163,6 +164,7 @@ function bodyWithLabel(
 
     return label === '' ? body : [...body, createTextualBody(label)];
   }
+
   if (isTextualBody(body)) return { ...body, value: label };
   if (label === '') return body;
 

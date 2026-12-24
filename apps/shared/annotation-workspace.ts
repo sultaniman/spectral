@@ -197,6 +197,7 @@ function annotationDocument(document: JsonObject) {
 /** Key order in an annotation's JSON body is irrelevant when detecting edits. */
 function sameJson(left: JsonValue, right: JsonValue): boolean {
   if (left === right) return true;
+
   if (Array.isArray(left) && Array.isArray(right))
     return (
       left.length === right.length &&
@@ -283,9 +284,11 @@ export function createAnnotationWorkspace(
 
   function publish(patch: Partial<AnnotationWorkspaceSnapshot>): void {
     if (disposed) return;
+
     snapshot = Object.freeze({ ...snapshot, ...patch });
     for (const listener of Array.from(listeners)) {
       if (!listeners.has(listener)) continue;
+
       try {
         listener();
       } catch (error) {
@@ -342,6 +345,7 @@ export function createAnnotationWorkspace(
 
   function canReplaceDraft(): boolean {
     if (!draftIsDirty()) return true;
+
     return options.confirmDiscardDraft?.() ?? false;
   }
 
@@ -353,6 +357,7 @@ export function createAnnotationWorkspace(
         ? snapshot.originals
             .filter(({ annotationId }) => {
               if (!annotationId) return false;
+
               const record = provenance.get(annotationId);
               const annotation = annotations.find((item) => item.id === annotationId);
               return (
@@ -451,6 +456,7 @@ export function createAnnotationWorkspace(
     replace = false,
   ): void {
     if (disposed || !current.sourceId) return;
+
     const request = revision;
     const previous = current.annotations.find(
       (annotation) => annotation.id === editingId,
@@ -468,6 +474,7 @@ export function createAnnotationWorkspace(
 
     if (request === revision && !disposed) {
       if (replace) draftBaseline = Object.freeze({ ...draft });
+
       publish({
         draft: Object.freeze({ ...draft }),
         editingId,
@@ -479,6 +486,7 @@ export function createAnnotationWorkspace(
 
   function closeDraft(status = '', preferredViewId?: string): void {
     if (disposed) return;
+
     const request = revision;
     regionEdit = undefined;
     draftBaseline = undefined;
@@ -495,14 +503,17 @@ export function createAnnotationWorkspace(
 
   function beginEdit(id = current.activeAnnotationId, viewId?: string): void {
     if (disposed) return;
+
     const annotation = current.annotations.find((item) => item.id === id);
     if (!annotation || annotation.source !== current.sourceId) return;
+
     const preferred =
       viewId ??
       (current.activeAnnotationId === annotation.id
         ? snapshot.preferredViewId
         : undefined);
     if (snapshot.editingId !== id && !canReplaceDraft()) return;
+
     const request = revision;
     controller.setActiveAnnotation(annotation.id);
     if (request !== revision || disposed) return;
@@ -518,13 +529,16 @@ export function createAnnotationWorkspace(
 
   function selectAnnotation(id: string, viewId?: string): void {
     if (disposed) return;
+
     const annotation = current.annotations.find((item) => item.id === id);
     if (!annotation || annotation.source !== current.sourceId) return;
+
     const request = revision;
     const preferred =
       viewId ??
       (current.activeAnnotationId === id ? snapshot.preferredViewId : undefined);
     if (snapshot.editingId !== id && !canReplaceDraft()) return;
+
     controller.setActiveAnnotation(id);
     if (request !== revision || disposed) return;
 
@@ -536,6 +550,7 @@ export function createAnnotationWorkspace(
 
   function updateAnnotationRegion(event: AnnotationRegionUpdate): void {
     if (disposed) return;
+
     const { annotationId, viewId, type, region } = event;
     if (type === 'start') {
       const matchesDraft =
@@ -550,6 +565,7 @@ export function createAnnotationWorkspace(
           }
         : {};
       if (!matchesDraft) beginEdit(annotationId, viewId);
+
       if (
         !snapshot.draft ||
         (snapshot.editingId !== annotationId &&
@@ -590,6 +606,7 @@ export function createAnnotationWorkspace(
       } else {
         closeDraft('', viewId);
       }
+
       return;
     }
 
@@ -610,6 +627,7 @@ export function createAnnotationWorkspace(
   async function importFile(file: File): Promise<void> {
     const request = revision;
     if (disposed || !current.sourceId) return;
+
     try {
       const text = await file.text();
       if (disposed || request !== revision) return;
@@ -654,6 +672,7 @@ export function createAnnotationWorkspace(
             reason = 'outside source bounds';
           }
         }
+
         const name =
           annotationTextualLabel(annotation?.body) || annotation?.id || file.name;
         const label = reason ? name + ' (' + reason + ')' : name;
@@ -667,6 +686,7 @@ export function createAnnotationWorkspace(
       }
 
       if (added.length > 0) controller.setAnnotations([...state.annotations, ...added]);
+
       if (disposed || request !== revision) return;
 
       publish({
@@ -683,12 +703,14 @@ export function createAnnotationWorkspace(
     getSnapshot: () => snapshot,
     subscribe(listener) {
       if (disposed) return () => {};
+
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
     beginNew(fromSelection = false, channelIndex, viewId) {
       if (disposed || !current.sourceId) return;
       if (!canReplaceDraft()) return;
+
       const state = controller.getSnapshot();
       const bounds = annotationSourceBounds(state);
       const start = state.playback.timeSeconds;
@@ -722,17 +744,21 @@ export function createAnnotationWorkspace(
     },
     useSelection(channelIndex, viewId) {
       if (!snapshot.draft) return;
+
       const next = selectedBounds(snapshot.draft, current, channelIndex);
       if (!sameDraft(next, snapshot.draft) && !canReplaceDraft()) return;
+
       applyDraft(next, snapshot.editingId, viewId ?? snapshot.preferredViewId);
     },
     save() {
       const { draft, editingId } = snapshot;
       if (disposed || !draft || !current.sourceId) return false;
+
       const request = revision;
       try {
         const previous = editingAnnotation();
         if (editingId && !previous) throw new Error('The annotation no longer exists');
+
         const annotation = fromDraft(draft, previous, current.annotationPreview);
         if (previous) controller.updateAnnotation(annotation);
         else controller.addAnnotation(annotation);
@@ -742,6 +768,7 @@ export function createAnnotationWorkspace(
           if (request === revision)
             closeDraft('Annotation saved.', snapshot.preferredViewId);
         }
+
         return true;
       } catch (error) {
         if (request === revision) report(error);
@@ -754,6 +781,7 @@ export function createAnnotationWorkspace(
     remove() {
       const id = snapshot.editingId ?? current.activeAnnotationId;
       if (disposed || !id) return;
+
       const request = revision;
       try {
         controller.removeAnnotation(id);
@@ -779,6 +807,7 @@ export function createAnnotationWorkspace(
     importFile,
     exportCollection() {
       if (disposed || !current.sourceId) return undefined;
+
       const items = current.annotations.map((annotation) => {
         const imported = provenance.get(annotation.id);
         return imported?.annotation && sameAnnotation(imported.annotation, annotation)
@@ -807,11 +836,13 @@ export function createAnnotationWorkspace(
     },
     dispose() {
       if (disposed) return;
+
       disposed = true;
       revision++;
       unsubscribe();
       regionEdit = undefined;
       if (!controller.getSnapshot().disposed) controller.setAnnotationPreview(undefined);
+
       listeners.clear();
       provenance.clear();
       originalDocuments.clear();

@@ -150,6 +150,7 @@ export function drawSpectrogram(
         previousColumn = undefined;
         continue;
       }
+
       const key =
         display && cache ? cache.key(display.values, display.offset) : undefined;
       column = key === undefined ? undefined : cache?.get(key);
@@ -174,12 +175,16 @@ export function drawSpectrogram(
                     lookupColorIndex(intensity.toIntensity(value), colorTableSize)
                   ];
           }
+
           column[y] = color;
         }
+
         if (key !== undefined) cache?.set(key, column);
       }
+
       previousColumn = column;
     }
+
     if (!column) continue;
 
     if (packedData) {

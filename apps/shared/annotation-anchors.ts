@@ -59,6 +59,7 @@ export function createAnnotationAnchors() {
       const unsubscribe = plot.subscribe(() => {
         const next = plot.getSnapshot();
         if (next.controller.source !== previous.controller.source) preferred = undefined;
+
         if (next.controller.selections !== previous.controller.selections) {
           if (pointer?.plot === plot && next.controller.selections.length > 0) {
             preferred = { viewId: next.viewId, channelIndex: next.channelIndex };
@@ -66,6 +67,7 @@ export function createAnnotationAnchors() {
             preferred = undefined;
           }
         }
+
         const changed =
           next.scales !== previous.scales ||
           next.sourceId !== previous.sourceId ||
@@ -83,6 +85,7 @@ export function createAnnotationAnchors() {
         ? root
         : root.querySelector('[data-spectral-part="plot"]');
       if (element && element !== root) observer?.observe(element);
+
       const onPointerDown = (event: PointerEvent) => {
         if (event.isPrimary && event.button === 0)
           pointer = { plot, id: event.pointerId };
@@ -115,6 +118,7 @@ export function createAnnotationAnchors() {
         win?.visualViewport?.removeEventListener('scroll', reposition);
         if (pointer?.plot === plot) pointer = undefined;
         if (preferred?.viewId === plot.viewId) preferred = undefined;
+
         entries.delete(entry);
         notify();
       };
@@ -205,8 +209,10 @@ export function createAnnotationAnchors() {
             clipped.height,
           );
         }
+
         return clipped;
       }
+
       return null;
     },
   };

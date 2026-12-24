@@ -101,6 +101,7 @@ function analyzeChannels<T extends PcmSamples>(
         }
       }
     }
+
     return { real, imaginary };
   });
 }

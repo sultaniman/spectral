@@ -168,6 +168,7 @@ function WorkspaceContent({
     const updateRegion: AnnotationInteractionOptions['onResize'] = (event) => {
       if (event.type === 'start' && !annotationWorkspace.getSnapshot().draft)
         annotationTrigger.current = null;
+
       annotationWorkspace.updateAnnotationRegion(event);
     };
     return {
@@ -217,6 +218,7 @@ function WorkspaceContent({
   const openRecording = useCallback(
     async (open: () => Promise<void>) => {
       if (!canReplaceSource()) return;
+
       setError(undefined);
       const previousSource = c.getSnapshot().source;
       await open();
@@ -239,6 +241,7 @@ function WorkspaceContent({
         sourceSession,
         loadSample() {
           if (!canReplaceSource()) return;
+
           setError(undefined);
           workspace.loadSample();
         },

@@ -27,6 +27,7 @@ export interface ViewerLayerElements {
   readonly overlay: SVGSVGElement;
   readonly axes: SVGSVGElement;
   readonly selections: SVGGElement;
+  readonly selectionBody: SVGRectElement;
   readonly preview: SVGGElement;
   readonly selectionHandles: SVGGElement;
   readonly cursor: SVGGElement;
@@ -49,6 +50,7 @@ export function createViewerLayers(elements: ViewerLayerElements) {
     overlay,
     axes,
     selections,
+    selectionBody,
     preview,
     selectionHandles,
     cursor,
@@ -75,6 +77,7 @@ export function createViewerLayers(elements: ViewerLayerElements) {
   const changed = (name: string, key: readonly unknown[]) => {
     if (name !== 'overlay' && name !== 'empty' && !active.has(partForKey(name)))
       return false;
+
     const previous = keys.get(name);
     if (
       previous &&
@@ -82,6 +85,7 @@ export function createViewerLayers(elements: ViewerLayerElements) {
       key.every((value, i) => value === previous[i])
     )
       return false;
+
     keys.set(name, key);
     return true;
   };
@@ -90,7 +94,9 @@ export function createViewerLayers(elements: ViewerLayerElements) {
     setActive(part: ViewerLayerPart, enabled: boolean) {
       if (enabled) active.add(part);
       else active.delete(part);
+
       for (const key of keys.keys()) if (partForKey(key) === part) keys.delete(key);
+
       if (!enabled)
         for (const element of elements.partNodes[part]) element.replaceChildren();
     },
@@ -99,15 +105,19 @@ export function createViewerLayers(elements: ViewerLayerElements) {
       hideSelectionHandles: boolean,
       interactiveAnnotations = false,
       movableAnnotations = false,
+      draggablePlayhead = false,
     ) {
       if (disposed) return;
+
       const s = view.controller;
       const current = view.scales;
       const { width, height } = view;
       if (changed('overlay', [width, height]))
         overlay.setAttribute('viewBox', `0 0 ${width} ${height}`);
+
       if (!current) {
         if (changed('empty', [current])) {
+          selectionBody.style.display = 'none';
           for (const [part, element] of [
             ['selection', selections],
             ['selection', preview],
@@ -120,6 +130,7 @@ export function createViewerLayers(elements: ViewerLayerElements) {
             ['vertical-axis', verticalAxis],
           ] as const)
             if (active.has(part)) element.replaceChildren();
+
           annotationHandles.removeAttribute('data-annotation-id');
           for (const key of [
             'selections',
@@ -134,8 +145,10 @@ export function createViewerLayers(elements: ViewerLayerElements) {
           ])
             keys.delete(key);
         }
+
         return;
       }
+
       keys.delete('empty');
       const vertical = { start: 0, end: height };
       if (changed('selections', [current, height, s.selections, !!s.selectionPreview])) {
@@ -147,18 +160,38 @@ export function createViewerLayers(elements: ViewerLayerElements) {
           selections.append(group);
         }
       }
+
       if (changed('preview', [current, height, s.selectionPreview]))
         drawSelection(preview, projectSelection(s.selectionPreview, current, vertical));
+
       const activeSelection = s.selectionPreview ?? s.selections.at(-1);
-      if (changed('handles', [current, height, activeSelection, hideSelectionHandles])) {
-        if (hideSelectionHandles) selectionHandles.replaceChildren();
-        else
-          drawSelectionHandles(
-            selectionHandles,
-            projectSelection(activeSelection, current, vertical),
-            projectSelectionHandles(activeSelection, current, vertical),
-          );
+      if (
+        changed('handles', [
+          current,
+          height,
+          activeSelection,
+          hideSelectionHandles,
+          !!s.selectionPreview,
+        ])
+      ) {
+        const projection = hideSelectionHandles
+          ? undefined
+          : projectSelection(activeSelection, current, vertical);
+        const hitbox = s.selectionPreview ? undefined : projection;
+        selectionBody.style.display = hitbox ? '' : 'none';
+        if (hitbox) {
+          for (const [name, value] of Object.entries(hitbox)) {
+            selectionBody.setAttribute(name, String(value));
+          }
+        }
+
+        drawSelectionHandles(
+          selectionHandles,
+          projection,
+          projection ? projectSelectionHandles(activeSelection, current, vertical) : [],
+        );
       }
+
       if (changed('cursor', [current, width, height, s.cursor, view.viewId])) {
         drawCursor(cursor, {
           projection: projectCursor(s.cursor, view.viewId, current),
@@ -166,6 +199,7 @@ export function createViewerLayers(elements: ViewerLayerElements) {
           vertical,
         });
       }
+
       const activeId = s.annotationPreview?.id ?? s.activeAnnotationId;
       const activeAnnotation =
         s.annotationPreview ??
@@ -209,6 +243,7 @@ export function createViewerLayers(elements: ViewerLayerElements) {
           movable: movableAnnotations,
         });
       }
+
       if (
         changed('annotation-handles', [
           current,
@@ -241,25 +276,49 @@ export function createViewerLayers(elements: ViewerLayerElements) {
           'annotation',
         );
       }
+
       if (
-        changed('playback', [current, height, s.playback.playing, s.playback.timeSeconds])
+        changed('playback', [
+          current,
+          width,
+          height,
+          s.playback.playing,
+          s.playback.timeSeconds,
+          draggablePlayhead,
+        ])
       ) {
         playback.replaceChildren();
         if (
-          (s.playback.playing || s.playback.timeSeconds > 0) &&
+          (draggablePlayhead || s.playback.playing || s.playback.timeSeconds > 0) &&
           s.playback.timeSeconds >= current.time.domain.min &&
           s.playback.timeSeconds <= current.time.domain.max
         ) {
           const line = doc.createElementNS('http://www.w3.org/2000/svg', 'line');
-          const x = String(current.time.toPosition(s.playback.timeSeconds));
-          line.setAttribute('x1', x);
-          line.setAttribute('x2', x);
+          const x = current.time.toPosition(s.playback.timeSeconds);
+          line.setAttribute('x1', String(x));
+          line.setAttribute('x2', String(x));
           line.setAttribute('y1', '0');
           line.setAttribute('y2', String(height));
           line.setAttribute('stroke', 'currentColor');
           playback.append(line);
+          if (draggablePlayhead) {
+            const hitRadius = 7;
+            const hitbox = doc.createElementNS('http://www.w3.org/2000/svg', 'rect');
+            const left = Math.max(0, x - hitRadius);
+            const right = Math.min(width, x + hitRadius);
+            hitbox.setAttribute('data-spectral-part', 'playhead-hitbox');
+            hitbox.setAttribute('x', String(left));
+            hitbox.setAttribute('y', '0');
+            hitbox.setAttribute('width', String(right - left));
+            hitbox.setAttribute('height', String(height));
+            hitbox.setAttribute('fill', 'transparent');
+            hitbox.setAttribute('pointer-events', 'all');
+            hitbox.style.cursor = 'ew-resize';
+            playback.append(hitbox);
+          }
         }
       }
+
       const bounds = root.getBoundingClientRect();
       const plotBounds = plot.getBoundingClientRect();
       const offsetX = plotBounds.left - bounds.left;
@@ -291,6 +350,7 @@ export function createViewerLayers(elements: ViewerLayerElements) {
             labelGap: 3,
           });
         }
+
         if (drawVertical) {
           verticalAxis.setAttribute('transform', transform);
           const frequency = 'frequency' in current ? current.frequency : undefined;
@@ -311,6 +371,7 @@ export function createViewerLayers(elements: ViewerLayerElements) {
     },
     dispose() {
       if (disposed) return;
+
       disposed = true;
       keys.clear();
       for (const element of [

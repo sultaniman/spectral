@@ -108,6 +108,8 @@ export interface WaveformViewerOptions {
   readonly annotationInteraction?: AnnotationInteractionOptions;
   /** Handle a stationary single tap at a source-relative time. Double taps still fit the timeline. */
   readonly onTimeTap?: (timeSeconds: number) => void;
+  /** Receive source-relative times while the playhead is dragged. */
+  readonly onPlayheadScrub?: (timeSeconds: number) => void;
   readonly onError?: (error: unknown) => void;
   readonly onRender?: (sample: ViewRenderSample) => void;
   readonly envelope?: WaveformEnvelopeResult;
@@ -145,30 +147,32 @@ export interface MountedViewerRoot<Options> {
   dispose(): void;
 }
 
+type ViewerRootOptions = SpectrogramViewerOptions &
+  Pick<
+    WaveformViewerOptions,
+    'envelope' | 'loadEnvelope' | 'waveformStyle' | 'onTimeTap' | 'onPlayheadScrub'
+  >;
+
 /** Create a viewer root that owns its mounted parts and borrowed controller connection. */
 function mountRoot(
   host: HTMLElement,
   controller: SpectralController,
   kind: 'spectrogram' | 'waveform',
-  initialOptions: SpectrogramViewerOptions & {
-    readonly envelope?: WaveformEnvelopeResult;
-    readonly loadEnvelope?: typeof extractWaveformEnvelope;
-    readonly waveformStyle?: WaveformStyle;
-    readonly onTimeTap?: WaveformViewerOptions['onTimeTap'];
-  },
-): MountedViewerRoot<
-  SpectrogramViewerOptions & {
-    readonly envelope?: WaveformEnvelopeResult;
-    readonly loadEnvelope?: typeof extractWaveformEnvelope;
-    readonly waveformStyle?: WaveformStyle;
-    readonly onTimeTap?: WaveformViewerOptions['onTimeTap'];
-  }
-> {
+  initialOptions: ViewerRootOptions,
+): MountedViewerRoot<ViewerRootOptions> {
   validateDisplay(initialOptions.display ?? {});
   let options = initialOptions;
   const win = host.ownerDocument.defaultView!;
   const anatomy = createViewerRoot(host, kind);
-  const { root, plot, surface, selectionHandles, annotationHandles, setBusy } = anatomy;
+  const {
+    root,
+    plot,
+    surface,
+    selectionBody,
+    selectionHandles,
+    annotationHandles,
+    setBusy,
+  } = anatomy;
   const active = new Set<ViewerPart>();
   const applyAxes = () =>
     anatomy.applyAxisVisibility({
@@ -186,6 +190,7 @@ function mountRoot(
   const schedule = () => handle.requestDraw();
   const interaction = createViewerInteraction(
     plot,
+    selectionBody,
     selectionHandles,
     annotationHandles,
     controller,
@@ -249,6 +254,7 @@ function mountRoot(
 
   const draw = () => {
     if (stopped) return;
+
     const onRender = options.onRender;
     const start = onRender ? win.performance.now() : 0;
     let contentDurationMs = 0;
@@ -277,6 +283,7 @@ function mountRoot(
         if (onRender && contentDrawn)
           contentDurationMs = win.performance.now() - contentStart;
       }
+
       setBusy(
         !s.disposed &&
           (kind === 'spectrogram'
@@ -293,6 +300,7 @@ function mountRoot(
         options.dragMode === 'pan' || interaction.isDragging(),
         !!options.annotationInteraction,
         !!options.annotationInteraction?.onMove && options.dragMode !== 'pan',
+        !!options.onPlayheadScrub && options.dragMode !== 'pan',
       );
     } catch (error) {
       setBusy(false);
@@ -323,6 +331,7 @@ function mountRoot(
   };
   const dispose = () => {
     if (stopped) return;
+
     stopped = true;
     spectrogramSurface?.dispose();
     waveformSurface?.dispose();
@@ -337,7 +346,9 @@ function mountRoot(
   };
   const mountPart = (part: ViewerPart): MountedViewerPart => {
     if (stopped) throw new Error('Viewer is disposed');
+
     if (active.has(part)) throw new Error(`Viewer part ${part} is already mounted`);
+
     active.add(part);
     const nodes: readonly Element[] = anatomy.partNodes[part];
     if (part === 'surface') {
@@ -357,16 +368,20 @@ function mountRoot(
       for (const node of anatomy.overlayOrder)
         if (nodes.includes(node) || node.parentNode === anatomy.overlay)
           anatomy.overlay.append(node);
+
       layers.setActive(part as ViewerLayerPart, true);
     }
+
     schedule();
     let mounted = true;
     return {
       element: nodes[0],
       dispose() {
         if (!mounted) return;
+
         mounted = false;
         if (stopped) return;
+
         active.delete(part);
         if (part === 'surface') {
           spectrogramSurface?.dispose();
@@ -377,7 +392,9 @@ function mountRoot(
           layers.setActive(part as ViewerLayerPart, false);
           if (part === 'time-axis' || part === 'vertical-axis') applyAxes();
         }
+
         for (const node of nodes) node.remove();
+
         schedule();
       },
     };
@@ -390,8 +407,10 @@ function mountRoot(
     dispose,
     setOptions(next: typeof options) {
       if (stopped) throw new Error('Viewer is disposed');
+
       if (next.viewId !== undefined && next.viewId !== handle.viewId)
         throw new Error('A mounted view ID cannot change');
+
       validateDisplay(next.display ?? {});
       options = next;
       interaction.updateOptions();
@@ -436,6 +455,7 @@ function mountDefaults<Options>(
     'loading',
   ] as const)
     root.mountPart(part);
+
   return Object.assign(() => root.dispose(), {
     plot: root.plot,
     waveform: root.waveform,

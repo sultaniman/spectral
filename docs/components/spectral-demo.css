@@ -188,7 +188,6 @@
 }
 
 .spectral-demo-composition {
-  --spectral-waveform-bar-fill: light-dark(#176797, #75c4ed);
   --spectral-playhead: light-dark(#ad4017, #ffae83);
   --spectral-raster-playhead: #ffae83;
   --spectral-playhead-stroke-width: 2px;
@@ -196,7 +195,15 @@
 }
 
 .spectral-demo-overview {
+  --spectral-plot-background: light-dark(#edf6fa, #0b1824);
+  --spectral-grid: light-dark(#afcddc, #345263);
+  --spectral-waveform-bar-fill: light-dark(#1c658d, #8bd3f2);
+
   block-size: clamp(5rem, 15vw, 7rem);
+}
+
+.spectral-demo-overview [data-spectral-part='bar'] {
+  shape-rendering: crispEdges;
 }
 
 .spectral-demo-display,

@@ -315,6 +315,7 @@ describe('tiled analysis session', () => {
       session.request({ start, endExclusive: start + 4 });
       await flush();
     }
+
     expect(provider.loadTile.mock.calls.map(([r]) => r.startFrame)).toEqual([0, 4, 8]);
     expect(session.getSnapshot()).toMatchObject({
       cacheHits: 1,
@@ -564,6 +565,7 @@ describe('tiled analysis session', () => {
             finish = resolve;
           });
         }
+
         return make(request.startFrame, request.endFrame - request.startFrame);
       }),
     };

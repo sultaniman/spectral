@@ -78,6 +78,7 @@ function freezeOwned(value: unknown): void {
   }
 
   for (const child of Object.values(value)) freezeOwned(child);
+
   Object.freeze(value);
 }
 

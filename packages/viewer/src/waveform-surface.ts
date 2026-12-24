@@ -57,6 +57,7 @@ export function createWaveformSurface(svg: SVGSVGElement) {
         previous = key;
         return { hasData, contentDrawn: false };
       }
+
       drawWaveform(svg, {
         ...style,
         borderRadius: style?.borderRadius ?? 0,

@@ -23,6 +23,7 @@ export function PlayerControls(props: { embedded?: boolean; selection?: Playback
   const errorMessage = () => {
     const value = error();
     if (value === undefined) return undefined;
+
     return value instanceof Error
       ? value.message
       : value && typeof value === 'object' && 'message' in value

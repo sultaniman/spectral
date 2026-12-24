@@ -55,6 +55,7 @@ export function createSpectrogramSurface(
           if (!disposed) requestDraw();
         }, wheelOverviewSettleMs);
       }
+
       viewport = s.viewport;
       const useOverviewPreview =
         overviewPreview && !!tiledModel?.overview && !tiledModel.overviewActive;
@@ -109,6 +110,7 @@ export function createSpectrogramSurface(
         previous = key;
         return { hasData, contentDrawn: false };
       }
+
       const model =
         useOverviewPreview && tiledModel
           ? createTiledSpectrogramModel(tiledModel.metadata, tiledModel.time.count, [], {

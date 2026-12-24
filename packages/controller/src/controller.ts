@@ -417,6 +417,7 @@ export function createController(options: ControllerOptions = {}): SpectralContr
       } finally {
         stopTiled?.();
       }
+
       if (
         analysisRevision !== revision ||
         store.getSnapshot().source !== source ||
@@ -425,6 +426,7 @@ export function createController(options: ControllerOptions = {}): SpectralContr
       )
         return undefined;
     }
+
     return runner.run(source, executor);
   }
 
@@ -439,6 +441,7 @@ export function createController(options: ControllerOptions = {}): SpectralContr
     ) {
       throw new Error('A known-length seekable audio source is required');
     }
+
     const revision = ++analysisRevision;
     const session = createTiledAnalysisSession(source, options, (tiled, analysis) => {
       if (tiledSession !== session) return;
@@ -461,6 +464,7 @@ export function createController(options: ControllerOptions = {}): SpectralContr
       session.dispose();
       return;
     }
+
     const tiled = session.getSnapshot();
     let viewportOptions = previous.display.viewportOptions;
     let prepared: ReturnType<typeof prepareViewport>;
@@ -482,6 +486,7 @@ export function createController(options: ControllerOptions = {}): SpectralContr
         previous.timeRange,
       );
     }
+
     const previousQuantity =
       previous.tiled?.model.metadata.quantity ?? previous.result?.quantity;
     const existingIntensity = previous.display.intensity;
@@ -522,6 +527,7 @@ export function createController(options: ControllerOptions = {}): SpectralContr
     if (tiledSession) {
       tiledSession.cancel();
     }
+
     if (!stop) {
       return;
     }

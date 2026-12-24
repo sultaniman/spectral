@@ -56,6 +56,7 @@ function convertChannels<T extends PcmSamples>(
     for (let index = 0; index < coefficientCount; index++) {
       output[index] = convert(channel[index]);
     }
+
     return output;
   });
 }
@@ -117,6 +118,7 @@ function validateSource(result: Source): number {
       throw new RangeError('Invalid spectrogram channel length');
     }
   }
+
   return coefficientCount;
 }
 

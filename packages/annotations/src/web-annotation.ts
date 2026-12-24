@@ -309,6 +309,7 @@ function derive(doc: JsonObject, spectral: boolean): Annotation | undefined {
     source = sourceId;
     region = selectorRegion(selector);
   } else return undefined;
+
   if (!region || typeof doc.id !== 'string') return undefined;
   if (
     doc.bodyValue !== undefined &&
@@ -471,6 +472,7 @@ export function exportWebAnnotation(
         ? { refinedBy: frequencySelector(region) }
         : {}),
     };
+
   return {
     '@context': webAnnotationContext(),
     id: annotation.id,

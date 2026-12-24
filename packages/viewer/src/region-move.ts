@@ -1,7 +1,8 @@
-/** Translates annotation regions in source coordinates without changing their span. */
+/** Translates selections and annotation regions without changing their spans. */
 import type { AnnotationRegion } from '@spectrals/annotations';
 import type {
   NumericRange,
+  Selection,
   SelectionBounds,
   SelectionPoint,
 } from '@spectrals/visualization';
@@ -25,6 +26,31 @@ function moveRange(
   };
 }
 
+function frequencyDelta(anchor: SelectionPoint, focus: SelectionPoint): number {
+  return anchor.frequencyHz !== undefined && focus.frequencyHz !== undefined
+    ? focus.frequencyHz - anchor.frequencyHz
+    : 0;
+}
+
+/** Translate a committed selection by the pointer's movement in source coordinates. */
+export function moveSelection(
+  selection: Selection,
+  anchor: SelectionPoint,
+  focus: SelectionPoint,
+  bounds: SelectionBounds,
+): Selection {
+  const timeSeconds = moveRange(
+    selection.timeSeconds,
+    focus.timeSeconds - anchor.timeSeconds,
+    bounds.timeSeconds,
+  );
+  const frequencyHz =
+    selection.frequencyHz &&
+    moveRange(selection.frequencyHz, frequencyDelta(anchor, focus), bounds.frequencyHz);
+
+  return frequencyHz ? { timeSeconds, frequencyHz } : { timeSeconds };
+}
+
 /** Move only the axes the annotation describes and the originating view exposes. */
 export function moveAnnotationRegion(
   region: AnnotationRegion,
@@ -32,33 +58,24 @@ export function moveAnnotationRegion(
   focus: SelectionPoint,
   bounds: SelectionBounds,
 ): AnnotationRegion {
-  const timeDelta = focus.timeSeconds - anchor.timeSeconds;
-  const frequencyDelta =
-    anchor.frequencyHz !== undefined && focus.frequencyHz !== undefined
-      ? focus.frequencyHz - anchor.frequencyHz
-      : 0;
-
   switch (region.kind) {
     case 'time-point': {
       const { min = 0, max = Infinity } = bounds.timeSeconds ?? {};
+      const timeDelta = focus.timeSeconds - anchor.timeSeconds;
       const timeSeconds = Math.min(max, Math.max(min, region.timeSeconds + timeDelta));
       return { ...region, timeSeconds };
     }
     case 'time-range':
-      return {
-        ...region,
-        timeSeconds: moveRange(region.timeSeconds, timeDelta, bounds.timeSeconds),
-      };
+    case 'time-frequency':
+      return { ...region, ...moveSelection(region, anchor, focus, bounds) };
     case 'frequency-range':
       return {
         ...region,
-        frequencyHz: moveRange(region.frequencyHz, frequencyDelta, bounds.frequencyHz),
-      };
-    case 'time-frequency':
-      return {
-        ...region,
-        timeSeconds: moveRange(region.timeSeconds, timeDelta, bounds.timeSeconds),
-        frequencyHz: moveRange(region.frequencyHz, frequencyDelta, bounds.frequencyHz),
+        frequencyHz: moveRange(
+          region.frequencyHz,
+          frequencyDelta(anchor, focus),
+          bounds.frequencyHz,
+        ),
       };
   }
 }

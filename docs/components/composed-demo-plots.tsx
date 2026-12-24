@@ -13,7 +13,7 @@ import {
 import { createIntensityMapper } from '@spectrals/visualization';
 
 const axes = { reserveSpace: true };
-const waveformStyle = { mode: 'signed', gapRatio: 0.18 } as const;
+const waveformStyle = { mode: 'signed', gapRatio: 0 } as const;
 const spectrogramDisplay = {
   intensity: createIntensityMapper({ mode: 'stored', range: { min: -60, max: 0 } }),
 };

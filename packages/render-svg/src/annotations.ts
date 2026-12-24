@@ -135,6 +135,7 @@ export function drawAnnotations(
         element.setAttribute('pointer-events', 'all');
         element.style.cursor = cursor;
       }
+
       item.append(element);
     }
 

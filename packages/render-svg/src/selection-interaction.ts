@@ -99,6 +99,7 @@ export function bindSelectionInteraction(
   const finish = (event?: SelectionInteractionEvent): void => {
     const current = gesture;
     if (!current) return;
+
     gesture = undefined;
     current.plot.element.removeAttribute('data-spectral-resize-active');
     if (current.plot.element.hasPointerCapture(current.pointerId)) {
@@ -160,6 +161,7 @@ export function bindSelectionInteraction(
         createSelection(anchor, anchor, mode, bounds);
       } catch (error) {
         if (error instanceof RangeError) return;
+
         throw error;
       }
 
@@ -196,6 +198,7 @@ export function bindSelectionInteraction(
               : 'ns-resize';
         plot.element.setAttribute('data-spectral-resize-active', cursor);
       }
+
       if (!drag) {
         (resize?.onChange ?? onChange)({
           type: 'preview',
@@ -251,22 +254,23 @@ export function bindSelectionInteraction(
             finish();
             current.resize.onTap();
           } else {
-            finish(
-              current.drag
-                ? undefined
-                : {
-                    type: current.resize || current.tap ? 'cancel' : 'clear',
-                    viewId: plot.viewId,
-                  },
-            );
+            const event = {
+              type: current.resize || current.tap ? 'cancel' : 'clear',
+              viewId: plot.viewId,
+            } as const;
+            finish(current.drag ? undefined : event);
+            if (current.drag && !current.tap) onChange(event);
+
             current.tap?.();
           }
         }
+
         return;
       }
 
       if (current.drag) {
         if (final) finish();
+
         current.drag({ type: final ? 'commit' : 'preview', focus });
         return;
       }
@@ -313,6 +317,7 @@ export function bindSelectionInteraction(
         event.preventDefault();
         // A custom drag or resize owns Escape until its pointer has been released.
         if (gesture.drag || gesture.resize?.onChange) event.stopImmediatePropagation();
+
         finish({ type: 'cancel', viewId: plot.viewId });
       }
     };
@@ -330,6 +335,7 @@ export function bindSelectionInteraction(
   let disposed = false;
   return () => {
     if (disposed) return;
+
     disposed = true;
 
     for (const { plot, document, down, move, up, cancel, key } of listeners) {

@@ -60,6 +60,7 @@ export function createStandalonePlayerSession(kind: StandalonePlotKind) {
     sourceSession,
     dispose() {
       if (disposed) return;
+
       disposed = true;
       sourceSession.dispose();
       disconnect();

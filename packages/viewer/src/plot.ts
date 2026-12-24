@@ -242,6 +242,7 @@ export function validateDisplay(display: PlotDisplayOverrides): PlotDisplayOverr
   ) {
     throw new RangeError('channelIndex must be a nonnegative integer');
   }
+
   if (
     display.waveformAmplitudeLimit !== undefined &&
     (!Number.isFinite(display.waveformAmplitudeLimit) ||
@@ -249,5 +250,6 @@ export function validateDisplay(display: PlotDisplayOverrides): PlotDisplayOverr
   ) {
     throw new RangeError('waveformAmplitudeLimit must be positive and finite');
   }
+
   return { ...display };
 }

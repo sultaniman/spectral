@@ -44,6 +44,7 @@ export function installSourceAndViewport(
 
   const viewportOptions = getViewportOptions();
   if (viewportOptions && isCurrent()) controller.setViewportOptions(viewportOptions);
+
   return isCurrent();
 }
 
@@ -85,6 +86,7 @@ export function startPlaygroundAnalysis(
   const source = createPcmSource(pcm);
   if (!installSourceAndViewport(controller, source, sourceId, () => viewportOptions))
     return;
+
   controller.startTiledAnalysis({
     provider: createWorkerTiledAnalysisProvider(plan),
     framesPerTile,

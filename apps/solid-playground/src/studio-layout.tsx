@@ -12,6 +12,7 @@ const HeaderContext = createContext<(state: HeaderState) => () => void>();
 export function useStudioHeader(state: HeaderState) {
   const register = useContext(HeaderContext);
   if (!register) throw new Error('Studio layout is missing');
+
   onSettled(() => register(state));
 }
 

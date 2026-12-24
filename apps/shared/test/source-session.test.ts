@@ -217,6 +217,7 @@ describe('source session', () => {
       expect(controller.getSnapshot().source).toBe(previousPcm);
       expect(player.getSnapshot().source).toBe(previousEncoded);
     }
+
     expect(mocks.decode).toHaveBeenCalledOnce();
     expect(close).toHaveBeenCalledOnce();
   });
@@ -271,6 +272,7 @@ describe('source session', () => {
       if (replacement === 'sample') session.loadSample();
       else if (replacement === 'file') await session.openFile(file('local.wav'));
       else session.dispose();
+
       expect(fetch.mock.calls[0][1].signal.aborted).toBe(true);
       const previous = session.getSnapshot();
       body.reject(new Error('Interrupted body'));
@@ -485,6 +487,7 @@ describe('source session', () => {
         replaced = true;
         session.loadSample();
       }
+
       return { frequencyScale: 'linear' as const };
     });
     const { session, controller } = setup('spectrogram', viewport);

@@ -395,6 +395,7 @@ export function PlaybackRateSelect(props: PlaybackRateSelectProps): JSX.Element 
       onChange={(event) => {
         if (typeof local.onChange === 'function') local.onChange(event);
         else if (local.onChange) local.onChange[0](local.onChange[1], event);
+
         if (event.defaultPrevented) event.currentTarget.value = String(rate());
         else player().setPlaybackRate(Number(event.currentTarget.value));
       }}
@@ -443,6 +444,7 @@ export function LoopToggle(props: LoopToggleProps): JSX.Element {
       onChange={(event) => {
         if (typeof local.onChange === 'function') local.onChange(event);
         else if (local.onChange) local.onChange[0](local.onChange[1], event);
+
         if (event.defaultPrevented) event.currentTarget.checked = loop();
         else player().setLoop(event.currentTarget.checked);
       }}

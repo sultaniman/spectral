@@ -110,5 +110,6 @@ export function drawSelectionHandles(
     marker.setAttribute('pointer-events', 'none');
     fragment.append(hit, marker);
   }
+
   group.replaceChildren(fragment);
 }

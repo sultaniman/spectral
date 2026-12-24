@@ -33,6 +33,7 @@ export function applyPartPresentation(
       if (value) style.setProperty(property, value, priority);
       else style.removeProperty(property);
     }
+
     for (const [attribute, value] of [
       ['class', oldClass],
       ['aria-label', oldLabel],

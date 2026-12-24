@@ -21,6 +21,7 @@ export function OpenUrlControl({
         data-disabled={opening ? '' : undefined}
         onClick={(event) => {
           if (opening) return;
+
           event.currentTarget.focus();
           dialog.current?.showModal();
         }}
@@ -38,6 +39,7 @@ export function OpenUrlControl({
             event.preventDefault();
             const url = new FormData(event.currentTarget).get('url');
             if (!onOpen || opening || typeof url !== 'string') return;
+
             dialog.current?.close();
             void onOpen(url);
           }}

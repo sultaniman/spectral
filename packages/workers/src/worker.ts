@@ -32,6 +32,7 @@ scope.addEventListener('message', ({ data }) => {
     });
     return;
   }
+
   try {
     const started = performance.now();
     const result = executeAnalysis(
@@ -107,6 +108,7 @@ reductionScope.addEventListener('message', ({ data }) => {
       );
       return;
     }
+
     reductionSequence++;
     reductionScope.postMessage({
       ...base,

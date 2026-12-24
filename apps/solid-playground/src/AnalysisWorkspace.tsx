@@ -83,6 +83,7 @@ function WorkspaceContent(props: {
   const updateRegion: AnnotationInteractionOptions['onResize'] = (event) => {
     if (event.type === 'start' && !annotationWorkspace.getSnapshot().draft)
       annotationTrigger = undefined;
+
     annotationWorkspace.updateAnnotationRegion(event);
   };
   const annotationInteraction: AnnotationInteractionOptions = {
@@ -174,6 +175,7 @@ function WorkspaceContent(props: {
   /** Clear viewer errors before restoring the shared sample. */
   function loadSample() {
     if (!canReplaceSource()) return;
+
     setError('');
     sourceSession.loadSample();
 
@@ -200,6 +202,7 @@ function WorkspaceContent(props: {
   /** Open a recording and disable channel comparison when the accepted source is mono. */
   async function openRecording(open: () => Promise<void>) {
     if (!canReplaceSource()) return;
+
     setError('');
     const previousSource = c().getSnapshot().source;
     await open();

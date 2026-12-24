@@ -275,6 +275,7 @@ describe('tiled spectrogram model', () => {
         }
       }
     }
+
     expect(() =>
       createTiledSpectrogramModel(metadata, 4, [], {
         overview: { ...overview, framesPerBucket: 1 },

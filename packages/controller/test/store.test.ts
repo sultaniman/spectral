@@ -34,6 +34,7 @@ it('queues reentrant publications, isolates failures, and respects clear', () =>
     observed.push(store.getSnapshot());
     if (observed.length === 1) store.publish(second);
     else store.clear();
+
     throw new Error('listener');
   });
   const other = vi.fn();

@@ -36,6 +36,7 @@ function matchesReduction(
         matchesPrecision(channel, spec.plan.stft.precision) && channel.length === length,
     );
   }
+
   if (!('bucketCount' in result)) return false;
   const count = Math.min(spec.bucketCount, spec.endFrame - spec.startFrame);
   if (
@@ -87,6 +88,7 @@ export async function runReduction<S extends ReductionSpec>(
     worker.terminate();
     throw abortError();
   }
+
   let rejectPending: ((error: unknown) => void) | undefined;
   let sequence = 0;
   let inputBytes = 0;
@@ -112,6 +114,7 @@ export async function runReduction<S extends ReductionSpec>(
         reject(failure.error);
         return;
       }
+
       let settled = false;
       const settle = (response?: ReductionResponse, error?: unknown) => {
         if (settled) return;
@@ -123,6 +126,7 @@ export async function runReduction<S extends ReductionSpec>(
           reject(cleanupError);
           return;
         }
+
         if (response) resolve(response);
         else reject(error);
       };
@@ -137,6 +141,7 @@ export async function runReduction<S extends ReductionSpec>(
           settle(undefined, new Error('Invalid worker protocol response'));
           return;
         }
+
         if (
           message.type === 'reduction-error' &&
           message.error &&
@@ -148,6 +153,7 @@ export async function runReduction<S extends ReductionSpec>(
           settle(undefined, error);
           return;
         }
+
         if (
           (request.type === 'reduction-finish'
             ? message.type !== 'reduction-result'
@@ -159,6 +165,7 @@ export async function runReduction<S extends ReductionSpec>(
           settle(undefined, new Error('Invalid worker protocol response'));
           return;
         }
+
         workerDurationMs += message.workerDurationMs;
         settle(message);
       };
@@ -193,6 +200,7 @@ export async function runReduction<S extends ReductionSpec>(
             reject(failure.error);
             return;
           }
+
           const rejectRead = (error: unknown) => {
             rejectPending = undefined;
             reject(error);
@@ -235,6 +243,7 @@ export async function runReduction<S extends ReductionSpec>(
       options.onBlock?.(next.value);
       checkFailure();
     }
+
     const response = await exchange({
       ...base,
       sequence: sequence++,
@@ -260,6 +269,7 @@ export async function runReduction<S extends ReductionSpec>(
       }
     }
   }
+
   try {
     options.onPerformance?.({
       elapsedMs: performance.now() - started,
@@ -273,5 +283,6 @@ export async function runReduction<S extends ReductionSpec>(
   } catch {
     /* Instrumentation is optional. */
   }
+
   return result;
 }

@@ -49,6 +49,7 @@ function fixture() {
     overlay: group(),
     axes: group(),
     selections: group(),
+    selectionBody: group(),
     preview: group(),
     selectionHandles: group(),
     cursor: group(),
@@ -84,7 +85,12 @@ function fixture() {
     },
   } as unknown as PlotSnapshot;
   const partNodes = {
-    selection: [elements.selections, elements.preview, elements.selectionHandles],
+    selection: [
+      elements.selections,
+      elements.preview,
+      elements.selectionHandles,
+      elements.selectionBody,
+    ],
     cursor: [elements.cursor],
     annotations: [elements.annotations, elements.annotationHandles],
     playhead: [elements.playback],
@@ -105,6 +111,7 @@ function fixture() {
   ] as const) {
     layers.setActive(part, true);
   }
+
   return {
     elements,
     view,
@@ -116,6 +123,27 @@ function fixture() {
 }
 
 describe('viewer layers', () => {
+  it('draws a playhead hit area at time zero when scrubbing is enabled', () => {
+    const { elements, view, layers } = fixture();
+    const pausedAtStart = {
+      ...view,
+      controller: { ...view.controller, playback: { timeSeconds: 0, playing: false } },
+    };
+
+    layers.draw(pausedAtStart, false);
+    expect(elements.playback.children).toHaveLength(0);
+
+    layers.draw(pausedAtStart, false, false, false, true);
+    const [line, hitbox] = elements.playback.children;
+    expect(line?.attributes.get('x1')).toBe('0');
+    expect(hitbox?.attributes.get('data-spectral-part')).toBe('playhead-hitbox');
+    expect(hitbox?.attributes.get('x')).toBe('0');
+    expect(hitbox?.attributes.get('width')).toBe('7');
+
+    layers.draw(pausedAtStart, false);
+    expect(elements.playback.children).toHaveLength(0);
+  });
+
   it('preserves unrelated nodes while playback changes', () => {
     const { elements, view, layers } = fixture();
     layers.draw(view, false);

@@ -131,5 +131,6 @@ export function createMelFilterBank(
 
     bands.push({ firstBin, weights });
   }
+
   return { bands, filterPointsHz: points, centersHz: points.slice(1, -1) };
 }

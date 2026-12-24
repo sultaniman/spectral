@@ -47,6 +47,7 @@ describe('waveform reduction', () => {
           } as PcmSignal,
         });
       }
+
       expect(kernel.finish()).toEqual(
         waveformEnvelope(pcm, { startFrame: 1, endFrame: 8, bucketCount: 3 }),
       );
@@ -107,12 +108,14 @@ describe('overview reduction', () => {
       );
       kernel.push({ startFrame: frame, frameCount: 1, pcm });
     }
+
     const result = kernel.finish();
     for (let c = 0; c < 2; c++)
       for (let b = 0; b < 3; b++)
         expect(result.channels[c][b]).toBe(
           Math.max(outputs[0].channels[c][b], outputs[1].channels[c][b]),
         );
+
     expect(result.channels[0][0]).toBeLessThan(0);
   });
 });

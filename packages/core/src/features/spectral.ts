@@ -156,6 +156,7 @@ function frameMaximum(channel: PcmSamples, offset: number, binCount: number): nu
   for (let bin = 0; bin < binCount; bin++) {
     maximum = Math.max(maximum, channel[offset + bin]);
   }
+
   return maximum;
 }
 
@@ -197,6 +198,7 @@ function bandwidthBin(channel: PcmSamples, offset: number, binCount: number): nu
     const rootWeight = Math.sqrt(channel[offset + bin]) / rootScale;
     deviationNorm = Math.hypot(deviationNorm, rootWeight * (bin - mean));
   }
+
   return deviationNorm / Math.sqrt(total);
 }
 
@@ -214,6 +216,7 @@ function rolloffBin(
         return bin;
       }
     }
+
     return 0;
   }
 
@@ -241,6 +244,7 @@ function rolloffBin(
       return bin;
     }
   }
+
   return binCount - 1;
 }
 
@@ -267,6 +271,7 @@ function fluxValue(channel: PcmSamples, offset: number, binCount: number): numbe
       squaredSum += ratio * ratio;
     }
   }
+
   return scale * Math.sqrt(squaredSum);
 }
 
@@ -427,6 +432,7 @@ export function spectralRolloff(
   if (!Number.isFinite(fraction) || fraction <= 0 || fraction > 1) {
     throw new RangeError('Rolloff fraction must be greater than zero and at most one');
   }
+
   return {
     transform: 'spectral-rolloff',
     quantity: 'frequency',

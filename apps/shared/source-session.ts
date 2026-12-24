@@ -103,6 +103,7 @@ export function createSourceSession(options: SourceSessionOptions): SourceSessio
       next.error === snapshot.error
     )
       return;
+
     snapshot = Object.freeze(next);
     pending = true;
     if (notifying) return;
@@ -114,6 +115,7 @@ export function createSourceSession(options: SourceSessionOptions): SourceSessio
         // Subscribers added during delivery take part in the next pass.
         for (const entry of Array.from(listeners)) {
           if (!listeners.has(entry)) continue;
+
           try {
             entry.listener();
           } catch (error) {
@@ -160,14 +162,17 @@ export function createSourceSession(options: SourceSessionOptions): SourceSessio
       // A newer asynchronous request can begin during player notification. Complete
       // this pairing unless a newer replacement has already changed the player.
       if (player.getSnapshot().source !== encoded) return false;
+
       if (disposed) {
         // If disposal happened inside player notification, release the unfinished pair
         // only while the borrowed controller still holds its prior source.
         const state = controller.getSnapshot();
         if (state.source === previous.source && state.sourceId === previous.sourceId)
           clearPair();
+
         return false;
       }
+
       return true;
     }
 
@@ -222,11 +227,13 @@ export function createSourceSession(options: SourceSessionOptions): SourceSessio
       state.sourceId !== previous.sourceId
     )
       return;
+
     try {
       controller.setSource(undefined);
     } catch {
       // The owner may already have disposed it.
     }
+
     if (
       !disposed &&
       player.getSnapshot().source === undefined &&
@@ -239,6 +246,7 @@ export function createSourceSession(options: SourceSessionOptions): SourceSessio
   /** Replace the current source with the generated sample. */
   function loadSample(): void {
     if (disposed) return;
+
     const request = replaceRequest();
     if (!current(request)) return;
 
@@ -260,6 +268,7 @@ export function createSourceSession(options: SourceSessionOptions): SourceSessio
     fallbackError: string,
   ): Promise<void> {
     if (disposed) return;
+
     const request = replaceRequest();
     if (!current(request)) return;
 
@@ -310,9 +319,11 @@ export function createSourceSession(options: SourceSessionOptions): SourceSessio
     } catch {
       // Report invalid URLs through the shared validation error below.
     }
+
     if (!url || (url.protocol !== 'https:' && url.protocol !== 'http:')) {
       throw new Error('Enter an absolute HTTP or HTTPS audio URL.');
     }
+
     if (url.username || url.password) {
       throw new Error('Enter an audio URL without a username or password.');
     }
@@ -328,7 +339,9 @@ export function createSourceSession(options: SourceSessionOptions): SourceSessio
           'Could not fetch audio. Check the URL, network connection, and whether the server allows cross-origin requests (CORS).',
         );
       }
+
       if (!current(request)) return undefined;
+
       if (!response.ok) {
         throw new Error(
           `Could not fetch audio (HTTP ${response.status}). Check that the URL is accessible.`,
@@ -343,6 +356,7 @@ export function createSourceSession(options: SourceSessionOptions): SourceSessio
           'Could not download the audio. Check your connection and try again.',
         );
       }
+
       if (!current(request)) return undefined;
 
       return { file, name: urlRecordingName(url) };
@@ -355,6 +369,7 @@ export function createSourceSession(options: SourceSessionOptions): SourceSessio
     getSnapshot: () => snapshot,
     subscribe(listener) {
       if (disposed) return () => {};
+
       const entry = { listener };
       listeners.add(entry);
       return () => listeners.delete(entry);
@@ -369,6 +384,7 @@ export function createSourceSession(options: SourceSessionOptions): SourceSessio
       ),
     dispose() {
       if (disposed) return;
+
       disposed = true;
       replaceRequest();
       listeners.clear();

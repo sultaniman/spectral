@@ -19,6 +19,7 @@ describe('analysis runner', () => {
     const promise = runner.run(source, ({ reportProgress }) => {
       for (const value of [NaN, -1, 0, 0, 0.5, 0.4, Infinity, 1, 2])
         reportProgress(value);
+
       return result;
     });
 

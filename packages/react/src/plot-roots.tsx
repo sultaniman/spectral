@@ -73,7 +73,7 @@ export type SpectrogramRootProps = RootHostProps & SpectrogramViewerOptions;
 
 type InternalRootProps = RootHostProps &
   SpectrogramViewerOptions &
-  Pick<WaveformViewerOptions, 'onTimeTap'> & {
+  Pick<WaveformViewerOptions, 'onTimeTap' | 'onPlayheadScrub'> & {
     kind: 'waveform' | 'spectrogram';
     waveformStyle?: WaveformViewerOptions['waveformStyle'];
     envelope?: WaveformViewerOptions['envelope'];
@@ -117,6 +117,7 @@ function Root(props: InternalRootProps) {
     wheelZoom: props.wheelZoom,
     annotationInteraction: props.annotationInteraction,
     onTimeTap: props.onTimeTap,
+    onPlayheadScrub: props.onPlayheadScrub,
     onError: props.onError,
     onRender: props.onRender,
     waveformStyle: props.waveformStyle,
@@ -167,6 +168,7 @@ function Root(props: InternalRootProps) {
     props.wheelZoom,
     props.annotationInteraction,
     props.onTimeTap,
+    props.onPlayheadScrub,
     props.onError,
     props.onRender,
     props.waveformStyle,
@@ -186,6 +188,7 @@ function Root(props: InternalRootProps) {
     wheelZoom: _wheelZoom,
     annotationInteraction: _annotationInteraction,
     onTimeTap: _onTimeTap,
+    onPlayheadScrub: _onPlayheadScrub,
     onError: _onError,
     onRender: _onRender,
     waveformStyle: _waveformStyle,

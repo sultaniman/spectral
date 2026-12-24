@@ -96,6 +96,7 @@ function validateSource(result: StftResult): number {
       throw new RangeError('Invalid STFT channel length');
     }
   }
+
   return coefficientCount;
 }
 
@@ -126,6 +127,7 @@ function convertChannels<T extends PcmSamples>(
         );
       }
     }
+
     return values;
   });
 }

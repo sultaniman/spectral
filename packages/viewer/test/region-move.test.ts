@@ -1,10 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { moveAnnotationRegion } from '../src/annotation-move.js';
+import { moveAnnotationRegion, moveSelection } from '../src/region-move.js';
 
 const bounds = {
   timeSeconds: { min: 0, max: 10 },
   frequencyHz: { min: 0, max: 8000 },
 };
+
+describe('moving a selection', () => {
+  it('moves both axes without shrinking a selection at the source boundaries', () => {
+    expect(
+      moveSelection(
+        { timeSeconds: { min: 2, max: 5 }, frequencyHz: { min: 1000, max: 3000 } },
+        { timeSeconds: 3, frequencyHz: 2000 },
+        { timeSeconds: 10, frequencyHz: 0 },
+        bounds,
+      ),
+    ).toEqual({ timeSeconds: { min: 7, max: 10 }, frequencyHz: { min: 0, max: 2000 } });
+  });
+});
 
 describe('moving an annotation region', () => {
   it('clamps a rectangle to the source while preserving its spans and channel', () => {

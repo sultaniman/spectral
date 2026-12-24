@@ -5,5 +5,6 @@ export function readIdentifier(bytes: DataView, offset: number, length: number):
   let value = '';
   for (let i = 0; i < length; i++)
     value += String.fromCharCode(bytes.getUint8(offset + i));
+
   return value;
 }

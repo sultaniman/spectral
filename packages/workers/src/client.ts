@@ -232,6 +232,7 @@ function matchesResult(
     ) {
       return false;
     }
+
     if (plan.output === 'mel' || plan.output === 'mfcc') {
       const mel = configuration.mel;
       if (
@@ -245,6 +246,7 @@ function matchesResult(
         return false;
       }
     }
+
     if (
       plan.output === 'stft' ||
       plan.output === 'magnitude' ||
@@ -372,6 +374,7 @@ function createInternalWorkerAnalyzer(options: WorkerAnalyzerOptions = {}) {
           resolve(settlement.result);
           return true;
         }
+
         reject(settlement.error);
         return false;
       };
@@ -395,6 +398,7 @@ function createInternalWorkerAnalyzer(options: WorkerAnalyzerOptions = {}) {
           fail(new Error('Invalid worker protocol response'));
           return;
         }
+
         if (
           message.type === 'progress' &&
           typeof message.fraction === 'number' &&
@@ -480,11 +484,13 @@ function createInternalWorkerAnalyzer(options: WorkerAnalyzerOptions = {}) {
           created.terminate();
           return;
         }
+
         worker = created;
         if (signal?.aborted || disposed) {
           onAbort();
           return;
         }
+
         worker.addEventListener('message', onMessage);
         if (finished) {
           return;

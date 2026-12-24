@@ -270,12 +270,14 @@ export function createTiledAnalysisSession(
     if (!count) {
       return 1;
     }
+
     let found = 0;
     for (const key of cache.keys()) {
       if (inTarget(key)) {
         found++;
       }
     }
+
     return found / count;
   };
   const detailState = (): AnalysisState => {
@@ -283,6 +285,7 @@ export function createTiledAnalysisSession(
     if (wantsBackgroundOverview()) {
       return { status: 'running', progress: (fraction + overviewProgress) / 2 };
     }
+
     if (fraction !== 1) return { status: 'running', progress: fraction };
     return tileCoverage(visible, cache.values()) === 'complete' || overview
       ? { status: 'ready' }
@@ -345,6 +348,7 @@ export function createTiledAnalysisSession(
             const buffers = new Set(result.channels.map((channel) => channel.buffer));
             let size = 0;
             for (const buffer of buffers) size += buffer.byteLength;
+
             if (size > maxOverviewBytes)
               throw new RangeError('Spectrogram overview exceeds its byte budget');
             overview = result;
@@ -368,10 +372,12 @@ export function createTiledAnalysisSession(
     if (disposed || stopped) {
       return;
     }
+
     if (overviewActive) {
       pumpOverview();
       return;
     }
+
     if (wantsBackgroundOverview()) pumpOverview();
     if (pending) return;
     const count = Math.ceil((target.endExclusive - target.start) / framesPerTile);
@@ -387,6 +393,7 @@ export function createTiledAnalysisSession(
           break;
         }
       }
+
       if (right < count) {
         const candidate = target.start + right++ * framesPerTile;
         if (!cache.has(candidate)) {
@@ -399,6 +406,7 @@ export function createTiledAnalysisSession(
     if (start === undefined) {
       return;
     }
+
     const controller = new AbortController();
     const work = { start, controller };
     pending = work;
@@ -408,6 +416,7 @@ export function createTiledAnalysisSession(
         if (disposed || pending !== work) {
           return undefined;
         }
+
         return loadTile({
           source,
           startFrame: work.start,
@@ -420,14 +429,17 @@ export function createTiledAnalysisSession(
           if (disposed || pending !== work) {
             return;
           }
+
           pending = undefined;
           try {
             if (!result) {
               throw new TypeError('Missing tile result');
             }
+
             if (result.shape.frameCount !== end - work.start) {
               throw new RangeError('Invalid tile frame count');
             }
+
             const tile = { startFrame: work.start, result };
             createTiledSpectrogramModel(metadata, totalFrames, [tile]);
             const size = tileBufferBytes(result);
@@ -439,10 +451,12 @@ export function createTiledAnalysisSession(
               });
               return;
             }
+
             for (const [key, entry] of cache) {
               if (cache.size < maxTiles && bytes + size <= maxBytes) {
                 break;
               }
+
               if (!inTarget(key)) {
                 cache.delete(key);
                 modelDirty = true;
@@ -450,6 +464,7 @@ export function createTiledAnalysisSession(
                 cacheEvictions++;
               }
             }
+
             if (cache.size >= maxTiles || bytes + size > maxBytes) {
               stopped = true;
               publish({
@@ -458,6 +473,7 @@ export function createTiledAnalysisSession(
               });
               return;
             }
+
             cache.set(work.start, { tile, bytes: size });
             modelDirty = true;
             bytes += size;
@@ -472,6 +488,7 @@ export function createTiledAnalysisSession(
           if (disposed || pending !== work) {
             return;
           }
+
           pending = undefined;
           stopped = true;
           publish({ status: 'error', error });
@@ -484,6 +501,7 @@ export function createTiledAnalysisSession(
       if (disposed) {
         return;
       }
+
       if (
         !Number.isSafeInteger(range.start) ||
         !Number.isSafeInteger(range.endExclusive) ||
@@ -536,11 +554,13 @@ export function createTiledAnalysisSession(
           cache.delete(key);
           cache.set(key, entry);
         }
+
       const obsolete =
         pending && (overviewActive || !inTarget(pending.start)) ? pending : undefined;
       if (obsolete) {
         pending = undefined;
       }
+
       const obsoleteOverview =
         !overviewActive && !prefetchOverview ? pendingOverview : undefined;
       if (obsoleteOverview) pendingOverview = undefined;
@@ -574,6 +594,7 @@ export function createTiledAnalysisSession(
       if (disposed) {
         return;
       }
+
       generation++;
       stopped = true;
       const old = pending;
@@ -591,6 +612,7 @@ export function createTiledAnalysisSession(
       if (disposed) {
         return;
       }
+
       disposed = true;
       generation++;
       const old = pending;

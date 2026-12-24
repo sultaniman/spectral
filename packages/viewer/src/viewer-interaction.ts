@@ -16,9 +16,9 @@ import {
   type SelectionBounds,
   type SelectionResizeHandle,
 } from '@spectrals/visualization';
-import { moveAnnotationRegion } from './annotation-move.js';
 import { bindPlotPan, type PlotDragMode } from './pan.js';
 import type { PlotHandle, PlotKind } from './plot.js';
+import { moveAnnotationRegion, moveSelection } from './region-move.js';
 import { bindPlotTap } from './tap.js';
 
 const wheelLineHeightPx = 16;
@@ -56,6 +56,7 @@ interface InteractionOptions {
   readonly wheelZoom?: PlotWheelZoom;
   readonly annotationInteraction?: AnnotationInteractionOptions;
   readonly onTimeTap?: (timeSeconds: number) => void;
+  readonly onPlayheadScrub?: (timeSeconds: number) => void;
 }
 
 /** Translate a handle hit box into physical edges. */
@@ -86,8 +87,8 @@ function resizedRegion(region: AnnotationRegion, selection: Selection): Annotati
   }
 }
 
-/** Full physical source bounds for annotation gestures, independent of display scale. */
-function annotationBounds(snapshot: ControllerSnapshot): SelectionBounds {
+/** Full physical source bounds for region gestures, independent of display scale. */
+function sourceBounds(snapshot: ControllerSnapshot): SelectionBounds {
   const duration = snapshot.sourceDurationSeconds;
   const sampleRate = snapshot.source?.sampleRate;
   return {
@@ -114,6 +115,7 @@ function sameSource(a: ControllerSnapshot, b: ControllerSnapshot): boolean {
 /** Bind selection, cursor, and navigation gestures to a plot. */
 export function createViewerInteraction(
   plot: HTMLElement,
+  selectionBody: SVGRectElement,
   selectionHandles: SVGGElement,
   annotationHandles: SVGGElement,
   controller: SpectralController,
@@ -174,7 +176,7 @@ export function createViewerInteraction(
     return {
       selection,
       handle: resizeHandle(hit),
-      bounds: annotationBounds(view.controller),
+      bounds: sourceBounds(view.controller),
       onTap() {
         editingAnnotation = false;
         options.onResize({
@@ -216,6 +218,73 @@ export function createViewerInteraction(
       },
     };
   };
+  const annotationDragAction: NonNullable<SelectionPlot['getDragAction']> = (
+    pointer,
+    anchor,
+  ) => {
+    const onMove = getOptions().annotationInteraction?.onMove;
+    if (!onMove) return undefined;
+
+    const annotation = annotationFor(pointer.target as Element | null);
+    const snapshot = controller.getSnapshot();
+    if (!annotation || annotation.source !== snapshot.sourceId) return undefined;
+
+    const { id: annotationId, region } = annotation;
+    const bounds = sourceBounds(snapshot);
+    let started = false;
+    return (event) => {
+      if (event.type === 'cancel') {
+        if (started) {
+          editingAnnotation = false;
+          onMove({ type: 'cancel', annotationId, viewId: id, region });
+        }
+
+        return;
+      }
+
+      if (!started) {
+        started = true;
+        editingAnnotation = true;
+        cancelWheel();
+        tap.reset();
+        onMove({ type: 'start', annotationId, viewId: id, region });
+      }
+
+      if (event.type === 'commit') editingAnnotation = false;
+
+      onMove({
+        type: event.type,
+        annotationId,
+        viewId: id,
+        region: moveAnnotationRegion(region, anchor, event.focus, bounds),
+      });
+    };
+  };
+  const playheadDragAction: NonNullable<SelectionPlot['getDragAction']> = () => {
+    let frame: number | undefined;
+    let target: number | undefined;
+    const seek = () => {
+      frame = undefined;
+      if (target !== undefined) getOptions().onPlayheadScrub?.(target);
+    };
+
+    return (event) => {
+      if (event.type !== 'preview' && frame !== undefined) {
+        win.cancelAnimationFrame(frame);
+        frame = undefined;
+      }
+      if (event.type === 'cancel') return;
+
+      if (target === undefined) {
+        cancelWheel();
+        tap.reset();
+      }
+
+      target = event.focus.timeSeconds;
+      if (event.type === 'commit') seek();
+      else if (frame === undefined) frame = win.requestAnimationFrame(seek);
+    };
+  };
   const interaction: SelectionPlot = {
     element: plot,
     viewId: id,
@@ -239,43 +308,51 @@ export function createViewerInteraction(
       const hit = target?.closest?.('[data-spectral-part="selection-handle-hitbox"]');
       const selection = controller.getSnapshot().selections.at(-1);
       if (!hit || !selectionHandles.contains(hit) || !selection) return undefined;
+
       return { selection, handle: resizeHandle(hit) };
     },
     getDragAction(pointer, anchor) {
-      const onMove = getOptions().annotationInteraction?.onMove;
-      if (!onMove) return undefined;
+      const target = pointer.target as Element | null;
+      if (
+        getOptions().onPlayheadScrub &&
+        target?.getAttribute('data-spectral-part') === 'playhead-hitbox'
+      ) {
+        return playheadDragAction(pointer, anchor);
+      }
+      if (pointer.target !== selectionBody) return annotationDragAction(pointer, anchor);
 
-      const annotation = annotationFor(pointer.target as Element | null);
       const snapshot = controller.getSnapshot();
-      if (!annotation || annotation.source !== snapshot.sourceId) return undefined;
+      const selection = snapshot.selections.at(-1);
+      if (!selection || snapshot.selectionPreview) return undefined;
 
-      const { id: annotationId, region } = annotation;
-      const bounds = annotationBounds(snapshot);
+      const bounds = sourceBounds(snapshot);
       let started = false;
       return (event) => {
-        if (event.type === 'cancel') {
-          if (started) {
-            editingAnnotation = false;
-            onMove({ type: 'cancel', annotationId, viewId: id, region });
-          }
+        const current = controller.getSnapshot();
+        if (event.type === 'cancel' || !current.selections.includes(selection)) {
+          onSelection({ type: 'cancel', viewId: id });
           return;
         }
 
+        if (current.selectionPreview && current.selectionPreview !== ownedPreview) return;
+
         if (!started) {
           started = true;
-          editingAnnotation = true;
           cancelWheel();
           tap.reset();
-          onMove({ type: 'start', annotationId, viewId: id, region });
         }
 
-        if (event.type === 'commit') editingAnnotation = false;
-        onMove({
-          type: event.type,
-          annotationId,
-          viewId: id,
-          region: moveAnnotationRegion(region, anchor, event.focus, bounds),
-        });
+        const moved = moveSelection(selection, anchor, event.focus, bounds);
+        onSelection(
+          event.type === 'commit'
+            ? {
+                type: 'commit',
+                viewId: id,
+                selection: moved,
+                originalSelection: selection,
+              }
+            : { type: 'preview', viewId: id, selection: moved },
+        );
       };
     },
     getTapAction: (pointer: PointerEvent) => {
@@ -326,6 +403,7 @@ export function createViewerInteraction(
   const onSelection: Parameters<typeof bindSelectionInteraction>[1] = (event) => {
     const snapshot = controller.getSnapshot();
     if (snapshot.disposed || stopped) return;
+
     if (
       event.type === 'cancel' &&
       (ownedPreview === undefined || snapshot.selectionPreview !== ownedPreview)
@@ -333,6 +411,7 @@ export function createViewerInteraction(
       ownedPreview = undefined;
       return;
     }
+
     if (event.type === 'commit' && event.originalSelection) {
       const index = snapshot.selections.indexOf(event.originalSelection);
       if (index >= 0) {
@@ -358,6 +437,7 @@ export function createViewerInteraction(
         }
       });
     } else controller.updateSelection(event);
+
     ownedPreview =
       event.type === 'preview' ? controller.getSnapshot().selectionPreview : undefined;
   };
@@ -369,6 +449,7 @@ export function createViewerInteraction(
   let wheelFrequency: AxisZoom | undefined;
   const cancelWheel = () => {
     if (wheelFrame !== undefined) win.cancelAnimationFrame(wheelFrame);
+
     wheelFrame = undefined;
     wheelTime = undefined;
     wheelFrequency = undefined;
@@ -504,6 +585,7 @@ export function createViewerInteraction(
     },
     dispose() {
       if (stopped) return;
+
       const snapshot = controller.getSnapshot();
       if (
         !snapshot.disposed &&

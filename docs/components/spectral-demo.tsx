@@ -27,8 +27,14 @@ export type DemoKind = keyof typeof titles;
 const demoWav = assetPath('/samples/quick-brown-fox.wav');
 const demoMp3 = assetPath('/samples/quick-brown-fox.mp3');
 
-export function SpectralDemo({ kind }: { kind: DemoKind }) {
-  const [active, setActive] = useState(false);
+export function SpectralDemo({
+  kind,
+  defaultOpen = false,
+}: {
+  kind: DemoKind;
+  defaultOpen?: boolean;
+}) {
+  const [active, setActive] = useState(defaultOpen);
   const bodyId = useId();
 
   return (

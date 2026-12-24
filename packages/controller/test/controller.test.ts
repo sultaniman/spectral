@@ -628,6 +628,7 @@ describe('tiled controller', () => {
         snapshot.viewportModel!.visibleRanges(snapshot.viewport!).frames,
       );
     }
+
     expect(controller.getSnapshot().timeRange).toEqual({ min: 1, max: 1.5 });
     controller.dispose();
   });
@@ -671,6 +672,7 @@ describe('tiled controller', () => {
         snapshot.viewportModel!.visibleRanges(snapshot.viewport!).frames,
       );
     }
+
     controller.dispose();
   });
 
@@ -727,6 +729,7 @@ describe('tiled controller', () => {
           );
         }
       }
+
       expect(acted).toBe(true);
       expect(controller.getSnapshot().analysis.status).toBe(
         action === 'cancel' ? 'cancelled' : 'idle',

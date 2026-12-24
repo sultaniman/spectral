@@ -81,12 +81,15 @@ describe('viewport range math', () => {
       expect(() => zoomRange({ min: 20, max: 60 }, linear, factor, 0.5)).toThrow(
         RangeError,
       );
+
     for (const anchor of [-1, 2, Infinity, NaN])
       expect(() => zoomRange({ min: 20, max: 60 }, linear, 2, anchor)).toThrow(
         RangeError,
       );
+
     for (const fraction of [Infinity, -Infinity, NaN])
       expect(() => panRange({ min: 20, max: 60 }, linear, fraction)).toThrow(RangeError);
+
     expect(() => zoomRange({ min: 20, max: 60 }, linear, Number.MAX_VALUE, 0.5)).toThrow(
       RangeError,
     );

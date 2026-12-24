@@ -79,6 +79,7 @@ export function resultTransferables(result: unknown): ArrayBuffer[] {
       if (value.buffer instanceof ArrayBuffer) buffers.add(value.buffer);
       return;
     }
+
     if (value && typeof value === 'object')
       for (const child of Object.values(value)) visit(child);
   };

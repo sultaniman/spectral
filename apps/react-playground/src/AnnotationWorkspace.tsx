@@ -89,6 +89,7 @@ export function WorkspaceAnnotationPanel({
   function exportCollection() {
     const document = workspace.exportCollection();
     if (!document) return;
+
     downloadAnnotationDocument(document);
     workspace.acknowledgeCollectionExport();
   }
@@ -187,6 +188,7 @@ export function WorkspaceAnnotationPopover({
       workspace.getSnapshot().preferredViewId,
     );
     if (rect) return rect;
+
     return (
       visibleAnnotationAnchor(trigger.current) ??
       new DOMRect(window.innerWidth / 2, window.innerHeight / 2, 1, 1)
@@ -229,6 +231,7 @@ export function WorkspaceAnnotationPopover({
   const frame = useRef<number | undefined>(undefined);
   const scheduleReposition = useCallback(() => {
     if (frame.current !== undefined || !workspace.getSnapshot().draft) return;
+
     frame.current = requestAnimationFrame(() => {
       frame.current = undefined;
       if (workspace.getSnapshot().draft) reposition();
@@ -236,6 +239,7 @@ export function WorkspaceAnnotationPopover({
   }, [reposition, workspace]);
   useEffect(() => {
     if (!open) return;
+
     const unsubscribe = anchors.subscribe(scheduleReposition);
     return () => {
       unsubscribe();

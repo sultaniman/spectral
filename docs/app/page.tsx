@@ -14,6 +14,13 @@ const demos = [
     kind: 'waveform',
   },
   {
+    title: 'Annotations',
+    description:
+      'Label regions of a recording and export them as Web Annotation JSON-LD.',
+    href: '/docs/annotations/#mark-a-region',
+    kind: 'annotations',
+  },
+  {
     title: 'Spectrogram',
     description: 'Zoom into a time–frequency region and audition the selected interval.',
     href: '/docs/spectrogram/#inspect-a-region',
@@ -24,13 +31,6 @@ const demos = [
     description: 'Combine a waveform and spectrogram with shared selection and playback.',
     href: '/docs/concepts/#compose-linked-plots',
     kind: 'composition',
-  },
-  {
-    title: 'Annotations',
-    description:
-      'Label regions of a recording and export them as Web Annotation JSON-LD.',
-    href: '/docs/annotations/#mark-a-region',
-    kind: 'annotations',
   },
 ] satisfies { title: string; description: string; href: string; kind: DemoKind }[];
 
@@ -91,7 +91,10 @@ export default function HomePage() {
                   <p>{description}</p>
                   <Link href={href}>Explore the guide →</Link>
                 </div>
-                <SpectralDemo kind={kind} />
+                <SpectralDemo
+                  kind={kind}
+                  defaultOpen={kind === 'waveform' || kind === 'annotations'}
+                />
               </div>
             ))}
           </div>

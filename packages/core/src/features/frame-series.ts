@@ -55,6 +55,7 @@ function calculateChannels<T extends PcmSamples>(
         throw new RangeError('Feature value is not finite in the requested precision');
       }
     }
+
     return values;
   });
 }

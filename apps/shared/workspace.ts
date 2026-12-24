@@ -40,6 +40,7 @@ export const spectrumChart = {
 /** Close the URL modal before an underlying annotation popover handles Escape. */
 export function closeAudioUrlDialogOnEscape(event: KeyboardEvent): void {
   if (!(event.target instanceof Element)) return;
+
   const dialog = event.target.closest<HTMLDialogElement>(
     'dialog[data-audio-url-dialog][open]',
   );
@@ -202,6 +203,7 @@ export function displayControls(
 export function sourceChannelCount(snapshot: Pick<ControllerSnapshot, 'source'>): number {
   const source = snapshot.source;
   if (!source) return 0;
+
   return 'channels' in source ? source.channels.length : source.channelCount;
 }
 
@@ -292,6 +294,7 @@ export function setFrequencyScale(
 export function setDisplayRange(controller: SpectralController, width: number): void {
   const options = controller.getSnapshot().display.intensity?.options;
   if (!options) return;
+
   controller.setIntensity({
     ...options,
     range: { min: options.range.max - width, max: options.range.max },
@@ -332,6 +335,7 @@ export function spectrumProfile(snapshot: ReturnType<typeof selectSpectrumInspec
 
       peak = Math.max(peak, intensity.toIntensity(value));
     }
+
     values.push(peak);
   }
 

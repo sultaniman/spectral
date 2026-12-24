@@ -32,6 +32,7 @@ function recordingStatus(): string {
       ? analysis.error.message
       : 'Could not analyze audio.';
   }
+
   return fileName ? `Opened ${fileName}` : 'Choose an audio file or URL.';
 }
 
@@ -92,6 +93,7 @@ function dispose(): void {
   unsubscribeAnalysis();
   unsubscribePlayer();
   for (const unmount of unmountTools) unmount();
+
   session.dispose();
 }
 

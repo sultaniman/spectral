@@ -216,6 +216,7 @@ export function projectSelectionHandles(
     if (visible(time, scales.time.domain)) {
       timeHandles.push({ time: edge, x: scales.time.toPosition(time), y: centerY });
     }
+
     const frequency = selection.frequencyHz?.[edge];
     if (
       frequency !== undefined &&

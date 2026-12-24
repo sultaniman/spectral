@@ -82,6 +82,7 @@ async function recordingId(bytes: ArrayBuffer): Promise<string> {
   } catch {
     // A missing digest should not prevent loading a recording.
   }
+
   return `urn:spectral:browser:local:${Date.now()}:${++nextLocalSourceId}`;
 }
 
@@ -101,6 +102,7 @@ async function loadRecording(
   } catch {
     // Use the same error for malformed addresses and unsupported schemes.
   }
+
   if (
     !url ||
     (url.protocol !== 'http:' && url.protocol !== 'https:') ||
@@ -118,6 +120,7 @@ async function loadRecording(
       'Could not fetch audio. Check the URL, connection, and server CORS settings.',
     );
   }
+
   signal.throwIfAborted();
   if (!response.ok) throw new Error(`Could not fetch audio (HTTP ${response.status}).`);
 
@@ -127,6 +130,7 @@ async function loadRecording(
   } catch {
     throw new Error('Could not download the audio. Check your connection and try again.');
   }
+
   signal.throwIfAborted();
 
   const name = url.pathname.split('/').at(-1) || url.hostname;
@@ -298,8 +302,10 @@ export function createBrowserSession(): BrowserSession {
       } catch (error) {
         if (!request && recording === target) report(error);
       }
+
       return;
     }
+
     if (target.decoding) return;
 
     target.decoding = true;
@@ -364,8 +370,10 @@ export function createBrowserSession(): BrowserSession {
               controller.setSource(undefined);
               publish({ fileName: '' });
             }
+
             throw error;
           }
+
           if (disposed) return;
 
           recording = next;

@@ -99,6 +99,7 @@ function createPage(options: AnnotationPageOptions, embedded: boolean): JsonObje
   validateIri(options.id);
   for (const iri of [options.partOf, options.next, options.prev])
     if (iri !== undefined) validateIri(iri);
+
   if (!Array.isArray(options.items) || options.items.length === 0) {
     throw new RangeError('An AnnotationPage requires items');
   }

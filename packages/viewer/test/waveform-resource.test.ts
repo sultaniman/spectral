@@ -107,6 +107,7 @@ describe('waveform resource', () => {
     expect(running.progress).toBe(0.5);
     for (const fraction of [0.5, 0.3, 1.1, -1, NaN])
       f.calls[0].execution.reportProgress?.(fraction);
+
     expect(f.resource.getSnapshot()).toBe(running);
     f.change({ channelIndex: 0, height: 200 });
     f.resource.update();

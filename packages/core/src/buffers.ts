@@ -53,5 +53,6 @@ export function createRealChannelValues(
   if (precision === 'float32') {
     return { precision, channels: createChannels((length) => new Float32Array(length)) };
   }
+
   return { precision, channels: createChannels((length) => new Float64Array(length)) };
 }

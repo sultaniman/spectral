@@ -39,6 +39,7 @@ describe('annotation model', () => {
         createAnnotation({ source, region: region as AnnotationRegion }),
       ).toThrow();
     }
+
     expect(() => validateIri('relative/path')).toThrow();
     expect(() =>
       createAnnotation({ source: '', region: { kind: 'time-point', timeSeconds: 0 } }),
@@ -117,7 +118,9 @@ describe('annotation model', () => {
     ]) {
       expect(() => validateIri(iri)).toThrow();
     }
+
     for (const iri of ['urn:uuid:abc', 'https://example.org/音']) validateIri(iri);
+
     expect(createTextualBody('x', { purpose: undefined })).toEqual({
       type: 'TextualBody',
       value: 'x',

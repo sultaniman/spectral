@@ -272,6 +272,7 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
       clearRange();
       if (next === undefined) media.removeAttribute('src');
       else media.src = typeof next === 'string' ? next : nextUrl!;
+
       media.load();
     } catch (error) {
       source = undefined;
@@ -284,6 +285,7 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
       } catch {
         // Release both URLs even when the element cannot be reset.
       }
+
       if (nextUrl) URL.revokeObjectURL(nextUrl);
       throw error;
     } finally {
@@ -334,6 +336,7 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
     if (!playbackRange || !samePlaybackRange(playbackRange, bounded)) {
       playbackRange = Object.freeze(bounded);
     }
+
     media.loop = false;
     return playbackRange;
   }
@@ -381,6 +384,7 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
       pendingSeek = undefined;
       media.currentTime = target;
     }
+
     refresh();
   }
 
@@ -448,6 +452,7 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
       operation++;
       stopClock();
       for (const event of mediaEvents) media.removeEventListener(event, onMediaEvent);
+
       try {
         media.pause();
         media.removeAttribute('src');

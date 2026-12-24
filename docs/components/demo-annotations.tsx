@@ -124,6 +124,7 @@ export function DemoAnnotations({
   const frame = useRef<number | undefined>(undefined);
   const scheduleReposition = useCallback(() => {
     if (frame.current !== undefined || !workspace.getSnapshot().draft) return;
+
     frame.current = requestAnimationFrame(() => {
       frame.current = undefined;
       if (workspace.getSnapshot().draft) reposition();
@@ -132,6 +133,7 @@ export function DemoAnnotations({
 
   useEffect(() => {
     if (!editing) return;
+
     const unsubscribe = anchors.subscribe(scheduleReposition);
     return () => {
       unsubscribe();

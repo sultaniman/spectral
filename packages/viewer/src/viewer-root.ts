@@ -71,6 +71,11 @@ export function createViewerRoot(host: HTMLElement, kind: PlotKind) {
   });
   const selections = doc.createElementNS(ns, 'g');
   selections.setAttribute('data-layer', 'selections');
+  const selectionBody = doc.createElementNS(ns, 'rect');
+  selectionBody.setAttribute('fill', 'transparent');
+  selectionBody.setAttribute('pointer-events', 'all');
+  selectionBody.style.cursor = 'move';
+  selectionBody.style.display = 'none';
   const preview = doc.createElementNS(ns, 'g');
   preview.setAttribute('data-layer', 'preview');
   const selectionHandles = doc.createElementNS(ns, 'g');
@@ -122,6 +127,7 @@ export function createViewerRoot(host: HTMLElement, kind: PlotKind) {
   });
   for (const [part, element] of [
     ['selection', selections],
+    ['selection-body-hitbox', selectionBody],
     ['selection-preview', preview],
     ['selection-handles', selectionHandles],
     ['cursor', cursor],
@@ -134,10 +140,11 @@ export function createViewerRoot(host: HTMLElement, kind: PlotKind) {
     element.setAttribute('data-spectral-component', `${kind}-viewer`);
     element.setAttribute('data-spectral-part', part);
   }
+
   const partNodes = {
     surface: [surface],
     loading: [loading],
-    selection: [selections, preview, selectionHandles],
+    selection: [selections, preview, selectionHandles, selectionBody],
     cursor: [cursor],
     annotations: [annotations, annotationHandles],
     playhead: [playback],
@@ -145,13 +152,14 @@ export function createViewerRoot(host: HTMLElement, kind: PlotKind) {
     'vertical-axis': [verticalAxis],
   } satisfies Record<ViewerPart, Element[]>;
   const overlayOrder = [
-    partNodes.annotations[0],
-    partNodes.selection[0],
-    partNodes.selection[1],
-    partNodes.playhead[0],
-    partNodes.cursor[0],
-    partNodes.selection[2],
-    partNodes.annotations[1],
+    selectionBody,
+    annotations,
+    selections,
+    preview,
+    playback,
+    cursor,
+    selectionHandles,
+    annotationHandles,
   ];
   plot.append(overlay);
   root.append(plot, axes);
@@ -161,6 +169,7 @@ export function createViewerRoot(host: HTMLElement, kind: PlotKind) {
       root.toggleAttribute('data-spectral-busy', busy);
       root.setAttribute('aria-busy', String(busy));
     }
+
     const hideLoading = !busy || hasData;
     if (loading.hidden !== hideLoading) loading.hidden = hideLoading;
   };
@@ -172,6 +181,7 @@ export function createViewerRoot(host: HTMLElement, kind: PlotKind) {
     overlay,
     axes,
     selections,
+    selectionBody,
     preview,
     selectionHandles,
     cursor,

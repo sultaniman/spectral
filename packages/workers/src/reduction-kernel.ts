@@ -73,6 +73,7 @@ export function createReductionKernel<S extends ReductionSpec>(
             }
           }
         }
+
         next += block.frameCount;
       },
       finish() {
@@ -85,6 +86,7 @@ export function createReductionKernel<S extends ReductionSpec>(
       },
     };
   }
+
   if (
     !integer(spec.sourceFrameCount, 0) ||
     !integer(spec.startFrame, 0) ||
@@ -148,12 +150,15 @@ export function createReductionKernel<S extends ReductionSpec>(
             minimum = Math.min(minimum, input[sampleIndex]);
             maximum = Math.max(maximum, input[sampleIndex]);
           }
+
           min[bucket] = minimum;
           max[bucket] = maximum;
         }
+
         offset = end;
         if (next + offset === edges[bucket + 1]) bucket++;
       }
+
       next += block.frameCount;
     },
     finish() {

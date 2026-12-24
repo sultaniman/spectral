@@ -198,6 +198,7 @@ export function connectPlayer(
         ) {
           player.seek(current.playback.timeSeconds);
         }
+
         if (playbackChanged && current.playback.playing !== prior.playback.playing) {
           if (current.playback.playing) {
             const active = player.getSnapshot().playbackRange;

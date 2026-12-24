@@ -107,13 +107,16 @@ function Viewer({
   wheelZoom,
   annotationInteraction,
   onTimeTap,
+  onPlayheadScrub,
   onError,
   onRender,
   envelope,
   loadEnvelope,
   waveformStyle,
 }: ViewerProps &
-  Pick<WaveformViewerOptions, 'onTimeTap'> & { kind: 'spectrogram' | 'waveform' }) {
+  Pick<WaveformViewerOptions, 'onTimeTap' | 'onPlayheadScrub'> & {
+    kind: 'spectrogram' | 'waveform';
+  }) {
   const resolved = useSpectralController(controller);
   const host = useRef<HTMLDivElement>(null);
   // Keep the latest options available to the mount effect without remounting on every change.
@@ -125,6 +128,7 @@ function Viewer({
     wheelZoom,
     annotationInteraction,
     onTimeTap,
+    onPlayheadScrub,
     onError,
     onRender,
     envelope,
@@ -139,6 +143,7 @@ function Viewer({
     wheelZoom,
     annotationInteraction,
     onTimeTap,
+    onPlayheadScrub,
     onError,
     onRender,
     envelope,
@@ -190,6 +195,7 @@ function Viewer({
     wheelZoom,
     annotationInteraction,
     onTimeTap,
+    onPlayheadScrub,
     onError,
     onRender,
     envelope,
@@ -205,7 +211,7 @@ export function SpectrogramViewer(props: ViewerProps) {
 }
 /** Mount the default waveform viewer and its visual layers. */
 export function WaveformViewer(
-  props: ViewerProps & Pick<WaveformViewerOptions, 'onTimeTap'>,
+  props: ViewerProps & Pick<WaveformViewerOptions, 'onTimeTap' | 'onPlayheadScrub'>,
 ) {
   return <Viewer {...props} kind="waveform" />;
 }

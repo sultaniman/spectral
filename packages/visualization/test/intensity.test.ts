@@ -129,6 +129,7 @@ describe('intensity mapping', () => {
       createIntensityMapper(value as IntensityMappingOptions);
     for (const value of [null, {}, { mode: 'bad' }])
       expect(() => invalid(value)).toThrow(TypeError);
+
     expect(() =>
       invalid({
         mode: 'decibels',
@@ -148,6 +149,7 @@ describe('intensity mapping', () => {
     ]) {
       expect(() => invalid({ mode: 'stored', range })).toThrow(RangeError);
     }
+
     for (const reference of [0, -1, NaN, Infinity]) {
       expect(() =>
         invalid({

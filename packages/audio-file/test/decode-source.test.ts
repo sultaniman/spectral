@@ -113,6 +113,7 @@ describe('createPcmSource', () => {
     ]) {
       await expect(source.read(start, count)).rejects.toBeInstanceOf(RangeError);
     }
+
     const abort = new AbortController();
     abort.abort();
     await expect(source.read(0, 1, abort.signal)).rejects.toMatchObject({
@@ -142,6 +143,7 @@ describe('createPcmSource', () => {
       } catch (caught) {
         error = caught;
       }
+
       expect(error).toBeInstanceOf(Error);
       expect(() => createPcmSource(signal)).toThrow(error as Error);
     }

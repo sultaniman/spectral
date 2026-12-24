@@ -124,6 +124,7 @@ function projectChannels<T extends PcmSamples>(
         }
       }
     }
+
     return output;
   });
 }

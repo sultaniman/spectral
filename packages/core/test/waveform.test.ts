@@ -70,6 +70,7 @@ describe('waveformEnvelope', () => {
     for (const bucketCount of [0, -1, 1.5, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
       expect(() => waveformEnvelope(pcm, { bucketCount })).toThrow(RangeError);
     }
+
     for (const range of [
       { startFrame: -1 },
       { startFrame: 4, endFrame: 3 },

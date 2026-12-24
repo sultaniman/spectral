@@ -318,6 +318,7 @@ describe('spectral frame feature contracts', () => {
         spectralRolloff({ ...invalid, quantity: 'power' }, { fraction: 0.85 }),
       ).toThrow(RangeError);
     }
+
     const sampleRate = 8e-308;
     const overflow = {
       ...input,

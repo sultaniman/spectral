@@ -175,7 +175,9 @@ export function AnnotationWorkspace(props: {
   };
   const scheduleReposition = (focus = false) => {
     if (focus) focusOnNextFrame = true;
+
     if (frame !== undefined || !props.workspace.getSnapshot().draft) return;
+
     frame = requestAnimationFrame(() => {
       frame = undefined;
       if (!props.workspace.getSnapshot().draft) {
@@ -276,6 +278,7 @@ export function AnnotationWorkspace(props: {
         onExport={() => {
           const document = props.workspace.exportCollection();
           if (!document) return;
+
           downloadAnnotationDocument(document);
           props.workspace.acknowledgeCollectionExport();
         }}

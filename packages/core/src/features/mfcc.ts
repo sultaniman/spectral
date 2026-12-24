@@ -169,6 +169,7 @@ function calculateCoefficients<T extends PcmSamples>(
       }
     }
   }
+
   return channels;
 }
 

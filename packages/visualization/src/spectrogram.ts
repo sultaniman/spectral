@@ -268,25 +268,31 @@ function structurallyEqual(left: unknown, right: unknown): boolean {
   if (Object.is(left, right)) {
     return true;
   }
+
   if (ArrayBuffer.isView(left) || ArrayBuffer.isView(right)) {
     if (!ArrayBuffer.isView(left) || !ArrayBuffer.isView(right)) {
       return false;
     }
+
     const a = left as unknown as ArrayLike<number>;
     const b = right as unknown as ArrayLike<number>;
     if (a.length !== b.length) {
       return false;
     }
+
     for (let i = 0; i < a.length; i++) {
       if (a[i] !== b[i]) {
         return false;
       }
     }
+
     return true;
   }
+
   if (!left || !right || typeof left !== 'object' || typeof right !== 'object') {
     return false;
   }
+
   const a = left as Record<string, unknown>;
   const b = right as Record<string, unknown>;
   const keys = Object.keys(a);
@@ -321,6 +327,7 @@ export function validateSpectrogramTile(
   ) {
     throw new RangeError('Invalid spectrogram tile geometry');
   }
+
   const descriptor = (result: SpectrogramData) => ({
     transform: result.transform,
     precision: result.precision,
@@ -383,6 +390,7 @@ export function createTiledSpectrogramModel(
   if (metadata.shape.frameCount !== 0 || metadata.axes.time.start !== 0) {
     throw new RangeError('Invalid metadata geometry');
   }
+
   const freezeAxis = <Unit extends 'seconds' | 'hertz'>(
     axis: AxisModel<Unit>,
   ): AxisModel<Unit> =>
@@ -404,6 +412,7 @@ export function createTiledSpectrogramModel(
       throw new RangeError('Spectrogram tiles must be sorted and nonoverlapping');
     }
   }
+
   Object.freeze(snapshot);
   let overview: SpectrogramOverview | undefined;
   if (options.overview) {
@@ -413,6 +422,7 @@ export function createTiledSpectrogramModel(
       channels: Object.freeze([...options.overview.channels]),
     });
   }
+
   const overviewActive = overview !== undefined && options.preferOverview === true;
   // Find the last tile beginning at or before the frame, then reject gaps.
   const tileAtFrame = (frameIndex: number): SpectrogramTile | undefined => {
@@ -426,10 +436,12 @@ export function createTiledSpectrogramModel(
         high = middle;
       }
     }
+
     const tile = snapshot[low - 1];
     if (!tile || frameIndex >= tile.startFrame + tile.result.shape.frameCount) {
       return undefined;
     }
+
     return tile;
   };
   const valueAt = (

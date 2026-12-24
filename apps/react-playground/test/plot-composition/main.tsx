@@ -60,6 +60,7 @@ function App() {
           data-owner="application"
           ref={(element) => {
             if (!element) return;
+
             element.dataset.refAttached = 'yes';
             return () => {
               element.dataset.refAttached = 'released';
