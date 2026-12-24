@@ -53,6 +53,7 @@ criteria, see the
 - [Solid 2 bindings](solid-2-bindings.md)
 - [Resource queries and composable plots](resource-queries-and-composable-plots.md)
 - [Component styling and Ark UI](component-styling-and-ark-ui.md)
+- [Static documentation site](static-documentation-site.md)
 
 Use descriptive kebab-case filenames for new decisions. Record changes to an accepted
 decision through a new ADR that links to the previous one.

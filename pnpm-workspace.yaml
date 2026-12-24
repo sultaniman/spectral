@@ -1,6 +1,7 @@
 packages:
   - 'packages/*'
   - 'apps/*'
+  - 'docs'
 
 catalog:
   '@ark-ui/react': 5.40.3

@@ -1,0 +1,242 @@
+'use client';
+
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { createBrowserSession, type BrowserSession } from '@spectral/browser';
+import {
+  Button,
+  CurrentTime,
+  Duration,
+  LoopToggle,
+  PlayerProvider,
+  PlayPauseButton,
+  PlotNavigation,
+  SeekSlider,
+  SpectralProvider,
+  SpectrogramViewer,
+  WaveformViewer,
+  usePlayerSelector,
+  useSpectralSelector,
+} from '@spectral/react';
+import {
+  createAnnotationAnchors,
+  type AnnotationAnchors,
+} from '@spectral/playground-shared/annotation-anchors';
+import {
+  createAnnotationWorkspace,
+  type AnnotationWorkspace,
+} from '@spectral/playground-shared/annotation-workspace';
+import { DemoAnnotationPlot, DemoAnnotations } from './demo-annotations';
+import type { DemoKind } from './spectral-demo';
+
+interface DemoSession {
+  readonly session: BrowserSession;
+  readonly annotations?: {
+    readonly workspace: AnnotationWorkspace;
+    readonly anchors: AnnotationAnchors;
+  };
+}
+
+function message(error: unknown) {
+  return error instanceof Error ? error.message : String(error);
+}
+
+interface DemoProps {
+  readonly kind: DemoKind;
+  readonly sampleUrl: string;
+}
+
+export function ActiveDemo({ kind, sampleUrl }: DemoProps) {
+  const [demo, setDemo] = useState<DemoSession>();
+
+  useEffect(() => {
+    const session = createBrowserSession();
+    const releasePlot = session.attachPlot(
+      kind === 'waveform' ? 'waveform' : 'spectrogram',
+    );
+    const annotations =
+      kind === 'annotations'
+        ? {
+            workspace: createAnnotationWorkspace(session.controller),
+            anchors: createAnnotationAnchors(),
+          }
+        : undefined;
+    session.controller.setColorMap('magma');
+    setDemo({ session, annotations });
+    void session.setSource(sampleUrl);
+
+    return () => {
+      annotations?.workspace.dispose();
+      releasePlot();
+      session.dispose();
+    };
+  }, [kind, sampleUrl]);
+
+  if (!demo)
+    return (
+      <p className="spectral-demo-loading" role="status">
+        Starting demo…
+      </p>
+    );
+
+  return (
+    <SpectralProvider controller={demo.session.controller}>
+      <PlayerProvider player={demo.session.player}>
+        <DemoControls kind={kind} sampleUrl={sampleUrl} {...demo} />
+      </PlayerProvider>
+    </SpectralProvider>
+  );
+}
+
+function DemoControls({
+  kind,
+  sampleUrl,
+  session,
+  annotations,
+}: DemoSession & DemoProps) {
+  const { isOpening, error, fileName } = useSyncExternalStore(
+    session.subscribe,
+    session.getSnapshot,
+  );
+  const analysis = useSpectralSelector((snapshot) => snapshot.analysis);
+  const sourceId = useSpectralSelector((snapshot) => snapshot.sourceId);
+  const playerError = usePlayerSelector((snapshot) => snapshot.error);
+  const selection = useSpectralSelector((snapshot) => snapshot.selections.at(-1));
+  const [plotError, setPlotError] = useState('');
+  const [pan, setPan] = useState(false);
+  const spectrogram = kind !== 'waveform';
+  const problem =
+    error ||
+    (analysis.status === 'error' && message(analysis.error)) ||
+    plotError ||
+    (playerError !== undefined && message(playerError));
+  const busy = isOpening || (spectrogram && analysis.status === 'running');
+  const sourceName =
+    sampleUrl.split('/').at(-1) === fileName ? 'Quick brown fox' : fileName;
+
+  function openRecording(source: File | string) {
+    setPlotError('');
+    void session.setSource(source);
+  }
+
+  return (
+    <>
+      <div className="spectral-demo-source">
+        <div className="spectral-demo-source-info">
+          <span>Source</span>
+          <span className="spectral-demo-status" role="status" title={sourceName}>
+            {busy ? 'Preparing recording…' : sourceName || 'No audio loaded'}
+          </span>
+        </div>
+        <div className="spectral-demo-source-actions">
+          <label className="spectral-demo-file">
+            Open audio
+            <input
+              className="sr-only"
+              type="file"
+              accept="audio/*"
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                if (file) openRecording(file);
+                event.currentTarget.value = '';
+              }}
+            />
+          </label>
+          <Button onClick={() => openRecording(sampleUrl)}>Load sample</Button>
+        </div>
+      </div>
+      {problem && (
+        <p className="spectral-demo-error" role="alert">
+          {problem}
+        </p>
+      )}
+      {annotations ? (
+        <DemoAnnotationPlot
+          {...annotations}
+          pan={pan}
+          onError={(error) => setPlotError(message(error))}
+        />
+      ) : spectrogram ? (
+        <SpectrogramViewer
+          aria-label="Spectrogram"
+          className="spectral-demo-plot spectral-demo-spectrogram"
+          axes={{ time: true, vertical: true }}
+          dragMode={pan ? 'pan' : 'select'}
+          wheelZoom="modifier"
+          onError={(error) => setPlotError(message(error))}
+        />
+      ) : (
+        <WaveformViewer
+          aria-label="Waveform"
+          className="spectral-demo-plot"
+          axes={{ time: true }}
+          onError={(error) => setPlotError(message(error))}
+        />
+      )}
+      <div className="spectral-demo-transport" aria-label="Playback" role="group">
+        <PlayPauseButton range={selection?.timeSeconds} />
+        <div className="spectral-demo-time">
+          <CurrentTime format={formatTime} aria-label="Playback time" />
+          <span aria-hidden="true">/</span>
+          <Duration format={formatTime} aria-label="Duration" />
+        </div>
+        <SeekSlider className="spectral-demo-seek" />
+        <label className="spectral-demo-loop">
+          <LoopToggle /> Loop
+        </label>
+      </div>
+      {spectrogram && (
+        <div className="spectral-demo-navigation">
+          <PlotNavigation frequency panMode={pan} onPanModeChange={setPan} />
+        </div>
+      )}
+      <div className="spectral-demo-selection">
+        <DemoReadout spectrogram={spectrogram} />
+        <Button
+          disabled={!selection}
+          onClick={() => session.controller.updateSelection({ type: 'clear' })}
+        >
+          Clear selection
+        </Button>
+      </div>
+      {annotations && (
+        <DemoAnnotations {...annotations} disabled={!sourceId || isOpening} />
+      )}
+    </>
+  );
+}
+
+function formatTime(seconds: number | undefined) {
+  if (seconds === undefined) return '–:––.–';
+
+  const tenths = Math.floor(seconds * 10);
+  const minutes = Math.floor(tenths / 600);
+  const remainder = String(Math.floor(tenths / 10) % 60).padStart(2, '0');
+  return `${minutes}:${remainder}.${tenths % 10}`;
+}
+
+function DemoReadout({ spectrogram }: { spectrogram: boolean }) {
+  const cursor = useSpectralSelector((snapshot) => snapshot.cursor);
+  const selection = useSpectralSelector(
+    (snapshot) => snapshot.selectionPreview ?? snapshot.selections.at(-1),
+  );
+  const time = selection?.timeSeconds;
+  const frequency = selection?.frequencyHz;
+
+  return (
+    <div className="spectral-demo-readout">
+      {time ? (
+        <span>
+          Selection {time.min.toFixed(2)}–{time.max.toFixed(2)} s
+          {frequency && ` · ${Math.round(frequency.min)}–${Math.round(frequency.max)} Hz`}
+        </span>
+      ) : spectrogram && cursor ? (
+        <span>
+          Cursor {cursor.timeSeconds.toFixed(2)} s
+          {cursor.frequencyHz !== undefined && ` · ${Math.round(cursor.frequencyHz)} Hz`}
+        </span>
+      ) : (
+        <span>Drag to select a region.</span>
+      )}
+    </div>
+  );
+}

@@ -33,6 +33,8 @@ recording, use the [speech fixture](validation/audio/speech-libri1.wav).
 
 ## Find the right guide
 
+- [Run the documentation site](docs/README.md) to try the inline waveform, spectrogram,
+  and annotation examples.
 - [Integrate Spectral](docs/integration.md) to open recordings in a browser app or analyze
   decoded samples.
 - [Find a package](packages/README.md) for API examples and behavior.

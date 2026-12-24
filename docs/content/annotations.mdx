@@ -1,0 +1,31 @@
+---
+title: Annotations
+description: Label time and frequency regions and export them as Web Annotation JSON-LD.
+---
+
+import { SpectralDemo } from '../components/spectral-demo';
+
+An annotation pairs a label with a region of a recording. Spectral supports time markers,
+time intervals, frequency bands, and combined time–frequency regions.
+
+## Mark a region
+
+Drag out a region in the spectrogram and choose **Annotate selection**. Enter a label,
+adjust the bounds, and choose **Create**. You can also choose **Add** to start with a time
+marker and enter coordinates using the form. Select a saved label to edit it, or use
+**Export** to download the collection as JSON-LD.
+
+<SpectralDemo kind="annotations" />
+
+## Connect annotation controls
+
+Keep the committed collection on the shared Spectral controller. The React
+`AnnotationPanel` displays the collection and `AnnotationEditor` accepts a draft. Convert
+between drafts and committed annotations with `createAnnotationDraft` and
+`annotationFromDraft` from `@spectral/annotations`.
+
+Use `exportWebAnnotationCollection` to serialize the collection. Export before replacing
+the recording or closing the demo to keep your edits. The [annotation package guide][api]
+covers draft validation, source identity, and supported selectors.
+
+[api]: https://github.com/sultaniman/spectral/tree/main/packages/annotations

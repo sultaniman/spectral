@@ -1,0 +1,40 @@
+---
+title: Spectrogram
+description: Inspect frequency over time, zoom into regions, and audition selections.
+---
+
+import { SpectralDemo } from '../components/spectral-demo';
+
+A spectrogram shows how energy at different frequencies changes over time. Time runs along
+the horizontal axis, frequency runs along the vertical axis, and color encodes the signal
+level in each bin.
+
+## Inspect a region
+
+Drag a rectangle to select a time and frequency range. Use **Zoom selection** to inspect
+it at a finer scale. **Play** auditions the selected time interval. The frequency bounds
+describe the region and playback uses the original audio.
+
+<SpectralDemo kind="spectrogram" />
+
+## Add a plot to a session
+
+`mountSpectrogram` registers the plot with the same browser session used for playback. The
+browser decodes the recording and analyzes it in a worker. For a React viewer, register
+the plot with `session.attachPlot('spectrogram')` and release the attachment when it
+unmounts.
+
+```ts
+import { mountSpectrogram } from '@spectral/browser';
+
+const unmountSpectrogram = mountSpectrogram(spectrogramHost, session);
+```
+
+Give `spectrogramHost` a height and call `unmountSpectrogram()` before disposing the
+session. The [core transform reference][core] covers transform conventions and output
+units. The [audio decoding guide][decoding] covers codec support and memory limits.
+
+[core]:
+  https://github.com/sultaniman/spectral/tree/main/packages/core#compute-a-power-spectrogram
+[decoding]:
+  https://github.com/sultaniman/spectral/tree/main/packages/audio-file#browser-decoding-and-memory

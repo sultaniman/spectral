@@ -1,8 +1,10 @@
 # Use Spectral in Solid 2
 
+## Play a recording
+
 Add `@spectral/browser` and `@spectral/solid` as `workspace:*` dependencies in your app.
-Run `pnpm install` and `pnpm build` from the repository root. Add this component as
-`Recording.tsx` in your browser app.
+Run `pnpm install` and `pnpm build` from the repository root. Create `Recording.tsx` in
+your client-rendered Solid 2 app.
 
 ```tsx
 import { onCleanup } from 'solid-js';
@@ -47,14 +49,15 @@ export function Recording() {
         </label>
         <PlayPauseButton />
         <SeekSlider />
-        <WaveformViewer style={{ height: '160px' }} />
+        <WaveformViewer aria-label="Waveform" style={{ height: '160px' }} />
       </PlayerProvider>
     </SpectralProvider>
   );
 }
 ```
 
-Render the component from `App.tsx` or any client-side page.
+Render the component from `App.tsx` or a client page. In a server-rendered app, mount
+`Recording` on the client so `createBrowserSession()` can initialize browser playback.
 
 ```tsx
 import { Recording } from './Recording';
@@ -64,12 +67,24 @@ export default function App() {
 }
 ```
 
-Choose a file and press **Play**. Call `createWaveformSession` inside the component so
-Solid can release the waveform and dispose the session when the component unmounts.
-`attachPlot('waveform')` requests decoded samples. For a spectrogram, use
-`SpectrogramViewer` and change the helper's plot registration to
-`attachPlot('spectrogram')`.
+Choose a file and press **Play**. The session shares one recording and playhead between
+the waveform and player. Call `createWaveformSession` inside the component so `onCleanup`
+releases the plot attachment and disposes the session when the component unmounts.
+`attachPlot('waveform')` requests decoded samples.
 
-For loading and open errors in your own UI, subscribe to the session and read
-`session.getSnapshot()`. See the [Solid component reference](../packages/solid/README.md)
-for individual plot parts and playback controls.
+### Show a spectrogram
+
+Replace `WaveformViewer` with `SpectrogramViewer` and change the session's registration to
+`attachPlot('spectrogram')`. To display both plots, register both kinds on the same
+session and release both attachments in `onCleanup`.
+
+### Report loading and errors
+
+Initialize a signal from `session.getSnapshot()`. In a `session.subscribe` callback, set
+that signal to the latest snapshot. Use `isOpening`, `fileName`, and `error` in the UI,
+and pass the unsubscribe function to `onCleanup`.
+
+## Component reference
+
+See the [Solid component reference](../packages/solid/README.md) for individual plot parts
+and playback controls.

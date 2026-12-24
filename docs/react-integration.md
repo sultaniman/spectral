@@ -1,8 +1,9 @@
 # Use Spectral in React 19
 
+## Play a recording
+
 Add `@spectral/browser` and `@spectral/react` as `workspace:*` dependencies in your app.
-Run `pnpm install` and `pnpm build` from the repository root. Add this component as
-`Recording.tsx`.
+Run `pnpm install` and `pnpm build` from the repository root. Create `Recording.tsx`.
 
 ```tsx
 import { useEffect, useState } from 'react';
@@ -53,14 +54,15 @@ export function Recording() {
         </label>
         <PlayPauseButton />
         <SeekSlider />
-        <WaveformViewer style={{ height: 160 }} />
+        <WaveformViewer aria-label="Waveform" style={{ height: 160 }} />
       </PlayerProvider>
     </SpectralProvider>
   );
 }
 ```
 
-Render the component from `App.tsx` or any page.
+Render the component from `App.tsx` or a client page. In a React Server Components app,
+add `'use client'` at the top of `Recording.tsx`.
 
 ```tsx
 import { Recording } from './Recording';
@@ -70,11 +72,24 @@ export default function App() {
 }
 ```
 
-Choose a file and press **Play**. `useWaveformSession` creates the session after mount and
-disposes it on unmount. `attachPlot('waveform')` requests decoded samples. For a
-spectrogram, use `SpectrogramViewer` and change the hook's plot registration to
-`attachPlot('spectrogram')`.
+Choose a file and press **Play**. The session shares one recording and playhead between
+the waveform and player. `attachPlot('waveform')` requests decoded samples. The effect
+releases the plot attachment and disposes the session when the component unmounts.
 
-For loading and open errors in your own UI, subscribe to the session and read
-`session.getSnapshot()`. See the [React component reference](../packages/react/README.md)
-for individual plot parts and playback controls.
+### Show a spectrogram
+
+Replace `WaveformViewer` with `SpectrogramViewer` and pass `'spectrogram'` to `attachPlot`
+in the effect. To display both plots, register both kinds on the same session and release
+both attachments in cleanup.
+
+### Report loading and errors
+
+In a component that receives the mounted session, use
+`useSyncExternalStore(session.subscribe, session.getSnapshot)` to read `isOpening`,
+`fileName`, and `error`. The browser session reports file and decoding errors in that
+snapshot.
+
+## Component reference
+
+See the [React component reference](../packages/react/README.md) for individual plot parts
+and playback controls.

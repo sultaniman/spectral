@@ -1,0 +1,58 @@
+---
+title: Quickstart
+description: Open a recording and connect a waveform to an audio player with Spectral.
+---
+
+import { SpectralDemo } from '../components/spectral-demo';
+
+Spectral is a TypeScript toolkit for browser audio analysis, playback, and annotation.
+
+## Try the waveform
+
+Scrub a recording or drag across the waveform to select an interval, then enable **Loop**
+and press **Play**.
+
+<SpectralDemo kind="waveform" />
+
+## Install in the workspace
+
+Spectral packages are private workspace packages. Use Node.js 24 and the pnpm version
+pinned in the repository. Add `@spectral/browser` to your app's `package.json` with the
+version `workspace:*`, then run `pnpm install` and `pnpm build` from the repository root.
+
+## Connect a waveform and player
+
+Mount both tools on one browser session so they share the recording, playhead, and
+selection. Give the waveform host a height in CSS.
+
+```ts
+import { createBrowserSession, mountPlayer, mountWaveform } from '@spectral/browser';
+import '@spectral/browser/styles.css';
+
+export function mountRecording(
+  playerHost: HTMLElement,
+  waveformHost: HTMLElement,
+  file: File,
+) {
+  const session = createBrowserSession();
+  const unmountPlayer = mountPlayer(playerHost, session);
+  const unmountWaveform = mountWaveform(waveformHost, session);
+  void session.setSource(file);
+
+  return () => {
+    unmountWaveform();
+    unmountPlayer();
+    session.dispose();
+  };
+}
+```
+
+Pass the `File` from a file picker. A session can also open a `Blob` or a direct HTTP(S)
+audio URL. When your app removes the embed, call the returned cleanup function.
+
+## Next steps
+
+- Use a framework binding with the [React](/docs/react/) or [Solid](/docs/solid/) guide.
+- [Inspect audio with a spectrogram](/docs/spectrogram/).
+- [Label and export regions](/docs/annotations/).
+- [Find a package](/docs/reference/).

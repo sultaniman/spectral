@@ -1,0 +1,57 @@
+@import 'tailwindcss' source(none);
+@import 'fumadocs-ui/css/black.css';
+@import 'fumadocs-ui/css/preset.css';
+@import '@spectral/react/styles.css';
+@import '@spectral/playground-shared/annotation-popover.css';
+@import '../components/spectral-demo.css';
+@source './';
+@source '../components';
+
+@font-face {
+  font-family: 'OpenMono';
+  src: url('/fonts/OpenMono-Regular.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Source Sans 3';
+  src: url('/fonts/SourceSans3-Upright.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+}
+
+@theme {
+  --font-sans: 'Source Sans 3', system-ui, sans-serif;
+  --font-mono: 'OpenMono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.spectral-docs-prose,
+body {
+  font-weight: 400;
+}
+
+:where(#nd-page) :where(h1, h2, h3, h4, h5, h6),
+:where(#nd-nav, #nd-sidebar, #nd-subnav, #nd-toc) a {
+  font-weight: 600;
+}
+
+.spectral-docs-prose {
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.spectral-docs-prose > :where(p, ul, ol, blockquote) {
+  max-inline-size: 65ch;
+}
+
+/* Fumadocs also uses fixed-radius utilities and rounded pseudo-elements. */
+*,
+::before,
+::after,
+::backdrop,
+::file-selector-button {
+  border-radius: 0 !important;
+}
