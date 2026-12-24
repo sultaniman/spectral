@@ -59,7 +59,7 @@ const unsubscribe = controller.subscribe(updateExportButton);
 async function openFile(file: File) {
   recording.disabled = true;
   updateExportButton();
-  status.textContent = `Decoding ${file.name}…`;
+  status.textContent = `Decoding ${file.name}`;
 
   try {
     audioContext ??= new AudioContext();
@@ -77,7 +77,7 @@ async function openFile(file: File) {
       byte.toString(16).padStart(2, '0'),
     ).join('');
     controller.setSource(pcm, `urn:spectral:playground:sha256:${hex}`);
-    status.textContent = `Analyzing ${file.name}…`;
+    status.textContent = `Analyzing ${file.name}`;
     const result = await controller.analyze(analyze);
     if (result && !lifetime.signal.aborted) status.textContent = `Ready · ${file.name}`;
   } catch (error) {

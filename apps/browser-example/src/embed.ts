@@ -17,7 +17,7 @@ const status = document.querySelector<HTMLElement>('#status')!;
 function recordingStatus(): string {
   const { fileName, isOpening, error } = session.getSnapshot();
   if (error) return error;
-  if (isOpening) return 'Opening audio…';
+  if (isOpening) return 'Opening audio';
 
   const playerError = session.player.getSnapshot().sourceError;
   if (playerError) {
