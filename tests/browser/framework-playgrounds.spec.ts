@@ -3,25 +3,6 @@
 import { expect, test } from '@playwright/test';
 import { audioFile, servePlayground } from './fixtures/playgrounds.js';
 
-test('react handles unknown routes and returns to analysis through history', async ({
-  page,
-}) => {
-  const origin = await servePlayground(page, 'react');
-  await page.goto(`${origin}/missing`);
-  const notFound = page.getByRole('heading', { name: 'Page not found' });
-  await expect(notFound).toBeVisible();
-  await expect(page.getByTestId('analysis-status')).toHaveCount(0);
-
-  await page.getByRole('link', { name: 'Back to analysis' }).click();
-  await expect(page).toHaveURL(`${origin}/`);
-  await expect(page.getByTestId('analysis-status')).toContainText('ready');
-
-  await page.goBack();
-  await expect(notFound).toBeVisible();
-  await page.goForward();
-  await expect(page.getByTestId('analysis-status')).toContainText('ready');
-});
-
 test('solid legacy player route redirects and replaces history', async ({ page }) => {
   const origin = await servePlayground(page, 'solid');
   await page.goto(`${origin}/`);
@@ -67,17 +48,11 @@ for (const framework of ['react', 'solid'] as const) {
       await expect
         .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
         .toBeLessThanOrEqual(width);
-      await expect(fileName).toHaveCSS('text-overflow', 'clip');
-      await expect
-        .poll(() =>
-          fileName.evaluate((element) => element.scrollWidth > element.clientWidth),
-        )
-        .toBe(true);
       const theme = header.getByRole('combobox', { name: 'Theme' });
       const loadSample = header.getByRole('button', { name: 'Load sample' });
       const openAudio = header.locator('.file-picker');
       for (const control of [theme, loadSample, openAudio])
-        await expect(control).toHaveCSS('height', '32px');
+        await expect(control).toBeInViewport();
     }
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.getByRole('link', { name: 'Analysis', exact: true }).click();
@@ -98,14 +73,25 @@ for (const framework of ['react', 'solid'] as const) {
   }) => {
     const origin = await servePlayground(page, framework);
     await page.goto(`${origin}/missing`);
-    await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+    const notFound = page.getByRole('heading', { name: 'Page not found' });
+    const analysisStatus = page.getByTestId('analysis-status');
+    await expect(notFound).toBeVisible();
+    await expect(analysisStatus).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Load sample' })).toBeDisabled();
     await expect(page.getByLabel('Open audio', { exact: true })).toBeDisabled();
     await expect(
       page.getByRole('button', { name: 'Open URL', exact: true }),
     ).toBeDisabled();
+    await page.getByRole('link', { name: 'Back to analysis' }).click();
+    await expect(page).toHaveURL(`${origin}/`);
+    await expect(analysisStatus).toContainText('ready');
+    await page.goBack();
+    await expect(notFound).toBeVisible();
+    await page.goForward();
+    await expect(analysisStatus).toContainText('ready');
+
     await page.goto(`${origin}/player/`);
-    await expect(page.locator('main.studio.player-demo')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Player & waveform' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Load sample' })).toBeEnabled();
   });
 

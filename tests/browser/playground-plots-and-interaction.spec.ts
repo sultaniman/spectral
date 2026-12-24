@@ -132,8 +132,10 @@ for (const framework of ['react', 'solid'] as const) {
       .toBe(255);
     await expect
       .poll(() =>
-        page.locator('.spectral-axes').evaluateAll((axes) =>
-          axes.every((axis) => {
+        page.locator('.spectral-axes').evaluateAll((axes) => {
+          if (axes.length === 0) return false;
+
+          return axes.every((axis) => {
             const bounds = axis.getBoundingClientRect();
             const labels = [...axis.querySelectorAll('text')];
             return (
@@ -148,8 +150,8 @@ for (const framework of ['react', 'solid'] as const) {
                 );
               })
             );
-          }),
-        ),
+          });
+        }),
       )
       .toBe(true);
 

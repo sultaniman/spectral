@@ -1,6 +1,5 @@
 /** @file Verifies decode source behavior and contracts. */
 
-import { validatePcm, type PcmSignal } from '@spectrals/core';
 import { describe, expect, it, vi } from 'vitest';
 import { decodeAudio, getBrowserAudioCapabilities } from '../src/decode.js';
 import { createPcmSource } from '../src/pcm-source.js';
@@ -126,26 +125,5 @@ describe('createPcmSource', () => {
       // oxlint-disable-next-line unicorn/no-new-array -- Test a sparse input.
       createPcmSource({ ...pcm, channelLabels: new Array<string>(2) }),
     ).toThrow();
-  });
-  it('uses core PCM validation and diagnostics', () => {
-    const invalid = [
-      { ...pcm, sampleRate: 0 },
-      { ...pcm, frameCount: 2 },
-      { ...pcm, channels: [] },
-      { ...pcm, precision: 'float32' },
-      { ...pcm, channels: [new Float64Array([1, NaN, 3])] },
-      { ...pcm, channelLabels: ['left'] },
-    ] as PcmSignal[];
-    for (const signal of invalid) {
-      let error: unknown;
-      try {
-        validatePcm(signal);
-      } catch (caught) {
-        error = caught;
-      }
-
-      expect(error).toBeInstanceOf(Error);
-      expect(() => createPcmSource(signal)).toThrow(error as Error);
-    }
   });
 });

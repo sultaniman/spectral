@@ -281,6 +281,7 @@ test.describe('touch plot navigation', () => {
     page,
   }) => {
     const origin = await servePlayground(page, 'solid');
+    await page.clock.install();
     await page.goto(`${origin}/spectrogram`);
     await expect(page.getByTestId('spectrogram-analysis-status')).toHaveText(
       'Analysis ready',
@@ -309,7 +310,7 @@ test.describe('touch plot navigation', () => {
     await doubleTap();
     await expect(time).toHaveText('0.00–6.00 s');
     await expect(frequency).toHaveText('0 Hz–12 kHz');
-    await page.waitForTimeout(400);
+    await page.clock.fastForward(400);
     await expect(selection).toHaveText(selected);
 
     await zoom.click();

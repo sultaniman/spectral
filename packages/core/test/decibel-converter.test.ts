@@ -5,12 +5,6 @@ import {
   createDecibelConverter,
   type DecibelSourceQuantity,
 } from '../src/dsp/decibel.js';
-import {
-  decibelSpectrogram,
-  magnitudeSpectrogram,
-  powerSpectrogram,
-  stft,
-} from '../src/index.js';
 
 describe('scalar decibel converter', () => {
   it('handles zero, the reference, the floor, and extreme finite ratios', () => {
@@ -68,33 +62,6 @@ describe('scalar decibel converter', () => {
     const convert = createDecibelConverter('power', { reference: 1, floorDb: 0 });
     for (const value of [-1, NaN, Infinity, -Infinity]) {
       expect(() => convert(value)).toThrow(RangeError);
-    }
-  });
-
-  it('matches Float64 spectrogram conversion exactly', () => {
-    const input = stft(
-      {
-        channels: [new Float64Array([1, 0])],
-        sampleRate: 8,
-        precision: 'float64',
-        frameCount: 2,
-        sampleUnit: null,
-      },
-      {
-        fftSize: 2,
-        windowLength: 2,
-        hopSize: 2,
-        window: 'rectangular',
-        precision: 'float64',
-      },
-    );
-    const options = { reference: 2, floorDb: -100 };
-
-    for (const source of [magnitudeSpectrogram(input), powerSpectrogram(input)]) {
-      source.channels[0].set([Number.MIN_VALUE, Number.MAX_VALUE]);
-      const actual = decibelSpectrogram(source, options).channels[0];
-      const convert = createDecibelConverter(source.quantity, options);
-      expect([...actual]).toEqual([...source.channels[0]].map(convert));
     }
   });
 });

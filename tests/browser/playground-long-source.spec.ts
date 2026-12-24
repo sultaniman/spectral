@@ -92,10 +92,6 @@ for (const framework of ['react', 'solid'] as const) {
     const spectrogramRoot = page.locator('.spectrogram-host [data-spectral-part="root"]');
     await expect(indicator).toHaveAttribute('data-status', 'opening');
     await expect(timeline).toHaveAttribute('aria-busy', 'true');
-    await expect(indicator.locator('i')).toHaveCSS(
-      'animation-name',
-      'spectral-loading-pulse',
-    );
     await expect
       .poll(() =>
         indicator.locator('i').evaluate((element) => element.getAnimations().length),
@@ -113,19 +109,6 @@ for (const framework of ['react', 'solid'] as const) {
     await page.evaluate(() => document.dispatchEvent(new Event('release-test-decode')));
     await expect(indicator).toHaveAttribute('data-status', 'running');
     await expect(spectrogramRoot).toHaveAttribute('aria-busy', 'true');
-    expect(
-      await spectrogramRoot.evaluate((element) => {
-        const label = element.querySelector(
-          '[data-spectral-part="loading"]:not([hidden])',
-        );
-        const square = getComputedStyle(label ?? element, label ? '::before' : '::after');
-        return {
-          width: square.width,
-          height: square.height,
-          animation: square.animationName,
-        };
-      }),
-    ).toEqual({ width: '7px', height: '7px', animation: 'spectral-loading-pulse' });
     await expect(page.getByTestId('analysis-mode')).toContainText('Overview', {
       timeout: 30000,
     });

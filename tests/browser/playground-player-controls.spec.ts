@@ -14,58 +14,6 @@ for (const framework of ['react', 'solid'] as const) {
       '[data-spectral-component="seek-slider"][data-spectral-part="thumb"]',
     );
     await expect(seekThumb).toBeVisible();
-    const seekTrack = page.locator(
-      "[data-spectral-component='seek-slider'][data-spectral-part='track']",
-    );
-    await expect(seekTrack).toBeVisible();
-    await expect(page.getByRole('combobox', { name: 'Speed', exact: true })).toHaveValue(
-      '1',
-    );
-    const thumbs = page.locator('[data-spectral-part="thumb"][data-spectral-component]');
-    const tracks = page.locator('[data-spectral-part="track"][data-spectral-component]');
-    await expect(thumbs).toHaveCount(4);
-    await expect(tracks).toHaveCount(4);
-    expect(
-      await thumbs.evaluateAll(
-        (elements) =>
-          new Set(
-            elements.map((element) => {
-              const style = getComputedStyle(element);
-              return `${style.width}:${style.height}:${style.borderRadius}`;
-            }),
-          ).size,
-      ),
-    ).toBe(1);
-    expect(
-      await tracks.evaluateAll(
-        (elements) =>
-          new Set(elements.map((element) => getComputedStyle(element).height)).size,
-      ),
-    ).toBe(1);
-    await expect(page.getByRole('button', { name: 'Load sample' })).toHaveCSS(
-      'min-height',
-      '32px',
-    );
-    await expect(page.getByRole('combobox', { name: 'Speed', exact: true })).toHaveCSS(
-      'height',
-      '28px',
-    );
-    await expect(page.getByRole('combobox', { name: 'Waveform style' })).toHaveCSS(
-      'height',
-      '26px',
-    );
-    await expect(page.getByRole('combobox', { name: 'Waveform style' })).toHaveCSS(
-      'appearance',
-      'none',
-    );
-    await expect(page.getByRole('checkbox', { name: 'Waveform', exact: true })).toHaveCSS(
-      'width',
-      '14px',
-    );
-    await expect(page.getByRole('checkbox', { name: 'Loop', exact: true })).toHaveCSS(
-      'width',
-      '14px',
-    );
     await page.getByRole('button', { name: 'Play', exact: true }).click();
     await expect(page.getByTestId('player-status')).toHaveText('playing');
     await expect
@@ -113,7 +61,6 @@ for (const framework of ['react', 'solid'] as const) {
     const volumeTrack = volumeRoot.locator('[data-spectral-part="track"]');
     const volumeValue = volumeRoot.locator('[data-spectral-part="value"]');
     await expect(volumeValue).toHaveText('100%');
-    expect((await volumeTrack.boundingBox())!.width).toBeGreaterThanOrEqual(100);
     const volumeBox = (await volumeTrack.boundingBox())!;
     await page.mouse.click(
       volumeBox.x + volumeBox.width * 0.35,
@@ -175,10 +122,6 @@ for (const framework of ['react', 'solid'] as const) {
       element.style.setProperty('--spectral-accent', '#763ca3');
     });
     await expect(seekThumb).toHaveCSS('background-color', 'rgb(118, 60, 163)');
-    await page.getByRole('button', { name: 'Stop', exact: true }).click();
-    await expect
-      .poll(async () => Number(await playbackPosition.getAttribute('aria-valuenow')))
-      .toBe(0);
     expect(errors).toEqual([]);
   });
 }

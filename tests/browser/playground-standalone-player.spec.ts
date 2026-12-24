@@ -191,6 +191,7 @@ for (const framework of ['react', 'solid'] as const) {
     page,
   }) => {
     const origin = await servePlayground(page, framework);
+    await page.clock.install();
     await page.goto(`${origin}/player`);
     const waveform = page.locator('.spectral-waveform-svg');
     await expect(waveform.locator('rect').first()).toBeVisible();
@@ -210,7 +211,7 @@ for (const framework of ['react', 'solid'] as const) {
     await page.mouse.dblclick(box.x + box.width * 0.5, box.y + box.height * 0.5);
     await expect(window).toHaveText('0.00–6.00 s');
     // The pending single-click clear must stay canceled after the double-tap interval.
-    await page.waitForTimeout(400);
+    await page.clock.fastForward(400);
     await expect(selection).toHaveText(selected);
     await page.mouse.click(box.x + box.width * 0.8, box.y + box.height * 0.5);
     await expect(page.getByRole('button', { name: 'Clear selection' })).toBeDisabled();
