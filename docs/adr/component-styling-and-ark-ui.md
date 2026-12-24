@@ -51,7 +51,7 @@ only its controlled draft inputs and validation feedback.
 
 Plot roots can opt into annotation selection and resizing through `annotationInteraction`.
 The playgrounds use one draft for plot gestures and numeric inputs. The annotation layer
-draws the controller’s preview and active resize handles. Selection gestures and playback
+draws the controller's preview and active resize handles. Selection gestures and playback
 stay independent of the draft.
 
 Use CSS for HTML and SVG presentation. Use typed rendering/display options for raster

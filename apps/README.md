@@ -18,9 +18,8 @@ pnpm --filter @spectral/react-playground dev
 pnpm --filter @spectral/solid-playground dev
 ```
 
-React uses [port 5173](http://127.0.0.1:5173) and Solid uses
-[port 5174](http://127.0.0.1:5174). Rebuild affected workspace packages after editing
-their source. Both apps expose `build`, `preview`, and `typecheck` scripts.
+Open the URL Vite prints. Rebuild affected workspace packages after editing their source.
+Both apps expose `build`, `preview`, and `typecheck` scripts.
 
 For a file-to-spectrogram integration using public APIs, run the
 [browser example](browser-example/README.md).

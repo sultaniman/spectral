@@ -13,7 +13,7 @@ signals and recording excerpts, with Float32 and Float64 storage.
 
 The existing [STFT](core-and-stft.md), [scalar spectra](magnitude-and-power.md),
 [decibel](decibel-conversion.md), [Mel](mel-spectrogram.md), [MFCC](mfcc.md), and
-[acoustic feature](acoustic-features.md) fixtures record Spectral’s numerical conventions.
+[acoustic feature](acoustic-features.md) fixtures record Spectral's numerical conventions.
 Independent library implementations check those conventions on recordings with varying
 spectra and energy.
 

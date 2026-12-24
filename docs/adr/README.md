@@ -1,6 +1,6 @@
 # Architecture decisions
 
-These records document Spectral’s contracts, numerical conventions, and trade-offs. See
+These records document Spectral's contracts, numerical conventions, and trade-offs. See
 the [product specification](../specs/spectral-product-and-technical-spec.md) for scope and
 delivery phases.
 

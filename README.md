@@ -11,20 +11,20 @@ pnpm build
 pnpm --filter @spectral/solid-playground dev
 ```
 
-Open [the Annotations playground](http://127.0.0.1:5173/annotations) to try the sample.
-Use **Open audio** for a WAV or MP3 file, or **Open URL** for an HTTP(S) recording. If
-Vite uses a different port, open `/annotations` at the address printed in the terminal.
+Open the URL Vite prints to view the sample recording's waveform and spectrogram. Use
+**Open audio** or **Open URL** to load another recording.
 
 ## Examples
 
-Run these commands from the repository root after building.
+Run these commands from the repository root after building. For a browser example, open
+the URL Vite prints.
 
-| Try              | Command                                                | Open or inspect                                                                        |
+| Try              | Command                                                | What it runs                                                                           |
 | ---------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------- |
-| React playground | `pnpm --filter @spectral/react-playground dev`         | [Analysis workspace](http://127.0.0.1:5173/)                                           |
+| React playground | `pnpm --filter @spectral/react-playground dev`         | Analysis workspace                                                                     |
 | Headless DSP     | `node --import tsx packages/core/examples/headless.ts` | [STFT and Mel example](packages/core/examples/headless.ts). The STFT peak is 1,000 Hz. |
-| Browser analysis | `pnpm --filter @spectral/browser-example dev`          | [Worker spectrogram and annotation export](http://127.0.0.1:5175/)                     |
-| Browser embed    | Same browser example server                            | [Independent player, waveform, and spectrogram](http://127.0.0.1:5175/embed.html)      |
+| Browser analysis | `pnpm --filter @spectral/browser-example dev`          | Worker spectrogram and annotation export at `/`                                        |
+| Browser embed    | Same browser example server                            | Independent player, waveform, and spectrogram at `/embed.html`                         |
 
 Use [the speech fixture](validation/audio/speech-libri1.wav) to try the browser examples
 with a file from the checkout.
