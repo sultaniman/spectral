@@ -1,21 +1,25 @@
-# Workspace packages
+# Package reference
 
-Run the [browser integration example](../apps/browser-example/README.md) to decode a file,
-analyze it in a worker, and display the result using the public APIs.
+For a first recording or app, follow the [integration guide](../docs/integration.md). The
+examples below cover analysis results, visualizations, and framework bindings.
 
-- [Core](core/README.md)
-- [Audio file](audio-file/README.md)
-- [Visualization](visualization/README.md)
-- [Canvas renderer](render-canvas/README.md)
-- [SVG renderer](render-svg/README.md)
-- [Annotations](annotations/README.md)
-- [Controller](controller/README.md)
-- [Audio player](player/README.md)
-- [Viewer](viewer/README.md)
-- [Workers](workers/README.md)
-- [Browser embed](browser/README.md)
-- [React bindings](react/README.md)
-- [Solid bindings](solid/README.md)
+| Package                                                                                              | Use it to                                                      |
+| ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| [`@spectral/core`](core/README.md)                                                                   | Analyze decoded PCM and sample-frame sources                   |
+| [`@spectral/audio-file`](audio-file/README.md)                                                       | Parse and decode recording files                               |
+| [`@spectral/visualization`](visualization/README.md)                                                 | Map time, frequency, and intensity to display coordinates      |
+| [`@spectral/render-canvas`](render-canvas/README.md), [`@spectral/render-svg`](render-svg/README.md) | Draw raster spectrograms and SVG waveforms, axes, and overlays |
+| [`@spectral/annotations`](annotations/README.md)                                                     | Create native records and exchange JSON-LD                     |
+| [`@spectral/controller`](controller/README.md)                                                       | Share analysis, navigation, and selection state                |
+| [`@spectral/player`](player/README.md)                                                               | Play encoded audio and synchronize transport                   |
+| [`@spectral/viewer`](viewer/README.md)                                                               | Mount DOM viewers or compose their parts                       |
+| [`@spectral/workers`](workers/README.md)                                                             | Run transform, tile, and reduction jobs in workers             |
+| [`@spectral/browser`](browser/README.md)                                                             | Mount player and plots with a shared recording session         |
+| [`@spectral/react`](react/README.md), [`@spectral/solid`](solid/README.md)                           | Compose viewers and controls in a framework app                |
+
+Jump to [DSP](#spectralcore), [rendering](#spectralrender-canvas),
+[annotations](#spectralannotations), [worker analysis](#spectralworkers), or
+[framework bindings](#spectralreact-and-spectralsolid).
 
 ## `@spectral/core`
 

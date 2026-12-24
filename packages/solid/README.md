@@ -4,6 +4,9 @@ Solid 2 bindings for the Spectral controller, player, and viewer. Set `jsxImport
 `@solidjs/web` and use `@solidjs/vite-plugin` in Vite apps. Use the complete viewers or
 compose a plot from individual parts.
 
+For a file-backed setup, see
+[framework integration](../../docs/integration.md#use-react-or-solid-components).
+
 ## Composing a view
 
 Pass the application's controller and player through providers or to individual

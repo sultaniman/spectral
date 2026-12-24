@@ -3,6 +3,9 @@
 React 18 and 19 bindings for the Spectral controller, player, and viewer. Use the complete
 viewers or compose a plot from individual parts.
 
+For a file-backed setup, see
+[framework integration](../../docs/integration.md#use-react-or-solid-components).
+
 ## Composing a view
 
 Pass the application's controller and player through providers or to individual
