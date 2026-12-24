@@ -1,0 +1,27 @@
+{
+  "workspaces": {
+    ".": {
+      "entry": [
+        "tests/browser/fixtures/**/*.{ts,tsx}",
+        "tests/browser/*-fixtures/**/*.{ts,tsx}"
+      ],
+      "ignoreBinaries": ["vite"],
+      "ignoreDependencies": ["react", "react-dom", "solid-js", "@solidjs/web"],
+      "ignoreUnresolved": [
+        "/controller.js",
+        "/audio-file.js",
+        "/workers.js",
+        "/viewer.js"
+      ]
+    },
+    "apps/react-playground": {
+      "entry": ["test/*/main.tsx"]
+    },
+    "apps/solid-playground": {
+      "entry": ["test/*/main.tsx"]
+    },
+    "packages/core": {
+      "entry": ["examples/headless.ts"]
+    }
+  }
+}

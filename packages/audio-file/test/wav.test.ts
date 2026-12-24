@@ -43,7 +43,10 @@ function wav({
     ...ascii.encode('WAVE'),
     ...chunk('fmt ', Array.from(new Uint8Array(format.buffer))),
     ...extraChunks,
-    ...chunk('data', new Array<number>(dataSize).fill(0)),
+    ...chunk(
+      'data',
+      Array.from({ length: dataSize }, () => 0),
+    ),
   ];
   return new DataView(Uint8Array.from(chunk('RIFF', wavePayload)).buffer);
 }

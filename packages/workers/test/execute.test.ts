@@ -53,6 +53,7 @@ describe('worker execution', () => {
       frameCount: 4,
       precision: 'float32' as const,
       seekable: true,
+      // oxlint-disable-next-line unicorn/no-new-array -- Test a sparse input.
       channelLabels: new Array(1),
       read: async () => {
         throw new Error('unexpected read');
@@ -133,8 +134,10 @@ describe('worker execution', () => {
     expect([...backing]).toEqual([9, 1, 2, 9]);
   });
   it('rejects sparse inputs and invalid decibel options', () => {
+    // oxlint-disable-next-line unicorn/no-new-array -- Test a sparse input.
     const sparse = { ...pcm, channels: new Array(1) } as PcmSignal;
     expect(() => copyPcmForTransfer(sparse)).toThrow();
+    // oxlint-disable-next-line unicorn/no-new-array -- Test a sparse input.
     const sparseLabels = { ...pcm, channelLabels: new Array(1) } as PcmSignal;
     expect(() => copyPcmForTransfer(sparseLabels)).toThrow();
     const plan = {

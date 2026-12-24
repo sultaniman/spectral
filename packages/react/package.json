@@ -11,19 +11,19 @@
     "./styles.css": "./styles.css"
   },
   "dependencies": {
-    "@ark-ui/react": "5.40.3",
+    "@ark-ui/react": "catalog:",
     "@spectral/controller": "workspace:*",
     "@spectral/player": "workspace:*",
     "@spectral/viewer": "workspace:*"
   },
   "peerDependencies": {
-    "react": "^18 || ^19",
-    "react-dom": "^18 || ^19"
+    "react": "catalog:react-peer",
+    "react-dom": "catalog:react-peer"
   },
   "devDependencies": {
-    "@types/react": "^19.3.4",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "@types/react": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
   },
   "scripts": {
     "build": "tsup src/index.ts --format esm --target es2022 --platform browser --dts --clean --external react --external react/jsx-runtime --external react-dom --external @ark-ui/react",

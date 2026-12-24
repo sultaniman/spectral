@@ -48,7 +48,7 @@ export function createAnnotationAnchors() {
   let preferred: { viewId: string; channelIndex?: number } | undefined;
 
   function notify(): void {
-    for (const listener of [...listeners]) listener();
+    for (const listener of Array.from(listeners)) listener();
   }
 
   return {

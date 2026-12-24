@@ -111,7 +111,8 @@ export function createSourceSession(options: SourceSessionOptions): SourceSessio
     try {
       while (pending) {
         pending = false;
-        for (const entry of [...listeners]) {
+        // Subscribers added during delivery take part in the next pass.
+        for (const entry of Array.from(listeners)) {
           if (!listeners.has(entry)) continue;
           try {
             entry.listener();

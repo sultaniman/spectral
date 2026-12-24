@@ -293,9 +293,9 @@ describe('spectral frame feature contracts', () => {
 
     for (const [full, tile] of results) {
       expect(tile.axes.time).toEqual(block.axes.time);
-      expect([...tile.channels[0]]).toEqual([
-        ...full.channels[0].slice(startFrame, startFrame + frameCount),
-      ]);
+      expect(tile.channels[0]).toEqual(
+        full.channels[0].slice(startFrame, startFrame + frameCount),
+      );
     }
 
     expect(() => spectralFlux(blockMagnitude)).toThrow(/cross-tile previous-frame state/);
@@ -347,6 +347,7 @@ describe('spectral frame feature contracts', () => {
       { channels: [] },
       { channels: [new Float64Array(2)] },
       { channels: [new Float32Array(3)] },
+      // oxlint-disable-next-line unicorn/no-new-array -- Test a missing channel slot.
       { channels: new Array(1) },
       { channels: [new Float64Array([1, -2, 3])] },
       { channels: [new Float64Array([1, NaN, 3])] },

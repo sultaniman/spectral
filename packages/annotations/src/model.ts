@@ -2,8 +2,6 @@
 
 import { cloneJson, type JsonObject, type JsonValue } from './json.js';
 
-export type { JsonObject, JsonValue } from './json.js';
-
 /** Finite, nonnegative range with min strictly less than max, in the region's units. */
 export interface AnnotationRange {
   readonly min: number;
@@ -51,9 +49,7 @@ export interface AnnotationOptions extends Omit<Annotation, 'id'> {
 export function validateIri(value: unknown): asserts value is string {
   if (
     typeof value !== 'string' ||
-    !/^[A-Za-z][A-Za-z0-9+.-]*:[^\s<>"{}|\\^`\u0000-\u001f\u007f-\u009f]*$/u.test(
-      value,
-    ) ||
+    !/^[A-Za-z][A-Za-z0-9+.-]*:[^\s<>"{}|\\^`\p{Cc}]*$/u.test(value) ||
     /%(?![0-9a-fA-F]{2})/u.test(value)
   ) {
     throw new TypeError('Expected an absolute IRI');

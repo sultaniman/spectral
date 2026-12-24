@@ -38,6 +38,7 @@ describe('audio source validation', () => {
       { ...source, sampleRate: Infinity },
       { ...source, precision: 'invalid' },
       { ...source, sampleUnit: undefined },
+      // oxlint-disable-next-line unicorn/no-new-array -- Test a sparse input.
       { ...source, channelLabels: new Array(1) },
       { ...source, seekable: undefined },
       { ...source, read: undefined },
@@ -57,6 +58,7 @@ describe('audio source validation', () => {
     expect(
       hasAudioChunkChannels({ ...chunk, channels: [new Float32Array(1)] }, 'float32'),
     ).toBe(false);
+    // oxlint-disable-next-line unicorn/no-new-array -- Test a sparse input.
     expect(hasAudioChunkChannels({ ...chunk, channels: new Array(1) }, 'float32')).toBe(
       false,
     );

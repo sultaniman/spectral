@@ -45,7 +45,8 @@ export function createSnapshotStore(
     try {
       while (pending) {
         pending = false;
-        for (const entry of [...listeners]) {
+        // Fix this pass's membership before calling reentrant subscribers.
+        for (const entry of Array.from(listeners)) {
           if (!listeners.has(entry)) continue;
           try {
             entry.listener();

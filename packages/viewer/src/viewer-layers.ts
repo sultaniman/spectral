@@ -90,7 +90,7 @@ export function createViewerLayers(elements: ViewerLayerElements) {
     setActive(part: ViewerLayerPart, enabled: boolean) {
       if (enabled) active.add(part);
       else active.delete(part);
-      for (const key of [...keys.keys()]) if (partForKey(key) === part) keys.delete(key);
+      for (const key of keys.keys()) if (partForKey(key) === part) keys.delete(key);
       if (!enabled)
         for (const element of elements.partNodes[part]) element.replaceChildren();
     },

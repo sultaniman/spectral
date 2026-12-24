@@ -64,12 +64,18 @@ your own app, see the [URL decoding recipe](packages/audio-file/README.md#audio-
 ## Development
 
 ```sh
+pnpm lint
+pnpm knip
 pnpm test
 pnpm typecheck
 pnpm format:check
 pnpm exec playwright install --only-shell chromium
 pnpm test:browser
 ```
+
+Third-party dependency ranges live in `pnpm-workspace.yaml`. Packages declare the
+dependencies they use with `catalog:` references. Workspace-wide tools live in the root
+`package.json`.
 
 See the [package guide](packages/README.md) for APIs, the
 [specification](docs/specs/spectral-product-and-technical-spec.md) for contracts and

@@ -147,6 +147,7 @@ describe('decibel validation and precision', () => {
     ).toThrow();
     expect(() => decibelSpectrogram({ ...input, channels: [] }, options)).toThrow();
     expect(() =>
+      // oxlint-disable-next-line unicorn/no-new-array -- Test a sparse input.
       decibelSpectrogram({ ...input, channels: new Array<Float64Array>(1) }, options),
     ).toThrow();
     expect(() =>

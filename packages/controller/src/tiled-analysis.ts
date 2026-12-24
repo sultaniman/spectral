@@ -530,7 +530,8 @@ export function createTiledAnalysisSession(
           else cacheMisses++;
         }
       }
-      for (const [key, entry] of [...cache])
+      // Reinsert in-range entries for recency without revisiting them in this pass.
+      for (const [key, entry] of Array.from(cache))
         if (inTarget(key)) {
           cache.delete(key);
           cache.set(key, entry);

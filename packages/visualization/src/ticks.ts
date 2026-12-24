@@ -89,7 +89,7 @@ export function niceTickValues(domain: NumericRange, targetIntervals: number): n
 }
 
 /** Format a tick value with bounded numerical precision. */
-export function formatTickValue(value: number): string {
+function formatTickValue(value: number): string {
   const rounded = Number(value.toPrecision(15));
   return String(Number.isFinite(rounded) ? rounded : value);
 }

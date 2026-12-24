@@ -12,7 +12,7 @@ import type {
 } from './protocol.js';
 
 /** Describe a bounded spectrogram overview reduction. */
-export interface OverviewReductionSpec {
+interface OverviewReductionSpec {
   readonly kind: 'spectrogram-overview';
   readonly plan: SpectrogramAnalysisPlan;
   readonly totalFrames: number;

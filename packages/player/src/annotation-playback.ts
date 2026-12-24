@@ -92,7 +92,8 @@ export function createAnnotationPlayback(
     try {
       while (changed) {
         changed = false;
-        for (const entry of [...listeners]) {
+        // Keep this pass's membership stable when callbacks subscribe or unsubscribe.
+        for (const entry of Array.from(listeners)) {
           if (!listeners.has(entry)) continue;
 
           try {

@@ -12,13 +12,10 @@
   "dependencies": {
     "@solidjs/router": "catalog:",
     "@solidjs/web": "catalog:",
-    "@spectral/audio-file": "workspace:*",
     "@spectral/controller": "workspace:*",
-    "@spectral/core": "workspace:*",
     "@spectral/player": "workspace:*",
     "@spectral/playground-shared": "workspace:*",
     "@spectral/solid": "workspace:*",
-    "@spectral/visualization": "workspace:*",
     "solid-js": "catalog:"
   },
   "devDependencies": {

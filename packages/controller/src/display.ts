@@ -13,7 +13,6 @@ import type {
   IntensityMappingOptions,
   NumericRange,
   SpectrogramData,
-  SpectrogramModel,
   Viewport,
   ViewportAxes,
   ViewportModel,

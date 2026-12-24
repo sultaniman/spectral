@@ -38,12 +38,14 @@ describe('decodeAudio', () => {
 
   it('maps unavailable and failed decoders to structured errors', async () => {
     await expect(
+      // oxlint-disable-next-line unicorn/no-new-array -- Test a sparse input.
       decodeAudio(new ArrayBuffer(0), {} as BaseAudioContext),
     ).rejects.toMatchObject({
       code: 'decoder-unavailable',
     });
     const cause = new Error('bad data');
     await expect(
+      // oxlint-disable-next-line unicorn/no-new-array -- Test a sparse input.
       decodeAudio(new ArrayBuffer(0), {
         decodeAudioData: async () => {
           throw cause;
@@ -120,6 +122,7 @@ describe('createPcmSource', () => {
   });
   it('rejects sparse channel labels', () => {
     expect(() =>
+      // oxlint-disable-next-line unicorn/no-new-array -- Test a sparse input.
       createPcmSource({ ...pcm, channelLabels: new Array<string>(2) }),
     ).toThrow();
   });

@@ -209,6 +209,7 @@ describe('MFCC channels, metadata and numerical range', () => {
       }),
     ).toThrow();
     expect(() =>
+      // oxlint-disable-next-line unicorn/no-new-array -- Test a sparse input.
       mfcc({ ...input, channels: new Array(1) }, { coefficientCount: 1 }),
     ).toThrow();
     expect(() => mfcc(input, { coefficientCount: 1.5 })).toThrow();

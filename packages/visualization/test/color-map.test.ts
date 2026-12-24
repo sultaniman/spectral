@@ -87,8 +87,10 @@ describe('color maps', () => {
       [{ ...valid[0], position: 0.1 }, valid[1]],
       [valid[0], { ...valid[1], position: NaN }],
       [valid[0], { ...valid[1], position: 1.1 }],
+      // oxlint-disable-next-line eslint/no-sparse-arrays -- Test a missing color stop.
       [valid[0], , valid[1]],
       [{ ...valid[0], color: [0, 0, 0] }, valid[1]],
+      // oxlint-disable-next-line eslint/no-sparse-arrays -- Test a missing RGBA component.
       [{ ...valid[0], color: [0, , 0, 0] }, valid[1]],
       [{ ...valid[0], color: [0, 0.5, 0, 0] }, valid[1]],
       [{ ...valid[0], color: [0, -1, 0, 0] }, valid[1]],

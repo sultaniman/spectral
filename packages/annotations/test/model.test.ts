@@ -101,6 +101,7 @@ describe('annotation model', () => {
       { x: undefined },
       cyclic,
       new Date(),
+      // oxlint-disable-next-line eslint/no-sparse-arrays -- Test a missing JSON array item.
       [, 1],
     ]) {
       expect(() => cloneJson(value)).toThrow();

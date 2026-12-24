@@ -113,6 +113,7 @@ describe('spectrogram validation and precision', () => {
   it('rejects empty or sparse channels and nonfinite coefficients', () => {
     const input = source();
     expect(() => magnitudeSpectrogram({ ...input, channels: [] })).toThrow(TypeError);
+    // oxlint-disable-next-line unicorn/no-new-array -- Test a sparse input.
     expect(() => magnitudeSpectrogram({ ...input, channels: new Array(1) })).toThrow(
       TypeError,
     );
