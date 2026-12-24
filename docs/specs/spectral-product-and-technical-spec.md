@@ -683,9 +683,9 @@ interfaces. Avoid dependencies used only to avoid a small, stable algorithm.
 
 ### 7.3 Licensing
 
-Select MIT or Apache-2.0 before the first public release. Required runtime dependencies
-must be compatible with the selected license. GPL or AGPL code is excluded from
-distributed runtime packages unless a separate licensing decision changes this rule.
+Spectral uses the [MIT license](../adr/mit-license.md). Required runtime dependencies must
+be compatible with that license. GPL or AGPL code is excluded from distributed runtime
+packages unless a separate licensing decision changes this rule.
 
 Record dependency versions, licenses, and notices; audit them during releases.
 

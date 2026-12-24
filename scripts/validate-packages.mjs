@@ -53,6 +53,14 @@ function packPackages(packages, temporary) {
     run('tar', ['-xzf', tarball, '-C', unpacked]);
     const content = join(unpacked, 'package');
     const published = manifest(join(content, 'package.json'));
+    if (
+      published.license !== 'MIT' ||
+      !existsSync(join(content, 'LICENSE')) ||
+      readFileSync(join(content, 'LICENSE'), 'utf8') !==
+        readFileSync(join(root, 'LICENSE'), 'utf8')
+    ) {
+      throw new Error(`${pkg.name}: packed MIT license is missing or incorrect`);
+    }
 
     for (const target of targets(published.exports)) {
       if (!target.startsWith('./') || !existsSync(join(content, target))) {

@@ -1,5 +1,7 @@
 # @spectral/viewer
 
+Install with `pnpm add @spectral/viewer`.
+
 Mount waveform and spectrogram viewers in the DOM with `mountWaveform` and
 `mountSpectrogram`. Their root variants mount surfaces, axes, cursor, playhead, selection,
 annotation, and loading parts separately. `createPlotHandle` and `createWaveformResource`
@@ -47,7 +49,7 @@ zoom, pan, and fit controls in any host. The plots and controls share the contro
 Position the host with your layout or CSS and dispose the controls when unmounting.
 
 For a complete file-to-plot example using the worker executor, run the
-[browser integration example](../../apps/browser-example/README.md).
+[browser integration example](https://github.com/sultaniman/spectral/blob/main/apps/browser-example/README.md).
 
 ## Annotations
 
@@ -56,7 +58,7 @@ Supply `annotationInteraction` to enable plot selection and resize handles. The 
 receives annotation IDs and physical regions through `onSelect` and `onResize`, and owns
 the edit draft. The resize phases are `start`, `preview`, `commit`, `cancel`, and `tap`
 for stationary handle clicks. See
-[the editor wiring](../annotations/README.md#wire-an-annotation-editor).
+[the editor wiring](https://github.com/sultaniman/spectral/blob/main/packages/annotations/README.md#wire-an-annotation-editor).
 
 ## Style a viewer or control
 
@@ -76,10 +78,14 @@ changes to its descendants.
 Use `data-spectral-component` and `data-spectral-part` to target individual elements, such
 as slider `thumb` or waveform `bar`. Set the spectrogram palette through the plot's
 display options. Use `waveformStyle` for bar geometry, such as signed extrema, spacing,
-and corner radius. See the [stylesheet](styles.css) for available tokens and the
-[styling decision](../../docs/adr/component-styling-and-ark-ui.md) for part names.
+and corner radius. See the
+[stylesheet](https://github.com/sultaniman/spectral/blob/main/packages/viewer/styles.css)
+for available tokens and the
+[styling decision](https://github.com/sultaniman/spectral/blob/main/docs/adr/component-styling-and-ark-ui.md)
+for part names.
 
 See
-[resource queries and composable plots](../../docs/adr/resource-queries-and-composable-plots.md),
-[plot handle and local display](../../docs/adr/plot-handle-and-local-display.md), and
-[Canvas2D raster cache](../../docs/adr/canvas2d-raster-cache.md).
+[resource queries and composable plots](https://github.com/sultaniman/spectral/blob/main/docs/adr/resource-queries-and-composable-plots.md),
+[plot handle and local display](https://github.com/sultaniman/spectral/blob/main/docs/adr/plot-handle-and-local-display.md),
+and
+[Canvas2D raster cache](https://github.com/sultaniman/spectral/blob/main/docs/adr/canvas2d-raster-cache.md).

@@ -14,11 +14,11 @@ and press **Play**.
 
 <SpectralDemo kind="waveform" />
 
-## Install in the workspace
+## Install
 
-Spectral packages are private workspace packages. Use Node.js 24 and the pnpm version
-pinned in the repository. Add `@spectral/browser` to your app's `package.json` with the
-version `workspace:*`, then run `pnpm install` and `pnpm build` from the repository root.
+After npm publication, install the browser package with `pnpm add @spectral/browser`. To
+work in this repository, use Node.js 24 and the pinned pnpm version, add workspace
+dependencies with `workspace:*`, and run `pnpm install` and `pnpm build` at the root.
 
 For framework bindings, `@spectral/react` requires React and React DOM 19, and
 `@spectral/solid` requires Solid 2 and `@solidjs/web`.

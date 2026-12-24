@@ -1,8 +1,10 @@
 # @spectral/player
 
+Install with `pnpm add @spectral/player`.
+
 Control browser playback, seeking, volume, and looping. For a player with built-in
 controls, see the
-[browser integration](../../docs/integration.md#mount-browser-tools-without-a-framework).
+[browser integration](https://github.com/sultaniman/spectral/blob/main/docs/integration.md#mount-browser-tools-without-a-framework).
 
 ## Play a recording
 
@@ -78,4 +80,5 @@ React and Solid `AnnotationPanel` components accept `play`, `stop`, and `jump` a
 `onPlay`, `onStop`, and `onJump`, with `playingAnnotationId` and `disabled` from the
 snapshot mapped to `playingAnnotationId` and `playbackDisabled`.
 
-See [composable audio player](../../docs/adr/composable-audio-player.md).
+See
+[composable audio player](https://github.com/sultaniman/spectral/blob/main/docs/adr/composable-audio-player.md).

@@ -2,8 +2,10 @@
 
 ## Play a recording
 
-Add `@spectral/browser` and `@spectral/react` as `workspace:*` dependencies in your app.
-Run `pnpm install` and `pnpm build` from the repository root. Create `Recording.tsx`.
+After npm publication, install `@spectral/browser` and `@spectral/react` with
+`pnpm add @spectral/browser @spectral/react`. In this repository, use `workspace:*`
+dependencies and run `pnpm install` and `pnpm build` from the repository root. Create
+`Recording.tsx`.
 
 ```tsx
 import { useEffect, useState } from 'react';

@@ -1,9 +1,12 @@
 # @spectral/solid
 
+Install with `pnpm add @spectral/solid`.
+
 Solid components for playback, waveforms, spectrograms, and annotation editing. Use the
 complete viewers or compose a plot from individual parts.
 
-For a file-backed app, follow the [Solid setup](../../docs/solid-integration.md).
+For a file-backed app, follow the
+[Solid setup](https://github.com/sultaniman/spectral/blob/main/docs/solid-integration.md).
 
 ## Composing a view
 
@@ -54,7 +57,7 @@ across synchronized plots. Read the enclosing root's state with `usePlotContext`
 Place `<PlotNavigation frequency />` anywhere in the provider to control the shared
 viewport. You can also pass `controller` and place it outside the provider. Use the
 component's `class` or `style` for placement. See the
-[plot gestures](../viewer/README.md#plot-navigation).
+[plot gestures](https://github.com/sultaniman/spectral/blob/main/packages/viewer/README.md#plot-navigation).
 
 ## Annotation controls
 
@@ -66,13 +69,14 @@ remain text so editors preserve fractional input.
 
 Optional `onPlay`, `onStop`, and `onJump` callbacks provide interval playback and marker
 seeking from the annotation panel. The host supplies `playingAnnotationId` and
-`playbackDisabled`. See [annotation playback](../player/README.md#annotation-playback) for
-the reusable player integration.
+`playbackDisabled`. See
+[annotation playback](https://github.com/sultaniman/spectral/blob/main/packages/player/README.md#annotation-playback)
+for the reusable player integration.
 
 `AnnotationLayer` displays the controller's committed annotations, draft preview, and
 active focus in linked plots. Pass `annotationInteraction` to a plot root to receive
 selection and resize gestures. See
-[annotation component usage](../annotations/README.md#wire-an-annotation-editor).
+[annotation component usage](https://github.com/sultaniman/spectral/blob/main/packages/annotations/README.md#wire-an-annotation-editor).
 
 ## State and ownership
 
@@ -93,13 +97,15 @@ player.
 ## Styling and verification
 
 Import `@spectral/solid/styles.css` for the shared styles. See the
-[styling recipe](../viewer/README.md#style-a-viewer-or-control) for theme and part
-overrides.
+[styling recipe](https://github.com/sultaniman/spectral/blob/main/packages/viewer/README.md#style-a-viewer-or-control)
+for theme and part overrides.
 
-See the [framework bindings](../../docs/adr/react-and-solid-bindings.md),
-[composable plots](../../docs/adr/resource-queries-and-composable-plots.md),
-[styling](../../docs/adr/component-styling-and-ark-ui.md), and
-[player](../../docs/adr/composable-audio-player.md) decisions. Run
-`pnpm --filter @spectral/solid typecheck`. Browser composition and subscription coverage
-lives in `tests/browser/composable-plot-bindings.spec.ts` and
+See the
+[framework bindings](https://github.com/sultaniman/spectral/blob/main/docs/adr/react-and-solid-bindings.md),
+[composable plots](https://github.com/sultaniman/spectral/blob/main/docs/adr/resource-queries-and-composable-plots.md),
+[styling](https://github.com/sultaniman/spectral/blob/main/docs/adr/component-styling-and-ark-ui.md),
+and
+[player](https://github.com/sultaniman/spectral/blob/main/docs/adr/composable-audio-player.md)
+decisions. Run `pnpm --filter @spectral/solid typecheck`. Browser composition and
+subscription coverage lives in `tests/browser/composable-plot-bindings.spec.ts` and
 `tests/browser/plot-bindings.spec.ts`.

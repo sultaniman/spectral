@@ -90,6 +90,7 @@ ffmpeg -f lavfi -i sine=frequency=750:sample_rate=44100:duration=0.25 \
 ```
 
 See the
-[audio file parsing and decoding decision](../../docs/adr/audio-file-parsing-and-decoding.md),
-[package tests](test/), and [browser tests](../../tests/browser/) for the supported
-parsing, decoding, and buffer ownership contracts.
+[audio file parsing and decoding decision](https://github.com/sultaniman/spectral/blob/main/docs/adr/audio-file-parsing-and-decoding.md),
+[package tests](https://github.com/sultaniman/spectral/tree/main/packages/audio-file/test),
+and [browser tests](https://github.com/sultaniman/spectral/tree/main/tests/browser) for
+the supported parsing, decoding, and buffer ownership contracts.

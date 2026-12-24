@@ -1,7 +1,14 @@
 {
   "name": "@spectral/player",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "description": "Audio playback controls and synchronization for Spectral",
+  "license": "MIT",
+  "author": "Sultan Iman",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sultaniman/spectral.git",
+    "directory": "packages/player"
+  },
   "type": "module",
   "exports": {
     ".": {
@@ -11,6 +18,10 @@
   },
   "dependencies": {
     "@spectral/controller": "workspace:*"
+  },
+  "devDependencies": {
+    "@spectral/annotations": "workspace:*",
+    "@spectral/core": "workspace:*"
   },
   "scripts": {
     "build": "tsup src/index.ts --format esm --target es2022 --platform browser --dts --clean",

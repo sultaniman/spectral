@@ -1,7 +1,9 @@
 # @spectral/browser
 
+Install with `pnpm add @spectral/browser`.
+
 Open a recording and mount a player, waveform, or spectrogram in a browser app. Use the
-[file-picker example](../../docs/integration.md#mount-browser-tools-without-a-framework)
+[file-picker example](https://github.com/sultaniman/spectral/blob/main/docs/integration.md#mount-browser-tools-without-a-framework)
 to get started.
 
 ## Add or remove a tool
@@ -34,4 +36,5 @@ Audio fails to decode PCM, the player retains its encoded recording.
 
 Player-only sessions skip PCM decoding. When a plot needs samples, the browser decodes the
 whole recording. Spectrogram tiles limit transform and cache memory for large recordings.
-See [decoding and memory](../audio-file/README.md#browser-decoding-and-memory).
+See
+[decoding and memory](https://github.com/sultaniman/spectral/blob/main/packages/audio-file/README.md#browser-decoding-and-memory).

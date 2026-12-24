@@ -7,9 +7,9 @@
 | A React or Solid app                               | [React](react-integration.md) or [Solid](solid-integration.md)              |
 | An audio source that exposes bounded reads         | [Worker analysis](../packages/workers/README.md#analyze-a-source-in-chunks) |
 
-Spectral packages are private workspace dependencies. In your app's `package.json`, list
-the Spectral packages you import with version `workspace:*`. Run `pnpm install` and
-`pnpm build` from the repository root.
+After npm publication, install the packages your app uses, for example
+`pnpm add @spectral/browser`. In this repository, use `workspace:*` dependencies and run
+`pnpm install` and `pnpm build` from the repository root.
 
 ## Mount browser tools without a framework
 

@@ -1,7 +1,14 @@
 {
   "name": "@spectral/render-svg",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "description": "SVG waveform and plot rendering for Spectral",
+  "license": "MIT",
+  "author": "Sultan Iman",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sultaniman/spectral.git",
+    "directory": "packages/render-svg"
+  },
   "type": "module",
   "exports": {
     ".": {

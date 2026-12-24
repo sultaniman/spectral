@@ -1,7 +1,14 @@
 {
   "name": "@spectral/annotations",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "description": "Annotation data, validation, and Web Annotation interchange for Spectral",
+  "license": "MIT",
+  "author": "Sultan Iman",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sultaniman/spectral.git",
+    "directory": "packages/annotations"
+  },
   "type": "module",
   "exports": {
     ".": {

@@ -1,7 +1,14 @@
 {
   "name": "@spectral/audio-file",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "description": "Browser audio file parsing and decoding for Spectral",
+  "license": "MIT",
+  "author": "Sultan Iman",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sultaniman/spectral.git",
+    "directory": "packages/audio-file"
+  },
   "type": "module",
   "exports": {
     ".": {

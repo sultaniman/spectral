@@ -1,7 +1,14 @@
 {
   "name": "@spectral/core",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "description": "Browser-compatible audio analysis, spectrograms, and acoustic features",
+  "license": "MIT",
+  "author": "Sultan Iman",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sultaniman/spectral.git",
+    "directory": "packages/core"
+  },
   "type": "module",
   "exports": {
     ".": {

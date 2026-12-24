@@ -1,5 +1,7 @@
 # @spectral/workers
 
+Install with `pnpm add @spectral/workers`.
+
 Run analysis in a browser worker. Use an executor for a controller, or use a standalone
 analyzer for results such as STFT, MFCC, acoustic features, or waveforms.
 
@@ -47,7 +49,7 @@ For results that aren't spectrograms, call `createWorkerAnalyzer()` and then
 `analyzer.analyze(pcm, plan, { signal, reportProgress })`. An analyzer runs one job at a
 time. Dispose it when finished. Worker requests copy samples before transfer, so the
 original PCM stays usable. The returned result buffers belong to the caller.
-[Worker lifecycle](../../docs/adr/web-worker-analysis.md)
+[Worker lifecycle](https://github.com/sultaniman/spectral/blob/main/docs/adr/web-worker-analysis.md)
 
 ## Analyze a source in chunks
 
@@ -70,7 +72,7 @@ export function analyzeChunks(source: AudioSource, signal: AbortSignal) {
 Consume the blocks with `for await...of`. To analyze only a known interval on a seekable
 source, set `startFrame` and `endFrame` in analysis frames. The end is exclusive. Keep
 only the blocks you need. A source wrapped around in-memory PCM still retains that PCM.
-[Chunking and memory bounds](../../docs/adr/chunked-stft-and-incremental-analysis.md)
+[Chunking and memory bounds](https://github.com/sultaniman/spectral/blob/main/docs/adr/chunked-stft-and-incremental-analysis.md)
 
 ## Compute spectrogram tiles as the view moves
 
@@ -94,14 +96,15 @@ The controller requests detail as the viewport changes. Read `snapshot.tiled.mod
 cached tiles and the optional overview. `query` and `valueAt` return exact values, or
 `undefined` if the data is missing. Use `displayValueAt` in an overview-aware renderer.
 Use `refreshTiledAnalysis()` to retry the current viewport.
-[Tile cache](../../docs/adr/viewport-driven-tile-cache.md)
+[Tile cache](https://github.com/sultaniman/spectral/blob/main/docs/adr/viewport-driven-tile-cache.md)
 
 ## Build a waveform envelope
 
 Call `extractWaveformEnvelope(source, { bucketCount: 2_048 }, { signal })` with PCM or a
 known-length source. Each bucket contains the channel minimum and maximum. The built-in
 waveform uses this worker unless you supply an envelope or loader.
-[Worker reductions](../../docs/adr/worker-reductions.md)
+[Worker reductions](https://github.com/sultaniman/spectral/blob/main/docs/adr/worker-reductions.md)
 
 Worker adapters accept `onPerformance` for job time and transfer sizes. For render and
-cache measurements, see the [browser benchmark](../../apps/benchmarks/README.md).
+cache measurements, see the
+[browser benchmark](https://github.com/sultaniman/spectral/blob/main/apps/benchmarks/README.md).

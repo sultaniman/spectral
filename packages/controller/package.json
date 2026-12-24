@@ -1,7 +1,14 @@
 {
   "name": "@spectral/controller",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "description": "Shared state and analysis coordination for Spectral visualizations",
+  "license": "MIT",
+  "author": "Sultan Iman",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sultaniman/spectral.git",
+    "directory": "packages/controller"
+  },
   "type": "module",
   "exports": {
     ".": {

@@ -52,9 +52,9 @@ state supplied by your app and can render on their own.
 For live previews, turn valid drafts into temporary records and call
 `controller.setAnnotationPreview`. Clear the preview when you close the editor. Examples
 of both adapters are in the
-[standalone annotation tests](../../tests/browser/standalone-annotations.spec.ts). To play
-saved intervals or jump to markers, wire the
-[annotation playback callbacks](../player/README.md#annotation-playback).
+[standalone annotation tests](https://github.com/sultaniman/spectral/blob/main/tests/browser/standalone-annotations.spec.ts).
+To play saved intervals or jump to markers, wire the
+[annotation playback callbacks](https://github.com/sultaniman/spectral/blob/main/packages/player/README.md#annotation-playback).
 
 ## Import or export a collection
 
@@ -67,6 +67,8 @@ Collections can include an embedded first page. Resolve linked pages in your app
 importing them. To export a collection, pass `id`, `pageId`, and an array of native or
 imported records as `items` to `exportWebAnnotationCollection`.
 
-See the [annotation vocabulary](../../docs/specs/annotation-vocabulary.md) and
-[interoperability decision](../../docs/adr/web-annotation-interoperability.md) for
-selectors, legacy namespaces, and round trips.
+See the
+[annotation vocabulary](https://github.com/sultaniman/spectral/blob/main/docs/specs/annotation-vocabulary.md)
+and
+[interoperability decision](https://github.com/sultaniman/spectral/blob/main/docs/adr/web-annotation-interoperability.md)
+for selectors, legacy namespaces, and round trips.

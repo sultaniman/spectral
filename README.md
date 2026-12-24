@@ -53,5 +53,5 @@ recording, use the [speech fixture](validation/audio/speech-libri1.wav).
   [product specification](docs/specs/spectral-product-and-technical-spec.md) explain the
   design and planned work.
 
-Spectral packages are private. Add them to apps in this pnpm workspace with `workspace:*`
-in the app's `package.json`.
+Spectral packages are being prepared for npm. In this pnpm workspace, add them to apps
+with `workspace:*` in the app's `package.json`.

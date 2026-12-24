@@ -343,6 +343,13 @@ importers:
       '@spectral/controller':
         specifier: workspace:*
         version: link:../controller
+    devDependencies:
+      '@spectral/annotations':
+        specifier: workspace:*
+        version: link:../annotations
+      '@spectral/core':
+        specifier: workspace:*
+        version: link:../core
 
   packages/react:
     dependencies:

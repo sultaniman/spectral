@@ -1,8 +1,11 @@
 # @spectral/render-svg
 
+Install with `pnpm add @spectral/render-svg`.
+
 Draw waveforms, axes, cursors, selections, and annotations into SVG elements your app
-owns. Use [the viewer package](../viewer/README.md) to mount a complete plot with those
-parts.
+owns. Use
+[the viewer package](https://github.com/sultaniman/spectral/blob/main/packages/viewer/README.md)
+to mount a complete plot with those parts.
 
 ## Draw a waveform
 
@@ -38,7 +41,8 @@ export function renderWaveform(
 Draw methods replace the target's children. Keep unrelated SVG content in a different
 element. Set `mode: 'signed'` to show negative and positive extrema. Use CSS `color` to
 style the bars. Redraw with the new time range and dimensions after a viewport or size
-change. [Waveform geometry](../../docs/adr/waveform-envelope-and-svg.md)
+change.
+[Waveform geometry](https://github.com/sultaniman/spectral/blob/main/docs/adr/waveform-envelope-and-svg.md)
 
 ## Draw axes
 
@@ -62,17 +66,17 @@ export function drawTimeAxis(group: SVGGElement) {
 
 Use `createFrequencyTicks` or `createAmplitudeTicks` for the vertical axis. Reuse the time
 ticks across plots that share the same horizontal scale.
-[Axis ticks and labels](../../docs/adr/axis-ticks-and-svg-labels.md)
+[Axis ticks and labels](https://github.com/sultaniman/spectral/blob/main/docs/adr/axis-ticks-and-svg-labels.md)
 
 ## Wire overlays and gestures
 
 Keep overlays in a pointer-transparent SVG over the plot. Give each layer its own group.
 
-| Layer      | Wire it up                                                                                                                                                                           | Runnable coverage                                                      |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| Cursor     | Bind the plot elements with `bindCursorInteraction`. Project cursor updates through current scales with `projectCursor` and draw with `drawCursor`.                                  | [Cursor example](../../tests/browser/cursor-interaction.spec.ts)       |
-| Selection  | Use `bindSelectionInteraction` with a mode and bounds for each plot. Handle preview, commit, clear, and cancel events. Project and draw with `projectSelection` and `drawSelection`. | [Selection example](../../tests/browser/selection-interaction.spec.ts) |
-| Annotation | Filter and project records with `projectAnnotation` for the current source, channel, and scales. Draw them with `drawAnnotations`. Set `interactive: true` for annotation targets.   | [Annotation example](../../tests/browser/annotations.spec.ts)          |
+| Layer      | Wire it up                                                                                                                                                                           | Runnable coverage                                                                                                 |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| Cursor     | Bind the plot elements with `bindCursorInteraction`. Project cursor updates through current scales with `projectCursor` and draw with `drawCursor`.                                  | [Cursor example](https://github.com/sultaniman/spectral/blob/main/tests/browser/cursor-interaction.spec.ts)       |
+| Selection  | Use `bindSelectionInteraction` with a mode and bounds for each plot. Handle preview, commit, clear, and cancel events. Project and draw with `projectSelection` and `drawSelection`. | [Selection example](https://github.com/sultaniman/spectral/blob/main/tests/browser/selection-interaction.spec.ts) |
+| Annotation | Filter and project records with `projectAnnotation` for the current source, channel, and scales. Draw them with `drawAnnotations`. Set `interactive: true` for annotation targets.   | [Annotation example](https://github.com/sultaniman/spectral/blob/main/tests/browser/annotations.spec.ts)          |
 
 Keep the current scales available to each binding after a resize or viewport change. Call
 the returned disposer when you remove the plot.

@@ -1,7 +1,14 @@
 {
   "name": "@spectral/solid",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "description": "Solid components and primitives for Spectral audio visualizations",
+  "license": "MIT",
+  "author": "Sultan Iman",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sultaniman/spectral.git",
+    "directory": "packages/solid"
+  },
   "type": "module",
   "exports": {
     ".": {

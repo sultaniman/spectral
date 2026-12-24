@@ -6,6 +6,10 @@ start with the [integration guide](../integration.md) or
 criteria, see the
 [product specification](../specs/spectral-product-and-technical-spec.md).
 
+## Project decisions
+
+- [MIT license](mit-license.md)
+
 ## Audio and numerical results
 
 - [Core package and batch STFT](core-and-stft.md)

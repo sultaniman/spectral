@@ -87,8 +87,7 @@ check one consumer, such as `pnpm validation:packages @spectral/solid`. All pack
 packed in either case so workspace dependencies can be resolved locally.
 
 The Solid package declares core and visualization because its generated declarations
-reference their types. Knip ignores those dependencies because their use appears in the
-generated files rather than the source imports it analyzes.
+reference their types.
 
 Pass a spec path to run one browser scenario, for example
 `pnpm test:browser tests/browser/browser-embed.spec.ts`. On Linux, CI adds `--with-deps`
@@ -131,6 +130,31 @@ Follow the [fixture generators](../validation/python/) and
 
 For performance measurements, use the
 [browser benchmark runner](../apps/benchmarks/README.md).
+
+## Prepare an npm release
+
+The initial release is prepared as version `0.1.0` of all libraries under `@spectral`.
+Create the npm organization and grant publisher access before releasing. From a clean
+working tree, run the workspace checks above, `pnpm validation:packages`,
+`pnpm test:browser`, and `pnpm audit --prod`. Review dependency licenses and notices,
+regenerate the numerical reports, and review the package payloads.
+
+After npm access is configured, preview the selected packages without uploading:
+
+```sh
+pnpm --recursive --filter './packages/*' publish --dry-run --access public
+```
+
+Review the versions and dependencies, then publish the release when ready:
+
+```sh
+pnpm --recursive --filter './packages/*' publish --access public
+```
+
+Verify the versions and dependency ranges on npm and install the published packages into a
+fresh consumer. Published npm versions cannot be overwritten; correct an incomplete or
+incorrect release with a new version and deprecate affected versions as appropriate.
+Configure Changesets before the next release to manage versions and changelogs.
 
 ## Troubleshooting
 
