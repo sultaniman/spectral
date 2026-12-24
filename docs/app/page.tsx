@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
+import { SpectralDemo, type DemoKind } from '../components/spectral-demo';
 import { assetPath } from '../lib/asset-path';
 import { siteNavigation } from '../lib/site-navigation';
 import styles from './home.module.css';
@@ -10,19 +11,28 @@ const demos = [
     title: 'Waveform + player',
     description: 'Scrub audio, select a time range, and loop it with linked playback.',
     href: '/docs/#try-the-waveform',
+    kind: 'waveform',
   },
   {
     title: 'Spectrogram',
     description: 'Zoom into a time–frequency region and audition the selected interval.',
     href: '/docs/spectrogram/#inspect-a-region',
+    kind: 'spectrogram',
+  },
+  {
+    title: 'Linked plots',
+    description: 'Combine a waveform and spectrogram with shared selection and playback.',
+    href: '/docs/concepts/#compose-linked-plots',
+    kind: 'composition',
   },
   {
     title: 'Annotations',
     description:
       'Label regions of a recording and export them as Web Annotation JSON-LD.',
     href: '/docs/annotations/#mark-a-region',
+    kind: 'annotations',
   },
-];
+] satisfies { title: string; description: string; href: string; kind: DemoKind }[];
 
 export default function HomePage() {
   return (
@@ -72,16 +82,17 @@ export default function HomePage() {
         </section>
 
         <section id="demos" className={styles.examples} aria-labelledby="demos-title">
-          <h2 id="demos-title">Try Spectral</h2>
-          <div className={styles.cards}>
-            {demos.map(({ title, description, href }) => (
-              <Link key={href} className={styles.card} href={href}>
-                <h3>{title}</h3>
-                <p>{description}</p>
-                <span className={styles.cardArrow} aria-hidden="true">
-                  →
-                </span>
-              </Link>
+          <h2 id="demos-title">Compose your audio tools</h2>
+          <div className={styles.examplesList}>
+            {demos.map(({ title, description, href, kind }) => (
+              <div key={kind} className={styles.example}>
+                <div className={styles.exampleDescription}>
+                  <h3>{title}</h3>
+                  <p>{description}</p>
+                  <Link href={href}>Explore the guide →</Link>
+                </div>
+                <SpectralDemo kind={kind} />
+              </div>
             ))}
           </div>
         </section>
