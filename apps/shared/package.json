@@ -10,6 +10,7 @@
     "./annotation-anchors": "./annotation-anchors.ts",
     "./annotation-popover.css": "./annotation-popover.css",
     "./demo-audio": "./demo-audio.ts",
+    "./standalone-player": "./standalone-player.ts",
     "./playground.css": "./playground.css",
     "./shell.module.css": "./shell.module.css",
     "./workspace.module.css": "./workspace.module.css",

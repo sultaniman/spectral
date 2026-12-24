@@ -1,7 +1,5 @@
 /** Compose standalone waveform and spectrogram player demonstrations. */
 import { createSignal, For, onSettled, Show, untrack } from 'solid-js';
-import { createController } from '@spectral/controller';
-import { createPlayer, connectPlayer } from '@spectral/player';
 import {
   Button,
   Checkbox,
@@ -12,12 +10,13 @@ import {
   SpectrogramViewer,
   WaveformViewer,
   createSpectralSelector,
-  usePlayer,
   PlotNavigation,
   useSpectralController,
 } from '@spectral/solid';
-import { defaultSpectrogramPlan } from '@spectral/playground-shared/demo-audio';
-import { createSourceSession } from '@spectral/playground-shared/source-session';
+import {
+  createStandalonePlayerSession,
+  type StandalonePlotKind,
+} from '@spectral/playground-shared/standalone-player';
 import {
   analysisStatus,
   channelLabel,
@@ -41,13 +40,14 @@ import {
 import styles from '@spectral/playground-shared/standalone.module.css';
 import workspaceStyles from '@spectral/playground-shared/workspace.module.css';
 
-type PlotKind = 'waveform' | 'spectrogram';
-
-/** Create the route-local source session and plot controls using the provided player and controller. */
-function PlayerDemo(props: { kind: PlotKind }) {
+/** Render plot controls against the route-owned standalone source session. */
+function PlayerDemo(props: {
+  kind: StandalonePlotKind;
+  session: ReturnType<typeof createStandalonePlayerSession>;
+}) {
   const kind = untrack(() => props.kind);
   const c = useSpectralController();
-  const p = usePlayer();
+  const sourceSession = untrack(() => props.session.sourceSession);
   const s = createSpectralSelector(selectWorkspaceLayout, sameSelection);
   const selectionPreview = createSpectralSelector(
     (snapshot) => snapshot.selectionPreview,
@@ -84,31 +84,6 @@ function PlayerDemo(props: { kind: PlotKind }) {
         : String(analysis.error)
       : '';
   };
-  const sourceSession = createSourceSession({
-    controller: c(),
-    player: p(),
-    mode: kind,
-    ...(isSpectrogram()
-      ? {
-          viewportOptions: (source) => {
-            const scale = frequencyScale();
-            const duration = source.frameCount / source.sampleRate;
-            return {
-              frequencyScale: scale,
-              ...(duration > 0 ? { timeBounds: { min: 0, max: duration } } : {}),
-              ...(scale === 'log'
-                ? {
-                    frequencyBounds: {
-                      min: source.sampleRate / defaultSpectrogramPlan.stft.fftSize,
-                      max: source.sampleRate / 2,
-                    },
-                  }
-                : {}),
-            };
-          },
-        }
-      : {}),
-  });
   const [sourceState, setSourceState] = createSignal(sourceSession.getSnapshot());
   const fileName = () => sourceState().fileName;
   const opening = () => sourceState().isOpening;
@@ -428,27 +403,16 @@ function PlayerDemo(props: { kind: PlotKind }) {
 }
 
 /** Mount a standalone player with either a waveform or spectrogram. */
-export function StandalonePlayer(props: { kind: PlotKind }) {
+export function StandalonePlayer(props: { kind: StandalonePlotKind }) {
   const kind = untrack(() => props.kind);
-  const controller = createController();
-  const player = createPlayer();
-  const disconnect = connectPlayer(player, controller, {
-    followPlayback: true,
-    followSelection: true,
-  });
+  const session = createStandalonePlayerSession(kind);
   onSettled(() => {
-    if (kind === 'spectrogram') controller.setColorMap('grayscale');
-
-    return () => {
-      disconnect();
-      player.dispose();
-      controller.dispose();
-    };
+    return session.dispose;
   });
   return (
-    <SpectralProvider controller={controller}>
-      <PlayerProvider player={player}>
-        <PlayerDemo kind={kind} />
+    <SpectralProvider controller={session.controller}>
+      <PlayerProvider player={session.player}>
+        <PlayerDemo kind={kind} session={session} />
       </PlayerProvider>
     </SpectralProvider>
   );

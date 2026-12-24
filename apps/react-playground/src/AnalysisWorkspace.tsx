@@ -23,7 +23,7 @@ import {
   type AnnotationInteractionOptions,
 } from '@spectral/react';
 import { createSourceSession } from '@spectral/playground-shared/source-session';
-import { createDemoAnnotations } from '@spectral/playground-shared/demo-audio';
+import { applyDemoAnnotations } from '@spectral/playground-shared/demo-audio';
 import { createAnnotationWorkspace } from '@spectral/playground-shared/annotation-workspace';
 import { createAnnotationAnchors } from '@spectral/playground-shared/annotation-anchors';
 import {
@@ -80,11 +80,7 @@ function createWorkspace(annotatedSample: boolean) {
     const { sourceId } = controller.getSnapshot();
     if (!annotatedSample || !sourceId || sourceSession.getSnapshot().error) return;
 
-    const annotations = createDemoAnnotations(sourceId);
-    controller.setAnnotations(annotations);
-    controller.setActiveAnnotation(
-      annotations.find(({ region }) => region.kind === 'time-frequency')?.id,
-    );
+    applyDemoAnnotations(controller, sourceId);
     annotationWorkspace.acceptCurrentCollection();
   }
 

@@ -4,6 +4,7 @@ import {
   createTextualBody,
   type Annotation,
 } from '@spectral/annotations';
+import type { SpectralController } from '@spectral/controller';
 import type { PcmSignal } from '@spectral/core';
 import type { SpectrogramAnalysisPlan } from '@spectral/workers';
 
@@ -27,7 +28,7 @@ export const defaultSpectrogramPlan = {
 } as const satisfies SpectrogramAnalysisPlan;
 
 /** Provide examples of each annotation region on the harmonic study. */
-export function createDemoAnnotations(source: string): Annotation[] {
+function createDemoAnnotations(source: string): Annotation[] {
   return [
     createAnnotation({
       id: 'urn:spectral:playground:annotation:first-note',
@@ -63,6 +64,18 @@ export function createDemoAnnotations(source: string): Annotation[] {
       color: '#A78BFA',
     }),
   ];
+}
+
+/** Install the sample annotations and activate their time-frequency example. */
+export function applyDemoAnnotations(
+  controller: SpectralController,
+  sourceId: string,
+): void {
+  const annotations = createDemoAnnotations(sourceId);
+  controller.setAnnotations(annotations);
+  controller.setActiveAnnotation(
+    annotations.find(({ region }) => region.kind === 'time-frequency')?.id,
+  );
 }
 
 /** A short deterministic stereo study with harmonics, glides and transients. */

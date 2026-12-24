@@ -22,7 +22,7 @@ import {
   type AnnotationInteractionOptions,
 } from '@spectral/solid';
 import { createSourceSession } from '@spectral/playground-shared/source-session';
-import { createDemoAnnotations } from '@spectral/playground-shared/demo-audio';
+import { applyDemoAnnotations } from '@spectral/playground-shared/demo-audio';
 import { createAnnotationWorkspace } from '@spectral/playground-shared/annotation-workspace';
 import { createAnnotationAnchors } from '@spectral/playground-shared/annotation-anchors';
 import {
@@ -177,11 +177,7 @@ function WorkspaceContent(props: {
 
     const sourceId = c().getSnapshot().sourceId;
     if (props.annotatedSample && sourceId && !sourceSession.getSnapshot().error) {
-      const annotations = createDemoAnnotations(sourceId);
-      c().setAnnotations(annotations);
-      c().setActiveAnnotation(
-        annotations.find(({ region }) => region.kind === 'time-frequency')?.id,
-      );
+      applyDemoAnnotations(c(), sourceId);
       annotationWorkspace.acceptCurrentCollection();
     }
   }
