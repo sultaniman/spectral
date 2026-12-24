@@ -31,6 +31,8 @@ export interface PlayerSnapshot {
   readonly loop: boolean;
   readonly playbackRange: PlaybackRange | undefined;
   readonly error: unknown;
+  /** A terminal media resource error; replacing the source is required to clear it. */
+  readonly sourceError?: MediaError;
   readonly disposed: boolean;
 }
 

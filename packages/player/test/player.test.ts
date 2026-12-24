@@ -115,6 +115,37 @@ describe('browser player', () => {
     player.dispose();
   });
 
+  it('treats native media failures as terminal until the source is replaced', async () => {
+    const { player, media } = setup();
+    player.setSource('/invalid.wav');
+    const sourceError = Object.assign(new Error('decode failed'), {
+      code: 3,
+    }) as MediaError;
+    media.error = sourceError;
+    media.dispatchEvent(new Event('error'));
+
+    expect(player.getSnapshot()).toMatchObject({
+      status: 'error',
+      error: sourceError,
+      sourceError,
+    });
+    await expect(player.play()).rejects.toBe(sourceError);
+    expect(media.play).not.toHaveBeenCalled();
+
+    player.setSource('/valid.wav');
+    expect(player.getSnapshot()).toMatchObject({
+      sourceError: undefined,
+      status: 'loading',
+    });
+    media.metadata(4);
+    await player.play();
+    expect(player.getSnapshot()).toMatchObject({
+      status: 'playing',
+      sourceError: undefined,
+    });
+    player.dispose();
+  });
+
   it('clamps a seek and handles natural completion and playback controls', async () => {
     const { player, media } = setup();
     player.setSource('/audio.wav');

@@ -65,6 +65,11 @@ export const PlayPauseButton = forwardRef<HTMLButtonElement, PlayPauseButtonProp
       Object.is,
       player,
     );
+    const sourceFailed = usePlayerSelector(
+      (s) => s.sourceError !== undefined,
+      Object.is,
+      player,
+    );
     const duration = usePlayerSelector((s) => s.durationSeconds, Object.is, player);
     const rangeUnavailable = isPlaybackRangeUnavailable(range, duration);
     const label = getPlayPauseLabel(playing, range);
@@ -74,7 +79,9 @@ export const PlayPauseButton = forwardRef<HTMLButtonElement, PlayPauseButtonProp
         {...props}
         ref={ref}
         type={type}
-        disabled={disabled || unavailable || (!playing && rangeUnavailable)}
+        disabled={
+          disabled || unavailable || sourceFailed || (!playing && rangeUnavailable)
+        }
         aria-label={getPlayerControlLabel(
           props['aria-label'],
           props['aria-labelledby'],

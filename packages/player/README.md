@@ -4,6 +4,9 @@ Browser transport for playback, seeking, volume, loops, and bounded time ranges.
 `connectPlayer` synchronizes playback with a controller. UI adapters can share control
 labels, formatting, and action policy through the package exports.
 
+`PlayerSnapshot.sourceError` identifies a media resource failure that requires replacing
+the source. A rejected `play()` call reports through `error` and can be retried.
+
 ```ts
 import { createPlayer, connectPlayer } from '@spectral/player';
 import { createController } from '@spectral/controller';

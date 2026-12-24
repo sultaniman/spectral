@@ -99,13 +99,23 @@ export function PlayPauseButton(props: PlayPauseButtonProps): JSX.Element {
     Object.is,
     player,
   );
+  const sourceFailed = createPlayerSelector(
+    (s) => s.sourceError !== undefined,
+    Object.is,
+    player,
+  );
   const duration = createPlayerSelector((s) => s.durationSeconds, Object.is, player);
   const rangeUnavailable = () => isPlaybackRangeUnavailable(local.range, duration());
   return (
     <button
       {...rest}
       type={local.type ?? 'button'}
-      disabled={local.disabled || unavailable() || (!playing() && rangeUnavailable())}
+      disabled={
+        local.disabled ||
+        sourceFailed() ||
+        unavailable() ||
+        (!playing() && rangeUnavailable())
+      }
       aria-labelledby={local['aria-labelledby']}
       aria-label={playerControlLabel(
         local['aria-label'],

@@ -84,8 +84,8 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
       !media.ended &&
       !media.error &&
       playbackError === undefined;
-    const error =
-      playbackError ?? (source !== undefined ? media.error : undefined) ?? undefined;
+    const sourceError = source !== undefined ? (media.error ?? undefined) : undefined;
+    const error = playbackError ?? sourceError;
     let status: PlayerStatus = 'paused';
 
     if (disposed) status = 'disposed';
@@ -115,6 +115,7 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
       loop,
       playbackRange,
       error,
+      sourceError,
       disposed,
     };
   }
@@ -296,6 +297,8 @@ export function createPlayer(options: PlayerOptions = {}): SpectralPlayer {
   async function play(): Promise<void> {
     active();
     if (source === undefined) throw new Error('A playback source is required');
+    if (media.error) throw media.error;
+
     const request = ++operation;
     playbackError = undefined;
     try {
