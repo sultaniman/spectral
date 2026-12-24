@@ -1,6 +1,6 @@
 /** Streams bounded blocks to a reduction worker with cancellation. */
 
-import { createWaveformBucketEdges, matchesPrecision } from '@spectral/core';
+import { createWaveformBucketEdges, matchesPrecision } from '@spectrals/core';
 import { copyPcmForTransfer, resultTransferables } from './transfer.js';
 import type { WorkerPerformanceSample } from './client.js';
 import { ANALYSIS_WORKER_PROTOCOL_VERSION } from './protocol.js';

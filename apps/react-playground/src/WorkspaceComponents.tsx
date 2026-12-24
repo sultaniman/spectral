@@ -19,8 +19,8 @@ import {
   useSpectralSelector,
   type WaveformStyle,
   type AnnotationInteractionOptions,
-} from '@spectral/react';
-import { defaultSpectrogramPlan } from '@spectral/playground-shared/demo-audio';
+} from '@spectrals/react';
+import { defaultSpectrogramPlan } from '@spectrals/playground-shared/demo-audio';
 import {
   channelLabel,
   displayChannelCount,
@@ -31,10 +31,10 @@ import {
   spectrumChart,
   spectrumProfile,
   type ScaleVisibility,
-} from '@spectral/playground-shared/workspace';
-import workspaceStyles from '@spectral/playground-shared/workspace.module.css';
-import inspectorStyles from '@spectral/playground-shared/inspector.module.css';
-import type { AnnotationAnchors } from '@spectral/playground-shared/annotation-anchors';
+} from '@spectrals/playground-shared/workspace';
+import workspaceStyles from '@spectrals/playground-shared/workspace.module.css';
+import inspectorStyles from '@spectrals/playground-shared/inspector.module.css';
+import type { AnnotationAnchors } from '@spectrals/playground-shared/annotation-anchors';
 import { AnnotationPlotAnchor } from './AnnotationWorkspace.js';
 
 /** Render a frequency profile at the current cursor or viewport midpoint. */

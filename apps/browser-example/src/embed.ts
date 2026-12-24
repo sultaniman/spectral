@@ -3,8 +3,8 @@ import {
   mountPlayer,
   mountSpectrogram,
   mountWaveform,
-} from '@spectral/browser';
-import '@spectral/browser/styles.css';
+} from '@spectrals/browser';
+import '@spectrals/browser/styles.css';
 
 const session = createBrowserSession();
 const lifetime = new AbortController();

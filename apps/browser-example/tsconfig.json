@@ -3,7 +3,7 @@
   "compilerOptions": {
     "types": ["vite/client"],
     "paths": {
-      "@spectral/*": ["../../packages/*/src/index.ts"]
+      "@spectrals/*": ["../../packages/*/src/index.ts"]
     }
   },
   "include": ["src"]

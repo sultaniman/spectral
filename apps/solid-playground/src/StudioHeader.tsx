@@ -1,14 +1,14 @@
 /** Render the shared Solid studio header, source actions, theme, and navigation. */
 import { createSignal, For } from 'solid-js';
 import { Link } from '@tanstack/solid-router';
-import { Button, Select } from '@spectral/solid';
-import shell from '@spectral/playground-shared/shell.module.css';
+import { Button, Select } from '@spectrals/solid';
+import shell from '@spectrals/playground-shared/shell.module.css';
 import {
   applyWorkspaceTheme,
   formatFrequency,
   workspaceThemeOptions,
   type WorkspaceTheme,
-} from '@spectral/playground-shared/workspace';
+} from '@spectrals/playground-shared/workspace';
 import { OpenUrlControl } from './OpenUrlControl.js';
 
 /** Render source metadata and actions registered by the active route. */

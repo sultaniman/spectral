@@ -42,7 +42,7 @@ try {
     await page.route(`${origin}/`, (route) =>
       route.fulfill({
         contentType: 'text/html',
-        body: '<!doctype html><script type="importmap">{"imports":{"@spectral/core":"/core.js","@spectral/annotations":"/annotations.js","@spectral/visualization":"/visualization.js","@spectral/render-canvas":"/render-canvas.js","@spectral/render-svg":"/render-svg.js","@spectral/workers":"/workers.js"}}</script><div id="spectrogram" style="width:960px;height:400px"></div><div id="waveform" style="width:960px;height:150px"></div>',
+        body: '<!doctype html><script type="importmap">{"imports":{"@spectrals/core":"/core.js","@spectrals/annotations":"/annotations.js","@spectrals/visualization":"/visualization.js","@spectrals/render-canvas":"/render-canvas.js","@spectrals/render-svg":"/render-svg.js","@spectrals/workers":"/workers.js"}}</script><div id="spectrogram" style="width:960px;height:400px"></div><div id="waveform" style="width:960px;height:150px"></div>',
       }),
     );
     for (const name of [

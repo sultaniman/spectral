@@ -4,7 +4,7 @@ import {
   createWaveformBucketEdges,
   validatePcm,
   type WaveformEnvelopeResult,
-} from '@spectral/core';
+} from '@spectrals/core';
 import { executeAnalysis } from './execute.js';
 import type {
   ReductionBlock,
@@ -102,7 +102,7 @@ export function createReductionKernel<S extends ReductionSpec>(
     channels: Array.from({ length: spec.channelCount }, () =>
       spec.precision === 'float32' ? new Float32Array(0) : new Float64Array(0),
     ),
-  } as import('@spectral/core').PcmSignal);
+  } as import('@spectrals/core').PcmSignal);
 
   const count = Math.min(spec.bucketCount, spec.endFrame - spec.startFrame);
   const Samples = spec.precision === 'float32' ? Float32Array : Float64Array;

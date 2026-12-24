@@ -1,7 +1,7 @@
 /** Tests for workers reduction kernel behavior. */
 
 import { describe, expect, it } from 'vitest';
-import { waveformEnvelope, type PcmSignal } from '@spectral/core';
+import { waveformEnvelope, type PcmSignal } from '@spectrals/core';
 import { executeAnalysis } from '../src/execute.js';
 import { createReductionKernel } from '../src/reduction-kernel.js';
 

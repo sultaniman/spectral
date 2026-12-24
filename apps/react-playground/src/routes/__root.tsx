@@ -1,5 +1,5 @@
 import { createRootRoute, Link } from '@tanstack/react-router';
-import styles from '@spectral/playground-shared/standalone.module.css';
+import styles from '@spectrals/playground-shared/standalone.module.css';
 import { StudioLayout } from '../StudioLayout.js';
 
 function NotFound() {

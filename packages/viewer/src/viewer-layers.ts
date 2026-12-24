@@ -6,7 +6,7 @@ import {
   drawCursor,
   drawSelection,
   drawSelectionHandles,
-} from '@spectral/render-svg';
+} from '@spectrals/render-svg';
 import {
   annotationSelection,
   createAmplitudeTicks,
@@ -16,7 +16,7 @@ import {
   projectCursor,
   projectSelection,
   projectSelectionHandles,
-} from '@spectral/visualization';
+} from '@spectrals/visualization';
 import type { PlotSnapshot } from './plot.js';
 import type { ViewerPart } from './viewer-root.js';
 

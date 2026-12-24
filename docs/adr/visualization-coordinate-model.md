@@ -4,7 +4,7 @@
 
 ## Decision
 
-Use the private `@spectral/visualization` workspace package for axis geometry, scale
+Use the private `@spectrals/visualization` workspace package for axis geometry, scale
 mappings, and spectral readouts. It borrows dense scalar STFT or Mel power and decibel
 results from core. Both built-in renderers and custom React, Solid, or headless clients
 use these public operations.

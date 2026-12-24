@@ -9,12 +9,12 @@ import {
   untrack,
   type Accessor,
 } from 'solid-js';
-import type { ControllerSnapshot, SpectralController } from '@spectral/controller';
+import type { ControllerSnapshot, SpectralController } from '@spectrals/controller';
 import {
   mountSpectrogram,
   mountWaveform,
   type WaveformViewerOptions,
-} from '@spectral/viewer';
+} from '@spectrals/viewer';
 
 const ControllerContext = createContext<Accessor<SpectralController> | null>(null);
 

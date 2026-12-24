@@ -8,13 +8,13 @@ import {
   useSyncExternalStore,
 } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import type { ControllerSnapshot, SpectralController } from '@spectral/controller';
-import { mountSpectrogram, mountWaveform } from '@spectral/viewer';
+import type { ControllerSnapshot, SpectralController } from '@spectrals/controller';
+import { mountSpectrogram, mountWaveform } from '@spectrals/viewer';
 import type {
   PlotAxisVisibility,
   PlotDisplayOverrides,
   WaveformViewerOptions,
-} from '@spectral/viewer';
+} from '@spectrals/viewer';
 import { useExternalSelector } from './selector.js';
 
 const ControllerContext = createContext<SpectralController | undefined>(undefined);

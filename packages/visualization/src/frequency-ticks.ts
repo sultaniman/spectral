@@ -1,6 +1,6 @@
 /** Selects frequency ticks for linear, logarithmic, and Mel scales. */
 
-import { frequencyToMel, melToFrequency } from '@spectral/core';
+import { frequencyToMel, melToFrequency } from '@spectrals/core';
 import {
   createFrequencyScale,
   type CoordinateScale,

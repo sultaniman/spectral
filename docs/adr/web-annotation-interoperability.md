@@ -5,7 +5,7 @@
 ## Decision
 
 Implement the native annotation model and a compact Web Annotation JSON-LD adapter in the
-private, dependency-free `@spectral/annotations` package. Annotations reference an audio
+private, dependency-free `@spectrals/annotations` package. Annotations reference an audio
 source IRI and use physical time and frequency coordinates. The visualization package
 projects native annotations into view geometry, and the SVG package draws persistent
 overlay groups.

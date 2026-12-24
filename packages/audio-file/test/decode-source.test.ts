@@ -1,6 +1,6 @@
 /** @file Verifies decode source behavior and contracts. */
 
-import { validatePcm, type PcmSignal } from '@spectral/core';
+import { validatePcm, type PcmSignal } from '@spectrals/core';
 import { describe, expect, it, vi } from 'vitest';
 import { decodeAudio, getBrowserAudioCapabilities } from '../src/decode.js';
 import { createPcmSource } from '../src/pcm-source.js';

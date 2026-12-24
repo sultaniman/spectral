@@ -4,7 +4,7 @@ import { createElement, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { WaveformViewer } from '../../../packages/react/src/bindings.js';
-import { state } from '@spectral/viewer';
+import { state } from '@spectrals/viewer';
 
 /** Exercise viewer mounting, option forwarding, controller replacement, and Strict Mode cleanup. */
 export async function run() {

@@ -118,7 +118,7 @@ test.beforeEach(async ({ page }) => {
   await page.route(`${origin}/`, (route) =>
     route.fulfill({
       contentType: 'text/html',
-      body: '<!doctype html><script type="importmap">{"imports":{"@spectral/core":"/core.js"}}</script>',
+      body: '<!doctype html><script type="importmap">{"imports":{"@spectrals/core":"/core.js"}}</script>',
     }),
   );
 

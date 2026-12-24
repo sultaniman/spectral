@@ -12,11 +12,11 @@ import {
   createSpectralSelector,
   PlotNavigation,
   useSpectralController,
-} from '@spectral/solid';
+} from '@spectrals/solid';
 import {
   createStandalonePlayerSession,
   type StandalonePlotKind,
-} from '@spectral/playground-shared/standalone-player';
+} from '@spectrals/playground-shared/standalone-player';
 import {
   analysisStatus,
   channelLabel,
@@ -29,16 +29,16 @@ import {
   setDisplayRange,
   setFrequencyScale,
   sourceChannelCount,
-} from '@spectral/playground-shared/workspace';
+} from '@spectrals/playground-shared/workspace';
 import { PlayerControls } from './PlayerControls.js';
 import { useStudioHeader } from './studio-layout.js';
 import {
   waveformPresetOptions,
   waveformPresets,
   type WaveformPreset,
-} from '@spectral/playground-shared/waveform-presets';
-import styles from '@spectral/playground-shared/standalone.module.css';
-import workspaceStyles from '@spectral/playground-shared/workspace.module.css';
+} from '@spectrals/playground-shared/waveform-presets';
+import styles from '@spectrals/playground-shared/standalone.module.css';
+import workspaceStyles from '@spectrals/playground-shared/workspace.module.css';
 
 /** Render plot controls against the route-owned standalone source session. */
 function PlayerDemo(props: {

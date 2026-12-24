@@ -1,6 +1,6 @@
 /** Projects controller analysis state into a lightweight resource and actions. */
 
-import type { SpectrogramData, SpectrogramReadModel } from '@spectral/visualization';
+import type { SpectrogramData, SpectrogramReadModel } from '@spectrals/visualization';
 import type { TileCoverage } from './tile-request-plan.js';
 import type { TiledAnalysisOptions, TiledAnalysisSnapshot } from './tiled-analysis.js';
 import type {

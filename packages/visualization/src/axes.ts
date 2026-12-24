@@ -1,6 +1,6 @@
 /** Constructs time and frequency cell axes from analysis metadata. */
 
-import { matchesPrecision, type UniformAxis } from '@spectral/core';
+import { matchesPrecision, type UniformAxis } from '@spectrals/core';
 import type { NumericRange } from './ranges.js';
 
 /** Axis coordinates, cell boundaries, and coordinate-to-index lookup in the stated unit. */

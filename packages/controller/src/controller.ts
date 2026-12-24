@@ -1,6 +1,6 @@
 /** Coordinates source, analysis, display, and interaction state for linked views. */
 
-import type { Annotation } from '@spectral/annotations';
+import type { Annotation } from '@spectrals/annotations';
 import {
   createColorMap,
   type BuiltinColorMapName,
@@ -14,7 +14,7 @@ import {
   type SpectrogramData,
   type Viewport,
   type ViewportOptions,
-} from '@spectral/visualization';
+} from '@spectrals/visualization';
 import { createAnalysisRunner } from './analysis.js';
 import { createTiledAnalysisSession } from './tiled-analysis.js';
 import type { TiledAnalysisOptions } from './tiled-analysis.js';

@@ -1,6 +1,6 @@
 /** Compose Solid transport controls against the shared player context. */
 import { Show } from 'solid-js';
-import type { PlaybackRange } from '@spectral/player';
+import type { PlaybackRange } from '@spectrals/player';
 import {
   createPlayerSelector,
   CurrentTime,
@@ -13,9 +13,9 @@ import {
   SeekSlider,
   StopButton,
   VolumeSlider,
-} from '@spectral/solid';
-import { formatClock } from '@spectral/playground-shared/workspace';
-import styles from '@spectral/playground-shared/player.module.css';
+} from '@spectrals/solid';
+import { formatClock } from '@spectrals/playground-shared/workspace';
+import styles from '@spectrals/playground-shared/player.module.css';
 
 /** Render playback controls with optional embedded styling and selection range. */
 export function PlayerControls(props: { embedded?: boolean; selection?: PlaybackRange }) {

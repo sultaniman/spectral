@@ -12,7 +12,7 @@ test('shares committed and preview selections across differently sized plots', a
     route.fulfill({
       contentType: 'text/html',
       body: `<!doctype html>
-      <script type="importmap">{"imports":{"@spectral/core":"/core.js","@spectral/annotations":"/annotations.js","@spectral/visualization":"/visualization.js"}}</script>
+      <script type="importmap">{"imports":{"@spectrals/core":"/core.js","@spectrals/annotations":"/annotations.js","@spectrals/visualization":"/visualization.js"}}</script>
       <style>body { margin-left: 32px } .panel { position: relative; height: 100px } .overlay { position: absolute; inset: 0; pointer-events: none }</style>
       <div class="panel" style="width:200px"><canvas id="spectrum" width="400" height="200" style="width:200px;height:100px"></canvas><svg class="overlay" width="200" height="100"><g id="s-committed"></g><g id="s-preview"></g><g id="cursor"></g></svg></div>
       <div class="panel" style="width:400px"><svg id="wave" width="400" height="100"></svg><svg class="overlay" width="400" height="100"><g id="w-committed"></g><g id="w-preview"></g></svg></div>
@@ -262,7 +262,7 @@ test('routes optional annotation taps and resize gestures without changing the o
     route.fulfill({
       contentType: 'text/html',
       body: `<!doctype html>
-      <script type="importmap">{"imports":{"@spectral/core":"/core.js","@spectral/annotations":"/annotations.js","@spectral/visualization":"/visualization.js"}}</script>
+      <script type="importmap">{"imports":{"@spectrals/core":"/core.js","@spectrals/annotations":"/annotations.js","@spectrals/visualization":"/visualization.js"}}</script>
       <div id="plot" style="position:relative;width:200px;height:100px;touch-action:none">
         <div id="annotation" style="position:absolute;left:40px;width:60px;height:100%"></div>
         <div id="handle" style="position:absolute;left:96px;top:46px;width:8px;height:8px"></div>

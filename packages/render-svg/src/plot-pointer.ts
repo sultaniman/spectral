@@ -1,6 +1,6 @@
 /** Maps client pointer positions to plot coordinates for SVG interactions. */
 
-import type { CursorScales, PositionRange } from '@spectral/visualization';
+import type { CursorScales, PositionRange } from '@spectrals/visualization';
 import type { CursorPlot } from './cursor.js';
 
 /** Require distinct plot elements and nonempty, unique view identifiers. */

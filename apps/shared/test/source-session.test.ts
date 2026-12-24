@@ -1,16 +1,16 @@
 /** Exercise source replacement, disposal, and notification races in the shared session. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createController } from '@spectral/controller';
-import type { PcmSignal } from '@spectral/core';
-import type { SpectralPlayer } from '@spectral/player';
+import { createController } from '@spectrals/controller';
+import type { PcmSignal } from '@spectrals/core';
+import type { SpectralPlayer } from '@spectrals/player';
 import { createSourceSession, type SourceSessionOptions } from '../source-session.js';
 
 const mocks = vi.hoisted(() => ({ decode: vi.fn(), executor: vi.fn(() => vi.fn()) }));
-vi.mock('@spectral/audio-file', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@spectral/audio-file')>()),
+vi.mock('@spectrals/audio-file', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@spectrals/audio-file')>()),
   decodeAudio: mocks.decode,
 }));
-vi.mock('@spectral/workers', () => ({
+vi.mock('@spectrals/workers', () => ({
   createWorkerAnalysisExecutor: mocks.executor,
   createWorkerTiledAnalysisProvider: vi.fn(),
 }));

@@ -4,7 +4,7 @@ import type {
   ControllerSnapshot,
   PlaybackState,
   SpectralController,
-} from '@spectral/controller';
+} from '@spectrals/controller';
 import type { PlaybackRange, SpectralPlayer } from './types.js';
 import { boundPlaybackRange, samePlaybackRange } from './playback-range.js';
 

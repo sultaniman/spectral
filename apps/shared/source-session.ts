@@ -1,8 +1,8 @@
 /** Coordinate decoded analysis and encoded playback sources across replacement requests. */
-import { decodeAudio } from '@spectral/audio-file';
-import type { SpectralController } from '@spectral/controller';
-import type { PcmSignal } from '@spectral/core';
-import type { SpectralPlayer } from '@spectral/player';
+import { decodeAudio } from '@spectrals/audio-file';
+import type { SpectralController } from '@spectrals/controller';
+import type { PcmSignal } from '@spectrals/core';
+import type { SpectralPlayer } from '@spectrals/player';
 import { installSourceAndViewport, startPlaygroundAnalysis } from './analysis.js';
 import { createDemoPcm } from './demo-audio.js';
 import { createDemoWave } from './playback.js';

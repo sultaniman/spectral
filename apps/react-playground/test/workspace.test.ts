@@ -1,7 +1,7 @@
 /** Verify shared workspace selectors and spectrum readout behavior. */
-import { createController } from '@spectral/controller';
-import { powerSpectrogram, stft } from '@spectral/core';
-import { createTiledSpectrogramModel } from '@spectral/visualization';
+import { createController } from '@spectrals/controller';
+import { powerSpectrogram, stft } from '@spectrals/core';
+import { createTiledSpectrogramModel } from '@spectrals/visualization';
 import { describe, expect, it, vi } from 'vitest';
 import {
   displayControls,

@@ -3,7 +3,7 @@ import type {
   AnalysisState,
   ControllerSnapshot,
   SpectralController,
-} from '@spectral/controller';
+} from '@spectrals/controller';
 
 const millisecondsPerSecond = 1000;
 const millisecondsPerMinute = 60 * millisecondsPerSecond;

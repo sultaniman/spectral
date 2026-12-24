@@ -22,7 +22,7 @@ import type {
   SpectralFluxResult,
   SpectralRolloffResult,
   WaveformEnvelopeResult,
-} from '@spectral/core';
+} from '@spectrals/core';
 
 type Execution = { readonly execution?: StftExecutionOptions };
 /** Describe an analysis plan producing spectrogram data. */

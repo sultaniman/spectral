@@ -1,5 +1,5 @@
 {
-  "name": "@spectral/render-svg",
+  "name": "@spectrals/render-svg",
   "version": "0.1.0",
   "description": "SVG waveform and plot rendering for Spectral",
   "license": "MIT",
@@ -17,8 +17,8 @@
     }
   },
   "dependencies": {
-    "@spectral/core": "workspace:*",
-    "@spectral/visualization": "workspace:*"
+    "@spectrals/core": "workspace:*",
+    "@spectrals/visualization": "workspace:*"
   },
   "scripts": {
     "build": "tsup src/index.ts --format esm --target es2022 --platform browser --dts --clean",

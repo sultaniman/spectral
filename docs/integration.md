@@ -8,12 +8,12 @@
 | An audio source that exposes bounded reads         | [Worker analysis](../packages/workers/README.md#analyze-a-source-in-chunks) |
 
 After npm publication, install the packages your app uses, for example
-`pnpm add @spectral/browser`. In this repository, use `workspace:*` dependencies and run
+`pnpm add @spectrals/browser`. In this repository, use `workspace:*` dependencies and run
 `pnpm install` and `pnpm build` from the repository root.
 
 ## Mount browser tools without a framework
 
-Add `@spectral/browser`. Put these elements on your page.
+Add `@spectrals/browser`. Put these elements on your page.
 
 ```html
 <label>Audio file <input id="audio-file" type="file" accept="audio/*" /></label>
@@ -24,8 +24,8 @@ Add `@spectral/browser`. Put these elements on your page.
 Run this code after the elements exist.
 
 ```ts
-import { createBrowserSession, mountPlayer, mountWaveform } from '@spectral/browser';
-import '@spectral/browser/styles.css';
+import { createBrowserSession, mountPlayer, mountWaveform } from '@spectrals/browser';
+import '@spectrals/browser/styles.css';
 
 const session = createBrowserSession();
 const input = document.querySelector<HTMLInputElement>('#audio-file')!;
@@ -74,10 +74,10 @@ in memory. See
 
 ## Choose your own analysis plan
 
-Use `@spectral/controller` with `@spectral/workers` when you need to supply decoded
+Use `@spectrals/controller` with `@spectrals/workers` when you need to supply decoded
 samples or choose the transform settings. Set the source with `controller.setSource` and
 run the executor with `controller.analyze`. To add synchronized playback, pass the
-matching encoded recording to `@spectral/player` and connect it to the controller. See
+matching encoded recording to `@spectrals/player` and connect it to the controller. See
 [worker analysis](../packages/workers/README.md#analyze-decoded-samples) and
 [playback](../packages/player/README.md).
 

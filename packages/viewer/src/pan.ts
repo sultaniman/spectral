@@ -1,6 +1,6 @@
 /** Binds pointer-driven plot panning to shared navigation. */
 
-import type { SpectralController } from '@spectral/controller';
+import type { SpectralController } from '@spectrals/controller';
 import type { PlotKind } from './plot.js';
 
 /** Choose primary-pointer selection (Ctrl or Meta temporarily pans) or panning. */

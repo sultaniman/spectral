@@ -1,7 +1,7 @@
 /** @file Seekable source adapter over in-memory planar PCM. */
 
-import { validatePcm } from '@spectral/core';
-import type { AudioChunk, AudioSource, PcmSamples, PcmSignal } from '@spectral/core';
+import { validatePcm } from '@spectrals/core';
+import type { AudioChunk, AudioSource, PcmSamples, PcmSignal } from '@spectrals/core';
 
 /** Build a range reader that copies samples into fresh channel buffers. */
 function createReader<T extends PcmSamples>(

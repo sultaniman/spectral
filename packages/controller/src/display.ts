@@ -7,7 +7,7 @@ import {
   createLinearScale,
   createSpectrogramModel,
   createViewportModel,
-} from '@spectral/visualization';
+} from '@spectrals/visualization';
 import type {
   IntensityMapper,
   IntensityMappingOptions,
@@ -17,7 +17,7 @@ import type {
   ViewportAxes,
   ViewportModel,
   ViewportOptions,
-} from '@spectral/visualization';
+} from '@spectrals/visualization';
 import type { ControllerDisplay, ControllerSnapshot } from './types.js';
 import { sourceChannelCount } from './source.js';
 import { reconcileTimeRange } from './timeline.js';

@@ -1,4 +1,4 @@
-import { melSpectrogram, powerSpectrogram, stft } from '@spectral/core';
+import { melSpectrogram, powerSpectrogram, stft } from '@spectrals/core';
 
 const sampleRate = 16_000;
 const testFrequencyHz = 1_000;

@@ -1,6 +1,6 @@
 /** Validates source metadata for controller state. */
 
-import { validateAudioSource, validatePcm } from '@spectral/core';
+import { validateAudioSource, validatePcm } from '@spectrals/core';
 import type { ControllerSource } from './types.js';
 
 /** Read the channel count from either supported source form. */

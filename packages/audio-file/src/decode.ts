@@ -1,6 +1,6 @@
 /** @file Browser capability hints and Web Audio decoding. */
 
-import type { PcmSignal } from '@spectral/core';
+import type { PcmSignal } from '@spectrals/core';
 import { AudioFileError } from './errors.js';
 
 /** Browser availability and format support hints, not decoding guarantees. */

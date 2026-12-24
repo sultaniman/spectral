@@ -1,5 +1,5 @@
 {
-  "name": "@spectral/solid-playground",
+  "name": "@spectrals/solid-playground",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -12,10 +12,10 @@
   "dependencies": {
     "@solidjs/web": "catalog:",
     "@tanstack/solid-router": "catalog:",
-    "@spectral/controller": "workspace:*",
-    "@spectral/player": "workspace:*",
-    "@spectral/playground-shared": "workspace:*",
-    "@spectral/solid": "workspace:*",
+    "@spectrals/controller": "workspace:*",
+    "@spectrals/player": "workspace:*",
+    "@spectrals/playground-shared": "workspace:*",
+    "@spectrals/solid": "workspace:*",
     "solid-js": "catalog:"
   },
   "devDependencies": {

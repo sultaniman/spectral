@@ -1,6 +1,6 @@
 /** Runs cancellable dense analysis and publishes its lifecycle. */
 
-import type { SpectrogramData } from '@spectral/visualization';
+import type { SpectrogramData } from '@spectrals/visualization';
 import type { AnalysisExecutor, AnalysisState, ControllerSource } from './types.js';
 
 interface Task {

@@ -9,8 +9,8 @@ description: Configure plot layers, display mappings, gestures, controls, and re
 ## Plot options
 
 Apply these to `WaveformViewer`, `SpectrogramViewer`, `WaveformRoot`, or
-`SpectrogramRoot`. Direct DOM mounts from `@spectral/viewer` accept the same plot options.
-Full viewers mount the default layers. Roots mount only the registered layers.
+`SpectrogramRoot`. Direct DOM mounts from `@spectrals/viewer` accept the same plot
+options. Full viewers mount the default layers. Roots mount only the registered layers.
 
 | Option                           | Type or values                       | Effect                                                                                                |
 | -------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------- |
@@ -70,7 +70,7 @@ The browser session stores dB values. Pass this object as `display` to a spectro
 Replacing the map or intensity mapper recolors the existing data.
 
 ```ts
-import { createColorMap, createIntensityMapper } from '@spectral/visualization';
+import { createColorMap, createIntensityMapper } from '@spectrals/visualization';
 
 export const display = {
   colorMap: createColorMap([

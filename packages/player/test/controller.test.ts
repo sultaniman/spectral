@@ -1,8 +1,8 @@
 /** Tests for player controller behavior. */
 
 import { describe, expect, it } from 'vitest';
-import { createController } from '@spectral/controller';
-import { powerSpectrogram, stft, type PcmSignal } from '@spectral/core';
+import { createController } from '@spectrals/controller';
+import { powerSpectrogram, stft, type PcmSignal } from '@spectrals/core';
 import { createPlayer, connectPlayer } from '../src/index.js';
 import { FakeAudio } from './fake-audio.js';
 

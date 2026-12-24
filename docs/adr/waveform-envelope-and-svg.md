@@ -4,9 +4,9 @@
 
 ## Decision
 
-Extract signed per-channel PCM extrema in `@spectral/core`. Project them to bars in
-`@spectral/visualization` using the shared linear time scale. Render those bars in a
-caller-provided SVG with the private `@spectral/render-svg` package. Custom visuals can
+Extract signed per-channel PCM extrema in `@spectrals/core`. Project them to bars in
+`@spectrals/visualization` using the shared linear time scale. Render those bars in a
+caller-provided SVG with the private `@spectrals/render-svg` package. Custom visuals can
 consume either the numerical envelope or the projected bars.
 
 ## Context

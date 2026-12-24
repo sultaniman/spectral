@@ -1,5 +1,5 @@
 {
-  "name": "@spectral/audio-file",
+  "name": "@spectrals/audio-file",
   "version": "0.1.0",
   "description": "Browser audio file parsing and decoding for Spectral",
   "license": "MIT",
@@ -17,7 +17,7 @@
     }
   },
   "dependencies": {
-    "@spectral/core": "workspace:*"
+    "@spectrals/core": "workspace:*"
   },
   "scripts": {
     "build": "tsup src/index.ts --format esm --target es2022 --platform browser --dts --clean",

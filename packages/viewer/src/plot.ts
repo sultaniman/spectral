@@ -1,6 +1,6 @@
 /** Tracks plot geometry, local display overrides, and scheduled draws. */
 
-import type { ControllerSnapshot, SpectralController } from '@spectral/controller';
+import type { ControllerSnapshot, SpectralController } from '@spectrals/controller';
 import {
   createLinearScale,
   type ColorMap,
@@ -8,7 +8,7 @@ import {
   type CursorScales,
   type IntensityMapper,
   type NumericRange,
-} from '@spectral/visualization';
+} from '@spectrals/visualization';
 
 /** Distinguish waveform and spectrogram plots. */
 export type PlotKind = 'waveform' | 'spectrogram';

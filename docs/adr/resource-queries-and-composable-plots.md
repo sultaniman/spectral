@@ -10,7 +10,7 @@ mounting every built-in visual layer.
 
 ## Decision
 
-Expose `selectAnalysisResource` and `createAnalysisActions` from `@spectral/controller`.
+Expose `selectAnalysisResource` and `createAnalysisActions` from `@spectrals/controller`.
 The projection borrows the shared `SpectrogramReadModel` and, when available, the raw
 dense result. It distinguishes initial loading, active processing, visible refinement,
 background overview preparation, limited coverage, cancellation and errors. Cached data

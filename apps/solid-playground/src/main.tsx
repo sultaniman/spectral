@@ -2,8 +2,8 @@
 import { RouterProvider, createRouter } from '@tanstack/solid-router';
 import { render } from '@solidjs/web';
 import { routeTree } from './routeTree.gen.js';
-import '@spectral/solid/styles.css';
-import '@spectral/playground-shared/playground.css';
+import '@spectrals/solid/styles.css';
+import '@spectrals/playground-shared/playground.css';
 
 const router = createRouter({ routeTree, trailingSlash: 'never' });
 

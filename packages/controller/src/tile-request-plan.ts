@@ -1,6 +1,6 @@
 /** Plans visible tile requests and measures cache coverage and memory. */
 
-import type { IndexRange, SpectrogramData } from '@spectral/visualization';
+import type { IndexRange, SpectrogramData } from '@spectrals/visualization';
 
 /** Describe how much of a visible frame range has data. */
 export type TileCoverage = 'none' | 'partial' | 'complete';

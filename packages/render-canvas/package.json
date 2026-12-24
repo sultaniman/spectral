@@ -1,5 +1,5 @@
 {
-  "name": "@spectral/render-canvas",
+  "name": "@spectrals/render-canvas",
   "version": "0.1.0",
   "description": "Canvas 2D spectrogram rendering for Spectral",
   "license": "MIT",
@@ -17,10 +17,10 @@
     }
   },
   "dependencies": {
-    "@spectral/visualization": "workspace:*"
+    "@spectrals/visualization": "workspace:*"
   },
   "devDependencies": {
-    "@spectral/core": "workspace:*"
+    "@spectrals/core": "workspace:*"
   },
   "scripts": {
     "build": "tsup src/index.ts --format esm --target es2022 --platform browser --dts --clean",

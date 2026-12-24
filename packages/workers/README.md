@@ -1,24 +1,24 @@
-# @spectral/workers
+# @spectrals/workers
 
-Install with `pnpm add @spectral/workers`.
+Install with `pnpm add @spectrals/workers`.
 
 Run analysis in a browser worker. Use an executor for a controller, or use a standalone
 analyzer for results such as STFT, MFCC, acoustic features, or waveforms.
 
 ## Analyze decoded samples
 
-Add `@spectral/controller`, `@spectral/core`, and `@spectral/workers` as workspace
+Add `@spectrals/controller`, `@spectrals/core`, and `@spectrals/workers` as workspace
 dependencies for this example. Call `analyzeRecording` with decoded PCM and the
 recording's source ID. The controller returned immediately can drive your views while
 analysis runs.
 
 ```ts
-import { createController } from '@spectral/controller';
-import type { PcmSignal } from '@spectral/core';
+import { createController } from '@spectrals/controller';
+import type { PcmSignal } from '@spectrals/core';
 import {
   createWorkerAnalysisExecutor,
   type SpectrogramAnalysisPlan,
-} from '@spectral/workers';
+} from '@spectrals/workers';
 
 const plan = {
   output: 'power',
@@ -57,8 +57,8 @@ Use `analyzeAudioSource` when an `AudioSource` can read PCM by range. The exampl
 `plan` above and yields scalar spectrograms with their absolute frame start.
 
 ```ts
-import type { AudioSource } from '@spectral/core';
-import { analyzeAudioSource } from '@spectral/workers';
+import type { AudioSource } from '@spectrals/core';
+import { analyzeAudioSource } from '@spectrals/workers';
 
 export function analyzeChunks(source: AudioSource, signal: AbortSignal) {
   return analyzeAudioSource(source, plan, {
@@ -80,7 +80,7 @@ For a known-length, seekable source, install the source on the controller and st
 analysis with the same plan.
 
 ```ts
-import { createWorkerTiledAnalysisProvider } from '@spectral/workers';
+import { createWorkerTiledAnalysisProvider } from '@spectrals/workers';
 
 controller.setSource(source, sourceId);
 controller.startTiledAnalysis({

@@ -1,6 +1,6 @@
 # Solid 2 bindings
 
-`@spectral/solid` and the Solid playground use Solid 2, `@solidjs/web` and
+`@spectrals/solid` and the Solid playground use Solid 2, `@solidjs/web` and
 `@solidjs/vite-plugin`. The playground uses Router 2 with the existing routes. The adapter
 keeps the controller, viewer and player boundaries documented in
 [React and Solid bindings](react-and-solid-bindings.md). The playground's route contract

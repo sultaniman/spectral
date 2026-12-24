@@ -1,11 +1,11 @@
 import type { JSX } from '@solidjs/web';
 import { createEffect, createSignal } from 'solid-js';
-import type { SpectralController } from '@spectral/controller';
+import type { SpectralController } from '@spectrals/controller';
 import {
   mountPlotNavigation,
   type MountedPlotNavigation,
   type PlotNavigationOptions,
-} from '@spectral/viewer';
+} from '@spectrals/viewer';
 import { useSpectralController } from './bindings.js';
 
 export interface PlotNavigationProps extends PlotNavigationOptions {

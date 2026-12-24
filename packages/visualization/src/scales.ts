@@ -1,6 +1,6 @@
 /** Maps physical coordinates to directed display positions and back. */
 
-import { frequencyToMel, melToFrequency, type MelScale } from '@spectral/core';
+import { frequencyToMel, melToFrequency, type MelScale } from '@spectrals/core';
 import type { NumericRange, PositionRange } from './ranges.js';
 
 /** Frequency projection mode; Mel requires an explicit conversion convention. */

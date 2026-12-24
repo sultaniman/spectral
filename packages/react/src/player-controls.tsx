@@ -18,8 +18,8 @@ import {
   playerControlLabels,
   shouldUnmuteForVolume,
   volumeSliderBounds,
-} from '@spectral/player';
-import type { PlaybackRange, SpectralPlayer } from '@spectral/player';
+} from '@spectrals/player';
+import type { PlaybackRange, SpectralPlayer } from '@spectrals/player';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { usePlayer, usePlayerSelector } from './player.js';
 

@@ -1,7 +1,7 @@
 /** Validates, snapshots, and compares shared interaction state. */
 
-import { createAnnotation, type Annotation } from '@spectral/annotations';
-import type { Cursor, NumericRange, Selection } from '@spectral/visualization';
+import { createAnnotation, type Annotation } from '@spectrals/annotations';
+import type { Cursor, NumericRange, Selection } from '@spectrals/visualization';
 import type { PlaybackState } from './types.js';
 
 /** Accept finite physical coordinates at or above zero. */

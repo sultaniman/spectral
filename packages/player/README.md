@@ -1,6 +1,6 @@
-# @spectral/player
+# @spectrals/player
 
-Install with `pnpm add @spectral/player`.
+Install with `pnpm add @spectrals/player`.
 
 Control browser playback, seeking, volume, and looping. For a player with built-in
 controls, see the
@@ -9,7 +9,7 @@ controls, see the
 ## Play a recording
 
 ```ts
-import { createPlayer } from '@spectral/player';
+import { createPlayer } from '@spectrals/player';
 
 export function preparePlayer(source: File | string) {
   const player = createPlayer();
@@ -44,7 +44,7 @@ the helper before the player connection so its `followSelection` callback can su
 selection following while an annotation plays.
 
 ```ts
-import { createAnnotationPlayback, connectPlayer } from '@spectral/player';
+import { createAnnotationPlayback, connectPlayer } from '@spectrals/player';
 
 const playback = createAnnotationPlayback(player, controller);
 const disconnect = connectPlayer(player, controller, {

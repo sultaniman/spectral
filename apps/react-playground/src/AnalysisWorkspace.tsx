@@ -8,8 +8,8 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { useBlocker } from '@tanstack/react-router';
-import { createController } from '@spectral/controller';
-import { createAnnotationPlayback, createPlayer, connectPlayer } from '@spectral/player';
+import { createController } from '@spectrals/controller';
+import { createAnnotationPlayback, createPlayer, connectPlayer } from '@spectrals/player';
 import {
   Button,
   Checkbox,
@@ -21,11 +21,11 @@ import {
   useSpectralController,
   useSpectralSelector,
   type AnnotationInteractionOptions,
-} from '@spectral/react';
-import { createSourceSession } from '@spectral/playground-shared/source-session';
-import { applyDemoAnnotations } from '@spectral/playground-shared/demo-audio';
-import { createAnnotationWorkspace } from '@spectral/playground-shared/annotation-workspace';
-import { createAnnotationAnchors } from '@spectral/playground-shared/annotation-anchors';
+} from '@spectrals/react';
+import { createSourceSession } from '@spectrals/playground-shared/source-session';
+import { applyDemoAnnotations } from '@spectrals/playground-shared/demo-audio';
+import { createAnnotationWorkspace } from '@spectrals/playground-shared/annotation-workspace';
+import { createAnnotationAnchors } from '@spectrals/playground-shared/annotation-anchors';
 import {
   analysisStatus,
   channelLabel,
@@ -40,15 +40,15 @@ import {
   setDisplayRange,
   setFrequencyScale,
   sourceChannelCount,
-} from '@spectral/playground-shared/workspace';
-import workspaceStyles from '@spectral/playground-shared/workspace.module.css';
-import inspectorStyles from '@spectral/playground-shared/inspector.module.css';
-import toolbarStyles from '@spectral/playground-shared/toolbar.module.css';
+} from '@spectrals/playground-shared/workspace';
+import workspaceStyles from '@spectrals/playground-shared/workspace.module.css';
+import inspectorStyles from '@spectrals/playground-shared/inspector.module.css';
+import toolbarStyles from '@spectrals/playground-shared/toolbar.module.css';
 import {
   waveformPresetOptions,
   waveformPresets,
   type WaveformPreset,
-} from '@spectral/playground-shared/waveform-presets';
+} from '@spectrals/playground-shared/waveform-presets';
 import { useStudioRecording } from './StudioLayout.js';
 import { PlayerControls } from './PlayerControls.js';
 import { PlotPane, Readout, SpectrumInspector } from './WorkspaceComponents.js';

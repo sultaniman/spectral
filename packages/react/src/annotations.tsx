@@ -12,7 +12,7 @@ import {
   type AnnotationEditorOptions,
   type AnnotationNumberFieldKey,
   type AnnotationPanelOptions,
-} from '@spectral/viewer';
+} from '@spectrals/viewer';
 import { Button, Select } from './controls.js';
 
 /** Host-controlled annotation actions and native section attributes. */

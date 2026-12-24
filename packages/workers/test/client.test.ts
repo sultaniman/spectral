@@ -3,7 +3,7 @@
 import { ANALYSIS_WORKER_PROTOCOL_VERSION } from '../src/protocol.js';
 import { executeAnalysis } from '../src/execute.js';
 import { describe, expect, it, vi } from 'vitest';
-import { powerSpectrogram, stft, type PcmSignal } from '@spectral/core';
+import { powerSpectrogram, stft, type PcmSignal } from '@spectrals/core';
 import {
   createWorkerAnalysisExecutor,
   createWorkerAnalyzer,

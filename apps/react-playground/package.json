@@ -1,5 +1,5 @@
 {
-  "name": "@spectral/react-playground",
+  "name": "@spectrals/react-playground",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -11,14 +11,14 @@
   },
   "dependencies": {
     "@tanstack/react-router": "catalog:",
-    "@spectral/react": "workspace:*",
-    "@spectral/controller": "workspace:*",
-    "@spectral/core": "workspace:*",
+    "@spectrals/react": "workspace:*",
+    "@spectrals/controller": "workspace:*",
+    "@spectrals/core": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "@spectral/visualization": "workspace:*",
-    "@spectral/playground-shared": "workspace:*",
-    "@spectral/player": "workspace:*",
+    "@spectrals/visualization": "workspace:*",
+    "@spectrals/playground-shared": "workspace:*",
+    "@spectrals/player": "workspace:*",
     "@ark-ui/react": "catalog:"
   },
   "devDependencies": {

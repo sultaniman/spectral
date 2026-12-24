@@ -18,7 +18,7 @@ repository root, run the following commands.
 ```sh
 pnpm install --frozen-lockfile
 pnpm build
-pnpm --filter @spectral/solid-playground dev
+pnpm --filter @spectrals/solid-playground dev
 ```
 
 Open the address printed by the dev command. The playground starts with a waveform and
@@ -30,9 +30,9 @@ Run the command from the repository root after building.
 
 | To try                                        | Run                                                    |
 | --------------------------------------------- | ------------------------------------------------------ |
-| React playground                              | `pnpm --filter @spectral/react-playground dev`         |
+| React playground                              | `pnpm --filter @spectrals/react-playground dev`        |
 | Analyze samples without a UI                  | `node --import tsx packages/core/examples/headless.ts` |
-| Analyze or embed audio in a plain browser app | `pnpm --filter @spectral/browser-example dev`          |
+| Analyze or embed audio in a plain browser app | `pnpm --filter @spectrals/browser-example dev`         |
 
 On the browser example server, `/` shows worker analysis and annotation export.
 `/embed.html` lets you mount and remove the player and plots independently. For a test

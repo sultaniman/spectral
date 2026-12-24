@@ -11,7 +11,7 @@ test('shares cursor positions across differently sized plots without changing th
   await page.route(`${origin}/`, (route) =>
     route.fulfill({
       contentType: 'text/html',
-      body: '<!doctype html><script type="importmap">{"imports":{"@spectral/core":"/core.js","@spectral/annotations":"/annotations.js","@spectral/visualization":"/visualization.js"}}</script><canvas width="4" height="4" style="width:200px;height:100px"></canvas><svg width="400" height="100"><rect width="400" height="100"/><g id="cursor"></g></svg>',
+      body: '<!doctype html><script type="importmap">{"imports":{"@spectrals/core":"/core.js","@spectrals/annotations":"/annotations.js","@spectrals/visualization":"/visualization.js"}}</script><canvas width="4" height="4" style="width:200px;height:100px"></canvas><svg width="400" height="100"><rect width="400" height="100"/><g id="cursor"></g></svg>',
     }),
   );
   for (const name of ['core', 'annotations', 'visualization', 'render-svg']) {
@@ -112,7 +112,7 @@ test('reads actual spectral cells and PCM samples as the pointer moves between p
     route.fulfill({
       contentType: 'text/html',
       body: `<!doctype html>
-    <script type="importmap">{"imports":{"@spectral/core":"/core.js","@spectral/annotations":"/annotations.js","@spectral/visualization":"/visualization.js"}}</script>
+    <script type="importmap">{"imports":{"@spectrals/core":"/core.js","@spectrals/annotations":"/annotations.js","@spectrals/visualization":"/visualization.js"}}</script>
     <style>.panel { position: relative; height: 100px } .overlay { position: absolute; inset: 0; pointer-events: none }</style>
     <div class="panel" style="width:200px">
       <canvas id="spectrum" width="400" height="200" style="width:200px;height:100px"></canvas>

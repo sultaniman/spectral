@@ -27,7 +27,7 @@ export type {
   AnnotationResizeUpdate,
   ViewRenderSample,
   WaveformStyle,
-} from '@spectral/viewer';
+} from '@spectrals/viewer';
 export {
   PlayPauseButton,
   StopButton,
@@ -76,9 +76,9 @@ export type {
 export type {
   AnalysisResourceOptions,
   AnalysisResourceSnapshot,
-} from '@spectral/controller';
+} from '@spectrals/controller';
 export { AnnotationPanel, AnnotationEditor } from './annotations.js';
 export type { AnnotationPanelProps, AnnotationEditorProps } from './annotations.js';
-export type { AnnotationDraft, AnnotationDraftBounds } from '@spectral/viewer';
+export type { AnnotationDraft, AnnotationDraftBounds } from '@spectrals/viewer';
 export { PlotNavigation } from './plot-navigation.js';
 export type { PlotNavigationProps } from './plot-navigation.js';

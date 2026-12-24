@@ -1,6 +1,6 @@
 /** Verify plot demand, source replacement, and shared playback in the browser session. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { AnalysisRequest } from '@spectral/controller';
+import type { AnalysisRequest } from '@spectrals/controller';
 import { FakeAudio } from '../../player/test/fake-audio.js';
 import { createBrowserSession } from '../src/session.js';
 
@@ -9,11 +9,11 @@ const mocks = vi.hoisted(() => ({
   executor: vi.fn(),
 }));
 
-vi.mock('@spectral/audio-file', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@spectral/audio-file')>()),
+vi.mock('@spectrals/audio-file', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@spectrals/audio-file')>()),
   decodeAudio: mocks.decode,
 }));
-vi.mock('@spectral/workers', () => ({
+vi.mock('@spectrals/workers', () => ({
   createWorkerAnalysisExecutor: mocks.executor,
   createWorkerTiledAnalysisProvider: vi.fn(),
 }));

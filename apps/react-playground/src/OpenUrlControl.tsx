@@ -1,6 +1,6 @@
 import { useRef } from 'react';
-import { Button } from '@spectral/react';
-import shell from '@spectral/playground-shared/shell.module.css';
+import { Button } from '@spectrals/react';
+import shell from '@spectrals/playground-shared/shell.module.css';
 
 /** Prompt for a recording URL without expanding the header. */
 export function OpenUrlControl({

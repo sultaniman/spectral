@@ -1,5 +1,5 @@
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
-import shell from '@spectral/playground-shared/shell.module.css';
+import shell from '@spectrals/playground-shared/shell.module.css';
 
 export const siteNavigation = {
   nav: {

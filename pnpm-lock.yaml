@@ -107,22 +107,22 @@ importers:
 
   apps/browser-example:
     dependencies:
-      '@spectral/annotations':
+      '@spectrals/annotations':
         specifier: workspace:*
         version: link:../../packages/annotations
-      '@spectral/audio-file':
+      '@spectrals/audio-file':
         specifier: workspace:*
         version: link:../../packages/audio-file
-      '@spectral/browser':
+      '@spectrals/browser':
         specifier: workspace:*
         version: link:../../packages/browser
-      '@spectral/controller':
+      '@spectrals/controller':
         specifier: workspace:*
         version: link:../../packages/controller
-      '@spectral/viewer':
+      '@spectrals/viewer':
         specifier: workspace:*
         version: link:../../packages/viewer
-      '@spectral/workers':
+      '@spectrals/workers':
         specifier: workspace:*
         version: link:../../packages/workers
     devDependencies:
@@ -135,22 +135,22 @@ importers:
       '@ark-ui/react':
         specifier: 'catalog:'
         version: 5.40.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@spectral/controller':
+      '@spectrals/controller':
         specifier: workspace:*
         version: link:../../packages/controller
-      '@spectral/core':
+      '@spectrals/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@spectral/player':
+      '@spectrals/player':
         specifier: workspace:*
         version: link:../../packages/player
-      '@spectral/playground-shared':
+      '@spectrals/playground-shared':
         specifier: workspace:*
         version: link:../shared
-      '@spectral/react':
+      '@spectrals/react':
         specifier: workspace:*
         version: link:../../packages/react
-      '@spectral/visualization':
+      '@spectrals/visualization':
         specifier: workspace:*
         version: link:../../packages/visualization
       '@tanstack/react-router':
@@ -181,28 +181,28 @@ importers:
 
   apps/shared:
     dependencies:
-      '@spectral/annotations':
+      '@spectrals/annotations':
         specifier: workspace:*
         version: link:../../packages/annotations
-      '@spectral/audio-file':
+      '@spectrals/audio-file':
         specifier: workspace:*
         version: link:../../packages/audio-file
-      '@spectral/controller':
+      '@spectrals/controller':
         specifier: workspace:*
         version: link:../../packages/controller
-      '@spectral/core':
+      '@spectrals/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@spectral/player':
+      '@spectrals/player':
         specifier: workspace:*
         version: link:../../packages/player
-      '@spectral/viewer':
+      '@spectrals/viewer':
         specifier: workspace:*
         version: link:../../packages/viewer
-      '@spectral/visualization':
+      '@spectrals/visualization':
         specifier: workspace:*
         version: link:../../packages/visualization
-      '@spectral/workers':
+      '@spectrals/workers':
         specifier: workspace:*
         version: link:../../packages/workers
 
@@ -211,16 +211,16 @@ importers:
       '@solidjs/web':
         specifier: 'catalog:'
         version: 2.0.6(solid-js@2.0.6)
-      '@spectral/controller':
+      '@spectrals/controller':
         specifier: workspace:*
         version: link:../../packages/controller
-      '@spectral/player':
+      '@spectrals/player':
         specifier: workspace:*
         version: link:../../packages/player
-      '@spectral/playground-shared':
+      '@spectrals/playground-shared':
         specifier: workspace:*
         version: link:../shared
-      '@spectral/solid':
+      '@spectrals/solid':
         specifier: workspace:*
         version: link:../../packages/solid
       '@tanstack/solid-router':
@@ -245,16 +245,16 @@ importers:
       '@ark-ui/react':
         specifier: 'catalog:'
         version: 5.40.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@spectral/browser':
+      '@spectrals/browser':
         specifier: workspace:*
         version: link:../packages/browser
-      '@spectral/playground-shared':
+      '@spectrals/playground-shared':
         specifier: workspace:*
         version: link:../apps/shared
-      '@spectral/react':
+      '@spectrals/react':
         specifier: workspace:*
         version: link:../packages/react
-      '@spectral/visualization':
+      '@spectrals/visualization':
         specifier: workspace:*
         version: link:../packages/visualization
       fumadocs-core:
@@ -302,37 +302,37 @@ importers:
 
   packages/audio-file:
     dependencies:
-      '@spectral/core':
+      '@spectrals/core':
         specifier: workspace:*
         version: link:../core
 
   packages/browser:
     dependencies:
-      '@spectral/audio-file':
+      '@spectrals/audio-file':
         specifier: workspace:*
         version: link:../audio-file
-      '@spectral/controller':
+      '@spectrals/controller':
         specifier: workspace:*
         version: link:../controller
-      '@spectral/player':
+      '@spectrals/player':
         specifier: workspace:*
         version: link:../player
-      '@spectral/viewer':
+      '@spectrals/viewer':
         specifier: workspace:*
         version: link:../viewer
-      '@spectral/workers':
+      '@spectrals/workers':
         specifier: workspace:*
         version: link:../workers
 
   packages/controller:
     dependencies:
-      '@spectral/annotations':
+      '@spectrals/annotations':
         specifier: workspace:*
         version: link:../annotations
-      '@spectral/core':
+      '@spectrals/core':
         specifier: workspace:*
         version: link:../core
-      '@spectral/visualization':
+      '@spectrals/visualization':
         specifier: workspace:*
         version: link:../visualization
 
@@ -340,14 +340,14 @@ importers:
 
   packages/player:
     dependencies:
-      '@spectral/controller':
+      '@spectrals/controller':
         specifier: workspace:*
         version: link:../controller
     devDependencies:
-      '@spectral/annotations':
+      '@spectrals/annotations':
         specifier: workspace:*
         version: link:../annotations
-      '@spectral/core':
+      '@spectrals/core':
         specifier: workspace:*
         version: link:../core
 
@@ -356,13 +356,13 @@ importers:
       '@ark-ui/react':
         specifier: 'catalog:'
         version: 5.40.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@spectral/controller':
+      '@spectrals/controller':
         specifier: workspace:*
         version: link:../controller
-      '@spectral/player':
+      '@spectrals/player':
         specifier: workspace:*
         version: link:../player
-      '@spectral/viewer':
+      '@spectrals/viewer':
         specifier: workspace:*
         version: link:../viewer
     devDependencies:
@@ -378,38 +378,38 @@ importers:
 
   packages/render-canvas:
     dependencies:
-      '@spectral/visualization':
+      '@spectrals/visualization':
         specifier: workspace:*
         version: link:../visualization
     devDependencies:
-      '@spectral/core':
+      '@spectrals/core':
         specifier: workspace:*
         version: link:../core
 
   packages/render-svg:
     dependencies:
-      '@spectral/core':
+      '@spectrals/core':
         specifier: workspace:*
         version: link:../core
-      '@spectral/visualization':
+      '@spectrals/visualization':
         specifier: workspace:*
         version: link:../visualization
 
   packages/solid:
     dependencies:
-      '@spectral/controller':
+      '@spectrals/controller':
         specifier: workspace:*
         version: link:../controller
-      '@spectral/core':
+      '@spectrals/core':
         specifier: workspace:*
         version: link:../core
-      '@spectral/player':
+      '@spectrals/player':
         specifier: workspace:*
         version: link:../player
-      '@spectral/viewer':
+      '@spectrals/viewer':
         specifier: workspace:*
         version: link:../viewer
-      '@spectral/visualization':
+      '@spectrals/visualization':
         specifier: workspace:*
         version: link:../visualization
     devDependencies:
@@ -428,43 +428,43 @@ importers:
 
   packages/viewer:
     dependencies:
-      '@spectral/annotations':
+      '@spectrals/annotations':
         specifier: workspace:*
         version: link:../annotations
-      '@spectral/controller':
+      '@spectrals/controller':
         specifier: workspace:*
         version: link:../controller
-      '@spectral/core':
+      '@spectrals/core':
         specifier: workspace:*
         version: link:../core
-      '@spectral/render-canvas':
+      '@spectrals/render-canvas':
         specifier: workspace:*
         version: link:../render-canvas
-      '@spectral/render-svg':
+      '@spectrals/render-svg':
         specifier: workspace:*
         version: link:../render-svg
-      '@spectral/visualization':
+      '@spectrals/visualization':
         specifier: workspace:*
         version: link:../visualization
-      '@spectral/workers':
+      '@spectrals/workers':
         specifier: workspace:*
         version: link:../workers
 
   packages/visualization:
     dependencies:
-      '@spectral/annotations':
+      '@spectrals/annotations':
         specifier: workspace:*
         version: link:../annotations
-      '@spectral/core':
+      '@spectrals/core':
         specifier: workspace:*
         version: link:../core
 
   packages/workers:
     dependencies:
-      '@spectral/controller':
+      '@spectrals/controller':
         specifier: workspace:*
         version: link:../controller
-      '@spectral/core':
+      '@spectrals/core':
         specifier: workspace:*
         version: link:../core
 

@@ -5,7 +5,7 @@
 ## Decision
 
 Keep PCM contracts, DSP primitives, and synchronous batch analysis in the private
-browser-compatible `@spectral/core` workspace package. Internal modules retain their
+browser-compatible `@spectrals/core` workspace package. Internal modules retain their
 distinct responsibilities and the [public entry](../../packages/core/src/index.ts)
 controls the exposed API. File decoding and visualization depend on the core contracts
 through separate packages. Python is reserved for development validation.

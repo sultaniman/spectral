@@ -1,6 +1,6 @@
 /** Draws projected annotation markers and regions as SVG overlays. */
 
-import type { AnnotationProjection } from '@spectral/visualization';
+import type { AnnotationProjection } from '@spectrals/visualization';
 import { createSvgLine, SVG_NAMESPACE } from './svg.js';
 
 const ANNOTATION_FILL_OPACITY = 0.12;

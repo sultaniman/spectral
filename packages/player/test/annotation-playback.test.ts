@@ -1,7 +1,7 @@
 /** Verify bounded annotation playback and independent transport selection. */
-import { createAnnotation } from '@spectral/annotations';
-import { createController } from '@spectral/controller';
-import type { PcmSignal } from '@spectral/core';
+import { createAnnotation } from '@spectrals/annotations';
+import { createController } from '@spectrals/controller';
+import type { PcmSignal } from '@spectrals/core';
 import { connectPlayer, createPlayer, createAnnotationPlayback } from '../src/index.js';
 import { describe, expect, it, vi } from 'vitest';
 import { FakeAudio } from './fake-audio.js';

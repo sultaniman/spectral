@@ -4,12 +4,12 @@
 
 ## Decision
 
-Represent a selection in `@spectral/visualization` as a readonly time range in seconds
+Represent a selection in `@spectrals/visualization` as a readonly time range in seconds
 with an optional frequency range in hertz. The selection describes continuous
 source-relative coordinates shared across views of the same audio. The ranges are
 half-open, with finite, nonnegative endpoints and positive spans.
 
-`@spectral/render-svg` provides a selection overlay and a pointer gesture binding. The
+`@spectrals/render-svg` provides a selection overlay and a pointer gesture binding. The
 application owns preview and committed selections and can share them through the
 controller and framework bindings.
 

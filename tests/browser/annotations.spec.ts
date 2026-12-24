@@ -12,7 +12,7 @@ test('round-trips an annotation collection and draws synchronized persistent ove
     route.fulfill({
       contentType: 'text/html',
       body: `<!doctype html>
-    <script type="importmap">{"imports":{"@spectral/core":"/core.js","@spectral/annotations":"/annotations.js","@spectral/visualization":"/visualization.js"}}</script>
+    <script type="importmap">{"imports":{"@spectrals/core":"/core.js","@spectrals/annotations":"/annotations.js","@spectrals/visualization":"/visualization.js"}}</script>
     <svg width="200" height="100"><g id="spectrum"/><g id="other"/><g id="invalid"/></svg>
     <svg width="400" height="100"><g id="waveform"/></svg>`,
     }),

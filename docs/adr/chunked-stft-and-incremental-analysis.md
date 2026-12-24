@@ -45,7 +45,7 @@ one block at a time and performs no speculative reads while the consumer holds a
 result.
 
 `readStftBlocks` and `stftBlock` expose the same input-block and analysis-kernel boundary
-for execution adapters. `analyzeAudioSource` in `@spectral/workers` accepts STFT and
+for execution adapters. `analyzeAudioSource` in `@spectrals/workers` accepts STFT and
 scalar spectrogram plans, including magnitude, power, Mel, and explicit-reference decibel
 conversion. It runs one block per worker job, using the existing copying, transfer,
 cancellation, and termination lifecycle. Each returned scalar tile can be passed directly

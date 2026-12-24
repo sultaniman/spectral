@@ -7,19 +7,19 @@ import {
   Button,
   createSpectralSelector,
   type AnnotationDraft,
-} from '@spectral/solid';
-import type { AnnotationPlayback } from '@spectral/player';
+} from '@spectrals/solid';
+import type { AnnotationPlayback } from '@spectrals/player';
 import {
   annotationSourceBounds,
   downloadAnnotationDocument,
   type AnnotationWorkspace as Workspace,
-} from '@spectral/playground-shared/annotation-workspace';
+} from '@spectrals/playground-shared/annotation-workspace';
 import {
   visibleAnnotationAnchor,
   type AnnotationAnchors,
-} from '@spectral/playground-shared/annotation-anchors';
-import { closeAudioUrlDialogOnEscape } from '@spectral/playground-shared/workspace';
-import '@spectral/playground-shared/annotation-popover.css';
+} from '@spectrals/playground-shared/annotation-anchors';
+import { closeAudioUrlDialogOnEscape } from '@spectrals/playground-shared/workspace';
+import '@spectrals/playground-shared/annotation-popover.css';
 
 /** Read the keyed editor's reactive workspace values inside JSX tracking scopes. */
 function ActiveAnnotationEditor(props: {

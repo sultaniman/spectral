@@ -4,8 +4,8 @@
 
 ## Decision
 
-Generate ticks in `@spectral/visualization` with the plot's coordinate scales. Each tick
-has a value, position, and label. `drawAxis` from `@spectral/render-svg` draws the
+Generate ticks in `@spectrals/visualization` with the plot's coordinate scales. Each tick
+has a value, position, and label. `drawAxis` from `@spectrals/render-svg` draws the
 baseline, tick marks, and labels in a caller-owned SVG group. Custom visuals can use the
 tick records directly.
 

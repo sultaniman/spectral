@@ -1,6 +1,6 @@
 /** Coordinate playback of committed annotations with an independent selection. */
 
-import type { ControllerSnapshot, SpectralController } from '@spectral/controller';
+import type { ControllerSnapshot, SpectralController } from '@spectrals/controller';
 import type { PlaybackRange, PlaybackSource, SpectralPlayer } from './types.js';
 import { boundPlaybackRange, samePlaybackRange } from './playback-range.js';
 

@@ -1,5 +1,5 @@
 {
-  "name": "@spectral/browser-example",
+  "name": "@spectrals/browser-example",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -10,12 +10,12 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@spectral/annotations": "workspace:*",
-    "@spectral/audio-file": "workspace:*",
-    "@spectral/browser": "workspace:*",
-    "@spectral/controller": "workspace:*",
-    "@spectral/viewer": "workspace:*",
-    "@spectral/workers": "workspace:*"
+    "@spectrals/annotations": "workspace:*",
+    "@spectrals/audio-file": "workspace:*",
+    "@spectrals/browser": "workspace:*",
+    "@spectrals/controller": "workspace:*",
+    "@spectrals/viewer": "workspace:*",
+    "@spectrals/workers": "workspace:*"
   },
   "devDependencies": {
     "vite": "catalog:"

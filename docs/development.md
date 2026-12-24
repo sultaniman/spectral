@@ -15,11 +15,11 @@ their source.
 ## Run a playground
 
 ```sh
-pnpm --filter @spectral/solid-playground dev
+pnpm --filter @spectrals/solid-playground dev
 ```
 
-Open the address printed by the command. Swap in `@spectral/react-playground` or
-`@spectral/browser-example` to run a different app. For audio analysis without a UI, run
+Open the address printed by the command. Swap in `@spectrals/react-playground` or
+`@spectrals/browser-example` to run a different app. For audio analysis without a UI, run
 the [core example](../packages/core/README.md).
 
 ## Where to make changes
@@ -49,7 +49,7 @@ Run package-local tests and type checking while editing. For example:
 
 ```sh
 pnpm exec vitest run packages/controller/test
-pnpm --filter @spectral/controller typecheck
+pnpm --filter @spectrals/controller typecheck
 ```
 
 Run workspace checks before submitting a change.
@@ -83,7 +83,7 @@ This checks packed exports and dependency versions, type-checks and bundles each
 and runs an analysis in the packed browser worker. It uses the pnpm store and registry and
 removes its temporary consumer projects afterward. Run `pnpm install` first to populate
 the store and update workspace links after dependency changes. Pass a package name to
-check one consumer, such as `pnpm validation:packages @spectral/solid`. All packages are
+check one consumer, such as `pnpm validation:packages @spectrals/solid`. All packages are
 packed in either case so workspace dependencies can be resolved locally.
 
 The Solid package declares core and visualization because its generated declarations
@@ -133,7 +133,7 @@ For performance measurements, use the
 
 ## Prepare an npm release
 
-The initial release is prepared as version `0.1.0` of all libraries under `@spectral`.
+The initial release is prepared as version `0.1.0` of all libraries under `@spectrals`.
 Create the npm organization and grant publisher access before releasing. From a clean
 working tree, run the workspace checks above, `pnpm validation:packages`,
 `pnpm test:browser`, and `pnpm audit --prod`. Review dependency licenses and notices,
@@ -160,7 +160,7 @@ Configure Changesets before the next release to manage versions and changelogs.
 
 | Symptom                                                     | Check                                                                                           |
 | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| An `@spectral/*` import cannot be found                     | Confirm the app declares the dependency, then run `pnpm install` and `pnpm build`.              |
+| An `@spectrals/*` import cannot be found                    | Confirm the app declares the dependency, then run `pnpm install` and `pnpm build`.              |
 | A package edit has no effect in a playground                | Rebuild the package. If the old behavior persists, restart the dev command.                     |
 | Playwright cannot find its Chromium executable              | Run `pnpm exec playwright install --only-shell chromium` after installing the current lockfile. |
 | A `--frozen-lockfile` install fails after a dependency edit | Run `pnpm install` and include the updated lockfile with the manifest changes.                  |

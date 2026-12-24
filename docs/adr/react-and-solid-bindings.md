@@ -9,7 +9,7 @@ same data with the reference Canvas2D and SVG renderers.
 
 ## Decision
 
-Use private `@spectral/react` and `@spectral/solid` workspace packages. They borrow an
+Use private `@spectrals/react` and `@spectrals/solid` workspace packages. They borrow an
 application-supplied controller. Each adapter exposes a context provider, a controller
 accessor, and a reactive snapshot API available independently of visual components.
 
@@ -23,7 +23,7 @@ Custom visuals can use result buffers directly or call the model's `valueAt` and
 methods.
 
 Both packages provide `SpectrogramViewer` and `WaveformViewer` built on the private
-`@spectral/viewer` browser layer. This layer mounts the same Canvas and SVG renderers,
+`@spectrals/viewer` browser layer. This layer mounts the same Canvas and SVG renderers,
 projects annotations and selections, synchronizes cursors, and handles resize and
 animation-frame redraw scheduling. Canvas data changes invalidate the raster and
 interaction changes update overlays. The waveform viewer requests envelopes asynchronously
@@ -52,7 +52,7 @@ recording receives an app-owned source IRI for annotation targeting. The source 
 does not dispose borrowed owners. Analysis executors are created per run to allow
 independent workspaces to perform analysis concurrently.
 
-Player control policies and default formatters are shared through `@spectral/player`. The
+Player control policies and default formatters are shared through `@spectrals/player`. The
 framework bindings keep their native event handling and reactivity. The playground
 readouts subscribe independently of layout and player controls.
 

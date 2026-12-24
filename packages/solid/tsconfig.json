@@ -4,16 +4,16 @@
     "jsx": "preserve",
     "jsxImportSource": "@solidjs/web",
     "paths": {
-      "@spectral/annotations": ["../annotations/src/index.ts"],
-      "@spectral/controller": ["../controller/src/index.ts"],
-      "@spectral/core": ["../core/src/index.ts"],
-      "@spectral/render-canvas": ["../render-canvas/src/index.ts"],
-      "@spectral/render-svg": ["../render-svg/src/index.ts"],
-      "@spectral/visualization": ["../visualization/src/index.ts"],
-      "@spectral/viewer": ["../viewer/src/index.ts"],
-      "@spectral/workers": ["../workers/src/index.ts"],
-      "@spectral/audio-file": ["../audio-file/src/index.ts"],
-      "@spectral/player": ["../player/src/index.ts"]
+      "@spectrals/annotations": ["../annotations/src/index.ts"],
+      "@spectrals/controller": ["../controller/src/index.ts"],
+      "@spectrals/core": ["../core/src/index.ts"],
+      "@spectrals/render-canvas": ["../render-canvas/src/index.ts"],
+      "@spectrals/render-svg": ["../render-svg/src/index.ts"],
+      "@spectrals/visualization": ["../visualization/src/index.ts"],
+      "@spectrals/viewer": ["../viewer/src/index.ts"],
+      "@spectrals/workers": ["../workers/src/index.ts"],
+      "@spectrals/audio-file": ["../audio-file/src/index.ts"],
+      "@spectrals/player": ["../player/src/index.ts"]
     }
   },
   "include": ["src"]

@@ -1,6 +1,6 @@
 /** Manages analysis worker requests, validation, cancellation, and chunked sources. */
 
-import type { AnalysisExecutor } from '@spectral/controller';
+import type { AnalysisExecutor } from '@spectrals/controller';
 import {
   matchesPrecision,
   readStftBlocks,
@@ -9,7 +9,7 @@ import {
   type StftChunk,
   type PcmSignal,
   type Precision,
-} from '@spectral/core';
+} from '@spectrals/core';
 import {
   ANALYSIS_WORKER_PROTOCOL_VERSION,
   type SpectrogramAnalysisPlan,

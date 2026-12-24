@@ -16,7 +16,7 @@ Make the shared `ControllerSnapshot.timeRange` independently navigable. `setTime
 `zoomTime`, `panTime` and `fitTime` work with known source durations and with precomputed
 spectrogram results. Existing viewport operations also support time navigation when a
 source has no spectral result. The renderer-independent `createTimeNavigation` helper in
-`@spectral/visualization` shares range validation and normalized zoom/pan calculations
+`@spectrals/visualization` shares range validation and normalized zoom/pan calculations
 with the existing [viewport model](viewport-navigation.md).
 
 Keep `sourceDurationSeconds` separate from the displayed range, which can include

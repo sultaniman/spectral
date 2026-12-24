@@ -1,14 +1,14 @@
 /** Tests for controller controller behavior. */
 
 import { describe, expect, it, vi } from 'vitest';
-import { createAnnotation, createTextualBody } from '@spectral/annotations';
+import { createAnnotation, createTextualBody } from '@spectrals/annotations';
 import {
   decibelSpectrogram,
   powerSpectrogram,
   stft,
   type AudioSource,
   type PcmSignal,
-} from '@spectral/core';
+} from '@spectrals/core';
 import { createController } from '../src/index.js';
 
 const sourceId = 'https://example.org/audio.wav';

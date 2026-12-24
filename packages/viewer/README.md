@@ -1,19 +1,19 @@
-# @spectral/viewer
+# @spectrals/viewer
 
-Install with `pnpm add @spectral/viewer`.
+Install with `pnpm add @spectrals/viewer`.
 
 Mount waveform and spectrogram viewers in the DOM with `mountWaveform` and
 `mountSpectrogram`. Their root variants mount surfaces, axes, cursor, playhead, selection,
 annotation, and loading parts separately. `createPlotHandle` and `createWaveformResource`
-provide geometry and envelope data. Import `@spectral/viewer/styles.css` for the default
+provide geometry and envelope data. Import `@spectrals/viewer/styles.css` for the default
 styles.
 
 To compose a plot, pass an existing controller and a host with a CSS height.
 
 ```ts
-import type { SpectralController } from '@spectral/controller';
-import { mountWaveformRoot } from '@spectral/viewer';
-import '@spectral/viewer/styles.css';
+import type { SpectralController } from '@spectrals/controller';
+import { mountWaveformRoot } from '@spectrals/viewer';
+import '@spectrals/viewer/styles.css';
 
 export function mountWaveformWithPlayhead(
   host: HTMLElement,

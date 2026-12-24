@@ -29,7 +29,7 @@ test.beforeAll(async () => {
           name: 'plot-fixture-dependencies',
           enforce: 'pre',
           async resolveId(id, _importer, options) {
-            if (id === '@spectral/viewer') return '\0plot-viewer-stub';
+            if (id === '@spectrals/viewer') return '\0plot-viewer-stub';
             if (/^(react|react-dom)(\/|$)/.test(id))
               return this.resolve(id, reactApp, { ...options, skipSelf: true });
             if (/^(solid-js|@solidjs\/web)(\/|$)/.test(id))

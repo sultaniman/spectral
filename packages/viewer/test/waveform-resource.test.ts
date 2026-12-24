@@ -6,8 +6,8 @@ import {
   type PcmSignal,
   type WaveformEnvelopeOptions,
   type WaveformEnvelopeResult,
-} from '@spectral/core';
-import type { extractWaveformEnvelope, WaveformWorkerOptions } from '@spectral/workers';
+} from '@spectrals/core';
+import type { extractWaveformEnvelope, WaveformWorkerOptions } from '@spectrals/workers';
 import {
   createWaveformResource,
   type WaveformResourceInput,

@@ -9,7 +9,7 @@ import {
   type PcmSignal,
   type WaveformEnvelopeOptions,
   type WaveformEnvelopeResult,
-} from '@spectral/core';
+} from '@spectrals/core';
 import type { WorkerPerformanceSample } from './client.js';
 import {
   defaultMaxInputBytes,

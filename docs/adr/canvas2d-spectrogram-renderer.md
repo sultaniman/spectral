@@ -4,7 +4,7 @@
 
 ## Decision
 
-Use the private `@spectral/render-canvas` workspace package as the first spectrogram
+Use the private `@spectrals/render-canvas` workspace package as the first spectrogram
 renderer. It accepts a caller-owned Canvas2D context and the existing
 [spectrogram model](visualization-coordinate-model.md),
 [viewport](viewport-navigation.md),

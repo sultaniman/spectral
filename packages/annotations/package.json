@@ -1,5 +1,5 @@
 {
-  "name": "@spectral/annotations",
+  "name": "@spectrals/annotations",
   "version": "0.1.0",
   "description": "Annotation data, validation, and Web Annotation interchange for Spectral",
   "license": "MIT",

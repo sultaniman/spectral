@@ -10,7 +10,7 @@ import {
   WaveformViewer,
   useSpectralController,
   useSpectralSelector,
-} from '@spectral/react';
+} from '@spectrals/react';
 import {
   channelLabel,
   displayControls,
@@ -23,14 +23,14 @@ import {
   setDisplayRange,
   setFrequencyScale,
   sourceChannelCount,
-} from '@spectral/playground-shared/workspace';
+} from '@spectrals/playground-shared/workspace';
 import {
   waveformPresetOptions,
   waveformPresets,
   type WaveformPreset,
-} from '@spectral/playground-shared/waveform-presets';
-import styles from '@spectral/playground-shared/standalone.module.css';
-import workspaceStyles from '@spectral/playground-shared/workspace.module.css';
+} from '@spectrals/playground-shared/waveform-presets';
+import styles from '@spectrals/playground-shared/standalone.module.css';
+import workspaceStyles from '@spectrals/playground-shared/workspace.module.css';
 
 type PlotKind = 'waveform' | 'spectrogram';
 type SelectionMode = 'time' | 'time-frequency';

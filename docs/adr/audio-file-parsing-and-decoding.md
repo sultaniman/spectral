@@ -4,10 +4,10 @@
 
 ## Decision
 
-Use the private `@spectral/audio-file` package for byte-level WAV and MP3 metadata,
+Use the private `@spectrals/audio-file` package for byte-level WAV and MP3 metadata,
 browser-native whole-file decoding, and seekable access to decoded PCM. Keep parsing
 independent of transforms and Web Audio. Reuse the PCM contracts and validator from
-`@spectral/core`.
+`@spectrals/core`.
 
 ## Context
 

@@ -8,8 +8,8 @@ worker runs the transforms while the main thread handles rendering and input.
 
 ## Decision
 
-The private `@spectral/workers` package provides a standalone `createWorkerAnalyzer()` and
-a controller-compatible `createWorkerAnalysisExecutor(plan)`. Both use the same typed,
+The private `@spectrals/workers` package provides a standalone `createWorkerAnalyzer()`
+and a controller-compatible `createWorkerAnalysisExecutor(plan)`. Both use the same typed,
 versioned message protocol and core transforms. The standalone API supports STFT,
 magnitude, power, Mel, decibel spectrograms, MFCC, RMS, spectral centroid, bandwidth,
 rolloff, flux, and waveform envelopes. The controller executor accepts scalar spectrogram

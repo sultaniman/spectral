@@ -11,7 +11,7 @@ test('independent plots render local display settings and update without remount
   await page.route(`${origin}/`, (route) =>
     route.fulfill({
       contentType: 'text/html',
-      body: `<!doctype html><script type="importmap">{"imports":{"@spectral/workers":"/workers.js","@spectral/core":"/core.js","@spectral/annotations":"/annotations.js","@spectral/visualization":"/visualization.js","@spectral/render-svg":"/render-svg.js","@spectral/render-canvas":"/render-canvas.js"}}</script><div id="a" style="width:400px;height:200px"></div><div id="b" style="width:300px;height:200px"></div><div id="c" style="width:400px;height:200px"></div><div id="d" style="width:400px;height:200px"></div>`,
+      body: `<!doctype html><script type="importmap">{"imports":{"@spectrals/workers":"/workers.js","@spectrals/core":"/core.js","@spectrals/annotations":"/annotations.js","@spectrals/visualization":"/visualization.js","@spectrals/render-svg":"/render-svg.js","@spectrals/render-canvas":"/render-canvas.js"}}</script><div id="a" style="width:400px;height:200px"></div><div id="b" style="width:300px;height:200px"></div><div id="c" style="width:400px;height:200px"></div><div id="d" style="width:400px;height:200px"></div>`,
     }),
   );
   for (const name of [

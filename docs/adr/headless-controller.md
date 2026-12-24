@@ -4,7 +4,7 @@
 
 ## Decision
 
-Use the private `@spectral/controller` workspace package to own shared application state
+Use the private `@spectrals/controller` workspace package to own shared application state
 and coordinate one dense spectrogram analysis at a time. Expose a cached
 `ControllerSnapshot`, a subscription API, and explicit actions through
 `createController()`. Each view consumes the same result and interaction coordinates and

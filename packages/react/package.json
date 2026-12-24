@@ -1,5 +1,5 @@
 {
-  "name": "@spectral/react",
+  "name": "@spectrals/react",
   "version": "0.1.0",
   "description": "React components and hooks for Spectral audio visualizations",
   "license": "MIT",
@@ -19,9 +19,9 @@
   },
   "dependencies": {
     "@ark-ui/react": "catalog:",
-    "@spectral/controller": "workspace:*",
-    "@spectral/player": "workspace:*",
-    "@spectral/viewer": "workspace:*"
+    "@spectrals/controller": "workspace:*",
+    "@spectrals/player": "workspace:*",
+    "@spectrals/viewer": "workspace:*"
   },
   "peerDependencies": {
     "react": "catalog:react-peer",

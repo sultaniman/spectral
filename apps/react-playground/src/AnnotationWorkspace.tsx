@@ -13,19 +13,19 @@ import {
   Button,
   usePlotContext,
   useSpectralSelector,
-} from '@spectral/react';
-import type { AnnotationPlayback } from '@spectral/player';
+} from '@spectrals/react';
+import type { AnnotationPlayback } from '@spectrals/player';
 import {
   annotationSourceBounds,
   downloadAnnotationDocument,
   type AnnotationWorkspace,
-} from '@spectral/playground-shared/annotation-workspace';
+} from '@spectrals/playground-shared/annotation-workspace';
 import {
   visibleAnnotationAnchor,
   type AnnotationAnchors,
-} from '@spectral/playground-shared/annotation-anchors';
-import { closeAudioUrlDialogOnEscape } from '@spectral/playground-shared/workspace';
-import '@spectral/playground-shared/annotation-popover.css';
+} from '@spectrals/playground-shared/annotation-anchors';
+import { closeAudioUrlDialogOnEscape } from '@spectrals/playground-shared/workspace';
+import '@spectrals/playground-shared/annotation-popover.css';
 
 /** Register a visible plot independently of the annotation layer. */
 export function AnnotationPlotAnchor({ anchors }: { anchors: AnnotationAnchors }) {

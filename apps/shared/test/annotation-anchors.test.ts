@@ -1,8 +1,8 @@
 /** Exercise viewport clipping and fallback placement without a mounted browser plot. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Annotation } from '@spectral/annotations';
-import type { PlotHandle } from '@spectral/viewer';
-import { createLinearScale } from '@spectral/visualization';
+import type { Annotation } from '@spectrals/annotations';
+import type { PlotHandle } from '@spectrals/viewer';
+import { createLinearScale } from '@spectrals/visualization';
 import {
   createAnnotationAnchors,
   visibleAnnotationAnchor,

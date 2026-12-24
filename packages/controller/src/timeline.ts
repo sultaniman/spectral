@@ -1,7 +1,7 @@
 /** Normalizes, pans, and zooms shared timeline ranges. */
 
-import { createTimeNavigation } from '@spectral/visualization';
-import type { AxisZoom, NumericRange } from '@spectral/visualization';
+import { createTimeNavigation } from '@spectrals/visualization';
+import type { AxisZoom, NumericRange } from '@spectrals/visualization';
 
 /** Validate and copy a time range within timeline bounds. */
 export function snapshotTimeRange(

@@ -1,7 +1,7 @@
 /** Tests for controller display behavior. */
 
 import { describe, expect, it } from 'vitest';
-import type { AudioSource } from '@spectral/core';
+import type { AudioSource } from '@spectrals/core';
 import {
   createDefaultDisplay,
   prepareIntensity,

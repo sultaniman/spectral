@@ -1,6 +1,6 @@
-# @spectral/browser
+# @spectrals/browser
 
-Install with `pnpm add @spectral/browser`.
+Install with `pnpm add @spectrals/browser`.
 
 Open a recording and mount a player, waveform, or spectrogram in a browser app. Use the
 [file-picker example](https://github.com/sultaniman/spectral/blob/main/docs/integration.md#mount-browser-tools-without-a-framework)

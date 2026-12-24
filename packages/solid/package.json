@@ -1,5 +1,5 @@
 {
-  "name": "@spectral/solid",
+  "name": "@spectrals/solid",
   "version": "0.1.0",
   "description": "Solid components and primitives for Spectral audio visualizations",
   "license": "MIT",
@@ -22,11 +22,11 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@spectral/controller": "workspace:*",
-    "@spectral/core": "workspace:*",
-    "@spectral/player": "workspace:*",
-    "@spectral/viewer": "workspace:*",
-    "@spectral/visualization": "workspace:*"
+    "@spectrals/controller": "workspace:*",
+    "@spectrals/core": "workspace:*",
+    "@spectrals/player": "workspace:*",
+    "@spectrals/viewer": "workspace:*",
+    "@spectrals/visualization": "workspace:*"
   },
   "peerDependencies": {
     "@solidjs/web": "catalog:",

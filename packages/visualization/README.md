@@ -1,9 +1,9 @@
-# @spectral/visualization
+# @spectrals/visualization
 
-Install with `pnpm add @spectral/visualization`.
+Install with `pnpm add @spectrals/visualization`.
 
 Use these models when you need to query analysis data or draw a custom plot. Use
-[@spectral/viewer](https://github.com/sultaniman/spectral/blob/main/packages/viewer/README.md)
+[@spectrals/viewer](https://github.com/sultaniman/spectral/blob/main/packages/viewer/README.md)
 for a ready-made waveform or spectrogram.
 
 ## Read the value at a plot position
@@ -16,7 +16,7 @@ import {
   createSpectrogramModel,
   createViewportModel,
   type SpectrogramData,
-} from '@spectral/visualization';
+} from '@spectrals/visualization';
 
 export function valueAtPixel(result: SpectrogramData, x: number, y: number) {
   const model = createSpectrogramModel(result);
@@ -51,7 +51,7 @@ to use its original units. To display linear magnitude or power in decibels, use
 `mode: 'decibels'` and supply `sourceQuantity` and `reference`.
 
 ```ts
-import { createColorMap, createIntensityMapper } from '@spectral/visualization';
+import { createColorMap, createIntensityMapper } from '@spectrals/visualization';
 
 const intensity = createIntensityMapper({ mode: 'stored', range: { min: -80, max: 0 } });
 const palette = createColorMap('viridis');

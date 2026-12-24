@@ -1,11 +1,11 @@
 /** Select the worker analysis strategy for a decoded playground recording. */
-import { createPcmSource } from '@spectral/audio-file';
-import type { ControllerSource, SpectralController } from '@spectral/controller';
-import type { PcmSignal } from '@spectral/core';
+import { createPcmSource } from '@spectrals/audio-file';
+import type { ControllerSource, SpectralController } from '@spectrals/controller';
+import type { PcmSignal } from '@spectrals/core';
 import {
   createWorkerAnalysisExecutor,
   createWorkerTiledAnalysisProvider,
-} from '@spectral/workers';
+} from '@spectrals/workers';
 import { defaultSpectrogramPlan } from './demo-audio.js';
 
 // Leave room for the decoded PCM, intermediate transforms, and the worker transfer buffers.

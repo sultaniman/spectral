@@ -1,6 +1,6 @@
 /** Borrowed player context and native transport subscriptions. */
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from 'react';
-import type { PlayerSnapshot, SpectralPlayer } from '@spectral/player';
+import type { PlayerSnapshot, SpectralPlayer } from '@spectrals/player';
 import { useExternalSelector } from './selector.js';
 
 const PlayerContext = createContext<SpectralPlayer | undefined>(undefined);

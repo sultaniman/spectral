@@ -1,5 +1,5 @@
 /** Mount viewport controls independently of any plot's DOM. */
-import type { SpectralController } from '@spectral/controller';
+import type { SpectralController } from '@spectrals/controller';
 
 export interface PlotNavigationOptions {
   /** Show frequency pan buttons when navigating a spectrogram. */

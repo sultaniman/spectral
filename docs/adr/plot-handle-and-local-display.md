@@ -13,7 +13,7 @@ callbacks without discarding rendering resources.
 
 ## Decision
 
-Expose `createPlotHandle(element, controller, kind, options)` from `@spectral/viewer`. It
+Expose `createPlotHandle(element, controller, kind, options)` from `@spectrals/viewer`. It
 borrows the plot element and controller and owns the stable view ID, cached
 `PlotSnapshot`, subscriptions, measurement, animation-frame scheduling and cleanup. The
 snapshot exposes the controller snapshot, source identity, time range, dimensions, pixel

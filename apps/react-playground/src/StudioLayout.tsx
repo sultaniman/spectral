@@ -9,17 +9,17 @@ import {
   type SetStateAction,
 } from 'react';
 import { Link, Outlet, useRouterState } from '@tanstack/react-router';
-import { Button, Select } from '@spectral/react';
-import type { SpectralController } from '@spectral/controller';
-import type { SourceSession } from '@spectral/playground-shared/source-session';
+import { Button, Select } from '@spectrals/react';
+import type { SpectralController } from '@spectrals/controller';
+import type { SourceSession } from '@spectrals/playground-shared/source-session';
 import {
   applyWorkspaceTheme,
   formatFrequency,
   sourceChannelCount,
   workspaceThemeOptions,
   type WorkspaceTheme,
-} from '@spectral/playground-shared/workspace';
-import shell from '@spectral/playground-shared/shell.module.css';
+} from '@spectrals/playground-shared/workspace';
+import shell from '@spectrals/playground-shared/shell.module.css';
 import { OpenUrlControl } from './OpenUrlControl.js';
 
 export interface StudioRecording {

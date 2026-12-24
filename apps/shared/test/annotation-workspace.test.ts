@@ -3,10 +3,10 @@ import {
   createAnnotation,
   exportWebAnnotation,
   importWebAnnotationCollection,
-} from '@spectral/annotations';
-import type { AnnotationRegion, JsonObject } from '@spectral/annotations';
-import { createController } from '@spectral/controller';
-import type { PcmSignal } from '@spectral/core';
+} from '@spectrals/annotations';
+import type { AnnotationRegion, JsonObject } from '@spectrals/annotations';
+import { createController } from '@spectrals/controller';
+import type { PcmSignal } from '@spectrals/core';
 import { describe, expect, it } from 'vitest';
 import { createAnnotationWorkspace } from '../annotation-workspace.js';
 

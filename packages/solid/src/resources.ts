@@ -6,9 +6,9 @@ import {
   selectAnalysisResource,
   type AnalysisResourceOptions,
   type SpectralController,
-} from '@spectral/controller';
-import type { SpectralPlayer } from '@spectral/player';
-import type { WaveformResource } from '@spectral/viewer';
+} from '@spectrals/controller';
+import type { SpectralPlayer } from '@spectrals/player';
+import type { WaveformResource } from '@spectrals/viewer';
 import { createSpectralSelector, useSpectralController } from './bindings.js';
 import { createPlayerSnapshot, usePlayer } from './player.js';
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { createBrowserSession, type BrowserSession } from '@spectral/browser';
+import { createBrowserSession, type BrowserSession } from '@spectrals/browser';
 import {
   Button,
   CurrentTime,
@@ -16,15 +16,15 @@ import {
   WaveformViewer,
   usePlayerSelector,
   useSpectralSelector,
-} from '@spectral/react';
+} from '@spectrals/react';
 import {
   createAnnotationAnchors,
   type AnnotationAnchors,
-} from '@spectral/playground-shared/annotation-anchors';
+} from '@spectrals/playground-shared/annotation-anchors';
 import {
   createAnnotationWorkspace,
   type AnnotationWorkspace,
-} from '@spectral/playground-shared/annotation-workspace';
+} from '@spectrals/playground-shared/annotation-workspace';
 import { DemoAnnotationPlot, DemoAnnotations } from './demo-annotations';
 import { ComposedDemoPlots } from './composed-demo-plots';
 import type { DemoKind } from './spectral-demo';

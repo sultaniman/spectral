@@ -1,5 +1,5 @@
 {
-  "name": "@spectral/docs",
+  "name": "@spectrals/docs",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -10,10 +10,10 @@
   },
   "dependencies": {
     "@ark-ui/react": "catalog:",
-    "@spectral/browser": "workspace:*",
-    "@spectral/playground-shared": "workspace:*",
-    "@spectral/react": "workspace:*",
-    "@spectral/visualization": "workspace:*",
+    "@spectrals/browser": "workspace:*",
+    "@spectrals/playground-shared": "workspace:*",
+    "@spectrals/react": "workspace:*",
+    "@spectrals/visualization": "workspace:*",
     "fumadocs-core": "^17.0.3",
     "fumadocs-mdx": "^16.0.0",
     "fumadocs-ui": "^17.0.1",

@@ -1,7 +1,7 @@
 /** Exercises frequency ticks behavior and boundary cases. */
 
 import { describe, expect, it } from 'vitest';
-import { frequencyToMel } from '@spectral/core';
+import { frequencyToMel } from '@spectrals/core';
 import {
   createFrequencyScale,
   createLinearScale,

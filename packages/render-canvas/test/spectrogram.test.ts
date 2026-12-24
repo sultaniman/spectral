@@ -7,7 +7,7 @@ import {
   powerSpectrogram,
   stft,
   type PcmSignal,
-} from '@spectral/core';
+} from '@spectrals/core';
 import {
   createColorMap,
   createIntensityMapper,
@@ -15,7 +15,7 @@ import {
   createTiledSpectrogramModel,
   createViewportModel,
   type SpectrogramModel,
-} from '@spectral/visualization';
+} from '@spectrals/visualization';
 import {
   drawSpectrogram,
   type DrawSpectrogramOptions,

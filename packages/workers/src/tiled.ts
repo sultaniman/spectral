@@ -4,8 +4,8 @@ import type {
   OverviewLoadRequest,
   TileLoadRequest,
   TiledAnalysisProvider,
-} from '@spectral/controller';
-import { readStftBlocks, type AudioSource, type PcmSignal } from '@spectral/core';
+} from '@spectrals/controller';
+import { readStftBlocks, type AudioSource, type PcmSignal } from '@spectrals/core';
 import { runReduction } from './reduction-client.js';
 import { analyzeAudioSource, type ChunkedWorkerOptions } from './client.js';
 import { executeAnalysis } from './execute.js';

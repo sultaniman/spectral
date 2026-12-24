@@ -1,5 +1,5 @@
 {
-  "name": "@spectral/browser",
+  "name": "@spectrals/browser",
   "version": "0.1.0",
   "description": "Browser sessions and embeddable audio visualization tools for Spectral",
   "license": "MIT",
@@ -18,11 +18,11 @@
     "./styles.css": "./styles.css"
   },
   "dependencies": {
-    "@spectral/audio-file": "workspace:*",
-    "@spectral/controller": "workspace:*",
-    "@spectral/player": "workspace:*",
-    "@spectral/viewer": "workspace:*",
-    "@spectral/workers": "workspace:*"
+    "@spectrals/audio-file": "workspace:*",
+    "@spectrals/controller": "workspace:*",
+    "@spectrals/player": "workspace:*",
+    "@spectrals/viewer": "workspace:*",
+    "@spectrals/workers": "workspace:*"
   },
   "scripts": {
     "build": "tsup src/index.ts --format esm --target es2022 --platform browser --dts --clean",

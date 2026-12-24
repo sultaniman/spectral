@@ -15,7 +15,7 @@ import {
   spectralRolloff,
   waveformEnvelope,
   type PcmSignal,
-} from '@spectral/core';
+} from '@spectrals/core';
 import { executeAnalysis } from '../src/execute.js';
 import { extractWaveformEnvelope } from '../src/waveform.js';
 import { copyPcmForTransfer, resultTransferables } from '../src/transfer.js';

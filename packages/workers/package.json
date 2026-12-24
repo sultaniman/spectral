@@ -1,5 +1,5 @@
 {
-  "name": "@spectral/workers",
+  "name": "@spectrals/workers",
   "version": "0.1.0",
   "description": "Browser worker analysis and incremental processing for Spectral",
   "license": "MIT",
@@ -20,8 +20,8 @@
     }
   },
   "dependencies": {
-    "@spectral/controller": "workspace:*",
-    "@spectral/core": "workspace:*"
+    "@spectrals/controller": "workspace:*",
+    "@spectrals/core": "workspace:*"
   },
   "scripts": {
     "build": "tsup --config tsup.config.ts",

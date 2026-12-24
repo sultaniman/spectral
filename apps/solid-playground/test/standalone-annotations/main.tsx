@@ -1,8 +1,12 @@
 /** Mount controlled public Solid annotation components with application-owned state only. */
 import { createSignal, Show } from 'solid-js';
 import { render } from '@solidjs/web';
-import { AnnotationEditor, AnnotationPanel, type AnnotationDraft } from '@spectral/solid';
-import '@spectral/solid/styles.css';
+import {
+  AnnotationEditor,
+  AnnotationPanel,
+  type AnnotationDraft,
+} from '@spectrals/solid';
+import '@spectrals/solid/styles.css';
 import {
   annotationFromDraft,
   createAnnotationDraft,

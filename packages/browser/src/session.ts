@@ -1,16 +1,16 @@
 /** Coordinate the transport and demand-driven plot analysis for one recording. */
-import { createPcmSource, decodeAudio } from '@spectral/audio-file';
+import { createPcmSource, decodeAudio } from '@spectrals/audio-file';
 import {
   createController,
   type ControllerSource,
   type SpectralController,
-} from '@spectral/controller';
-import { connectPlayer, createPlayer, type SpectralPlayer } from '@spectral/player';
+} from '@spectrals/controller';
+import { connectPlayer, createPlayer, type SpectralPlayer } from '@spectrals/player';
 import {
   createWorkerAnalysisExecutor,
   createWorkerTiledAnalysisProvider,
   type SpectrogramAnalysisPlan,
-} from '@spectral/workers';
+} from '@spectrals/workers';
 
 /** State shared by controls that open a recording. Plot progress comes from the controller. */
 export interface BrowserSessionSnapshot {

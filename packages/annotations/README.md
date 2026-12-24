@@ -1,4 +1,4 @@
-# `@spectral/annotations`
+# `@spectrals/annotations`
 
 Create time markers, time ranges, frequency ranges, and time-frequency regions for a
 recording. Import and export them as Web Annotation JSON-LD.
@@ -11,7 +11,7 @@ import {
   createTextualBody,
   exportWebAnnotation,
   importWebAnnotation,
-} from '@spectral/annotations';
+} from '@spectrals/annotations';
 
 const annotation = createAnnotation({
   id: 'urn:example:annotation-1',

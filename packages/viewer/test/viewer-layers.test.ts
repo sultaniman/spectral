@@ -1,7 +1,7 @@
 /** Tests for viewer viewer layers behavior. */
 
 import { describe, expect, it } from 'vitest';
-import { createFrequencyScale, createLinearScale } from '@spectral/visualization';
+import { createFrequencyScale, createLinearScale } from '@spectrals/visualization';
 import type { PlotSnapshot } from '../src/plot.js';
 import { createViewerLayers, type ViewerLayerElements } from '../src/viewer-layers.js';
 

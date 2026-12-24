@@ -4,7 +4,7 @@ import {
   matchesPrecision,
   type PcmSignal,
   type WaveformEnvelopeResult,
-} from '@spectral/core';
+} from '@spectrals/core';
 import type { NumericRange } from './ranges.js';
 import { createLinearScale } from './scales.js';
 

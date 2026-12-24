@@ -1,5 +1,5 @@
 {
-  "name": "@spectral/controller",
+  "name": "@spectrals/controller",
   "version": "0.1.0",
   "description": "Shared state and analysis coordination for Spectral visualizations",
   "license": "MIT",
@@ -17,9 +17,9 @@
     }
   },
   "dependencies": {
-    "@spectral/annotations": "workspace:*",
-    "@spectral/core": "workspace:*",
-    "@spectral/visualization": "workspace:*"
+    "@spectrals/annotations": "workspace:*",
+    "@spectrals/core": "workspace:*",
+    "@spectrals/visualization": "workspace:*"
   },
   "scripts": {
     "build": "tsup src/index.ts --format esm --target es2022 --platform browser --dts --clean",

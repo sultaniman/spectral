@@ -1,8 +1,12 @@
 /** Mount controlled public React annotation components with application-owned state only. */
 import { useState, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
-import { AnnotationEditor, AnnotationPanel, type AnnotationDraft } from '@spectral/react';
-import '@spectral/react/styles.css';
+import {
+  AnnotationEditor,
+  AnnotationPanel,
+  type AnnotationDraft,
+} from '@spectrals/react';
+import '@spectrals/react/styles.css';
 import {
   annotationFromDraft,
   createAnnotationDraft,

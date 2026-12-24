@@ -1,5 +1,5 @@
 {
-  "name": "@spectral/core",
+  "name": "@spectrals/core",
   "version": "0.1.0",
   "description": "Browser-compatible audio analysis, spectrograms, and acoustic features",
   "license": "MIT",

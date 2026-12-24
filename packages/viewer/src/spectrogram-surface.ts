@@ -4,8 +4,8 @@ import {
   createSpectrogramRasterCache,
   drawSpectrogram,
   resizeCanvas,
-} from '@spectral/render-canvas';
-import { createTiledSpectrogramModel } from '@spectral/visualization';
+} from '@spectrals/render-canvas';
+import { createTiledSpectrogramModel } from '@spectrals/visualization';
 import type { PlotSnapshot } from './plot.js';
 
 const wheelOverviewSettleMs = 100;

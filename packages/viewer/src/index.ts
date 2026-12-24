@@ -1,6 +1,6 @@
 /** Mounts composable waveform and spectrogram viewers on a shared controller. */
 
-import type { SpectralController } from '@spectral/controller';
+import type { SpectralController } from '@spectrals/controller';
 import {
   createViewerRoot,
   type PlotAxisVisibility,
@@ -47,10 +47,10 @@ export type {
   PlotKind,
   PlotSnapshot,
 } from './plot.js';
-import type { WaveformEnvelopeResult } from '@spectral/core';
-import { extractWaveformEnvelope } from '@spectral/workers';
-import type { SpectrogramRasterCacheSnapshot } from '@spectral/render-canvas';
-import type { WaveformBarOptions } from '@spectral/visualization';
+import type { WaveformEnvelopeResult } from '@spectrals/core';
+import { extractWaveformEnvelope } from '@spectrals/workers';
+import type { SpectrogramRasterCacheSnapshot } from '@spectrals/render-canvas';
+import type { WaveformBarOptions } from '@spectrals/visualization';
 
 /** Report rendering timing, geometry, and data availability for one draw. */
 export interface ViewRenderSample {

@@ -1,7 +1,7 @@
 /** Exercises intensity behavior and boundary cases. */
 
 import { describe, expect, it } from 'vitest';
-import { decibelSpectrogram, magnitudeSpectrogram, stft } from '@spectral/core';
+import { decibelSpectrogram, magnitudeSpectrogram, stft } from '@spectrals/core';
 import {
   createDecibelRange,
   createIntensityMapper,

@@ -3,7 +3,7 @@
 import type {
   SelectionHandleProjection,
   SelectionProjection,
-} from '@spectral/visualization';
+} from '@spectrals/visualization';
 import { SVG_NAMESPACE } from './svg.js';
 
 const DEFAULT_SELECTION_OPACITY = 0.18;

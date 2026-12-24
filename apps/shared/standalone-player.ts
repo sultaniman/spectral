@@ -1,7 +1,7 @@
 /** Own the controller, player, and source session for a standalone player page. */
-import { createController } from '@spectral/controller';
-import type { PcmSignal } from '@spectral/core';
-import { connectPlayer, createPlayer } from '@spectral/player';
+import { createController } from '@spectrals/controller';
+import type { PcmSignal } from '@spectrals/core';
+import { connectPlayer, createPlayer } from '@spectrals/player';
 import { defaultSpectrogramPlan } from './demo-audio.js';
 import { createSourceSession } from './source-session.js';
 

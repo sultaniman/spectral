@@ -1,11 +1,11 @@
 /** Tests for waveform surface invalidation. */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { WaveformEnvelopeResult } from '@spectral/core';
+import type { WaveformEnvelopeResult } from '@spectrals/core';
 import type { PlotSnapshot } from '../src/plot.js';
 
 const mocks = vi.hoisted(() => ({ draw: vi.fn() }));
-vi.mock('@spectral/render-svg', () => ({ drawWaveform: mocks.draw }));
+vi.mock('@spectrals/render-svg', () => ({ drawWaveform: mocks.draw }));
 import { createWaveformSurface } from '../src/waveform-surface.js';
 
 afterEach(() => vi.clearAllMocks());

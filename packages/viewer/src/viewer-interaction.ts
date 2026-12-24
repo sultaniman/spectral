@@ -1,19 +1,19 @@
 /** Connects plot pointer gestures to shared cursor and selection state. */
 
-import type { Annotation, AnnotationRegion } from '@spectral/annotations';
-import type { ControllerSnapshot, SpectralController } from '@spectral/controller';
+import type { Annotation, AnnotationRegion } from '@spectrals/annotations';
+import type { ControllerSnapshot, SpectralController } from '@spectrals/controller';
 import {
   bindCursorInteraction,
   bindSelectionInteraction,
   type SelectionResizeTarget,
-} from '@spectral/render-svg';
+} from '@spectrals/render-svg';
 import {
   annotationSelection,
   type AxisZoom,
   type Selection,
   type SelectionBounds,
   type SelectionResizeHandle,
-} from '@spectral/visualization';
+} from '@spectrals/visualization';
 import { bindPlotPan, type PlotDragMode } from './pan.js';
 import type { PlotHandle, PlotKind } from './plot.js';
 import { bindPlotTap } from './tap.js';

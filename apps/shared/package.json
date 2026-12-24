@@ -1,5 +1,5 @@
 {
-  "name": "@spectral/playground-shared",
+  "name": "@spectrals/playground-shared",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -23,13 +23,13 @@
     "./waveform-presets": "./waveform-presets.ts"
   },
   "dependencies": {
-    "@spectral/annotations": "workspace:*",
-    "@spectral/audio-file": "workspace:*",
-    "@spectral/controller": "workspace:*",
-    "@spectral/core": "workspace:*",
-    "@spectral/player": "workspace:*",
-    "@spectral/viewer": "workspace:*",
-    "@spectral/visualization": "workspace:*",
-    "@spectral/workers": "workspace:*"
+    "@spectrals/annotations": "workspace:*",
+    "@spectrals/audio-file": "workspace:*",
+    "@spectrals/controller": "workspace:*",
+    "@spectrals/core": "workspace:*",
+    "@spectrals/player": "workspace:*",
+    "@spectrals/viewer": "workspace:*",
+    "@spectrals/visualization": "workspace:*",
+    "@spectrals/workers": "workspace:*"
   }
 }

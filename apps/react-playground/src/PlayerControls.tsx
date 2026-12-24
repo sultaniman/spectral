@@ -11,10 +11,10 @@ import {
   StopButton,
   usePlayerSelector,
   VolumeSlider,
-} from '@spectral/react';
-import type { PlaybackRange } from '@spectral/player';
-import styles from '@spectral/playground-shared/player.module.css';
-import { formatClock } from '@spectral/playground-shared/workspace';
+} from '@spectrals/react';
+import type { PlaybackRange } from '@spectrals/player';
+import styles from '@spectrals/playground-shared/player.module.css';
+import { formatClock } from '@spectrals/playground-shared/workspace';
 
 /** Render playback controls with an optional selection range. */
 export function PlayerControls({

@@ -35,9 +35,9 @@ of UI libraries.
 Publish equivalent Spectral styling contracts for both adapters, including native
 class/style props, documented `data-spectral-component`, `data-spectral-part` and state
 attributes, and composable parts and custom content. Preserve Ark UI's own functional
-attributes. Ship one opt-in plain-CSS baseline from `@spectral/viewer/styles.css`, with
-equivalent `@spectral/react/styles.css` and `@spectral/solid/styles.css` entry points. The
-baseline uses low-specificity, layered selectors, namespaced custom properties, and
+attributes. Ship one opt-in plain-CSS baseline from `@spectrals/viewer/styles.css`, with
+equivalent `@spectrals/react/styles.css` and `@spectrals/solid/styles.css` entry points.
+The baseline uses low-specificity, layered selectors, namespaced custom properties, and
 optional `data-spectral-theme="light"` or `"dark"` scopes. Applications can override
 tokens per instance, use local component styles, or omit the baseline entirely. Consumers
 import the stylesheet explicitly.

@@ -5,7 +5,7 @@
 ## Decision
 
 Provide independent scalar intensity mapping and color sampling in
-`@spectral/visualization`. Use explicit display ranges and references, expose built-in
+`@spectrals/visualization`. Use explicit display ranges and references, expose built-in
 grayscale, viridis and magma palettes with custom RGBA stops, and generate deterministic,
 caller-owned lookup tables for renderer parity.
 

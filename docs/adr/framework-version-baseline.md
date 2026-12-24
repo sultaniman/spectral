@@ -1,7 +1,7 @@
 # React 19 and Solid 2 baseline
 
-`@spectral/react` requires React and React DOM 19. `@spectral/solid` requires Solid 2 and
-`@solidjs/web` 2. The playgrounds use the same major versions as their adapters. This
+`@spectrals/react` requires React and React DOM 19. `@spectrals/solid` requires Solid 2
+and `@solidjs/web` 2. The playgrounds use the same major versions as their adapters. This
 updates the version support in [React and Solid bindings](react-and-solid-bindings.md) and
 follows the [Solid 2 migration](solid-2-bindings.md).
 

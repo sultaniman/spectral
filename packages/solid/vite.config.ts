@@ -11,7 +11,7 @@ export default defineConfig({
         id.startsWith('solid-js/') ||
         id === '@solidjs/web' ||
         id.startsWith('@solidjs/web/') ||
-        id.startsWith('@spectral/'),
+        id.startsWith('@spectrals/'),
     },
   },
 });

@@ -9,7 +9,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import type { ComponentPropsWithRef, CSSProperties, ReactNode } from 'react';
-import type { SpectralController } from '@spectral/controller';
+import type { SpectralController } from '@spectrals/controller';
 import {
   applyPartPresentation,
   mountSpectrogramRoot,
@@ -17,7 +17,7 @@ import {
   type PlotSnapshot,
   type SpectrogramViewerOptions,
   type WaveformViewerOptions,
-} from '@spectral/viewer';
+} from '@spectrals/viewer';
 import { useSpectralController } from './bindings.js';
 import { useExternalSelector } from './selector.js';
 

@@ -1,6 +1,6 @@
-# @spectral/core
+# @spectrals/core
 
-Install with `pnpm add @spectral/core`.
+Install with `pnpm add @spectrals/core`.
 
 Compute spectrograms, waveform envelopes, and acoustic features from decoded audio samples
 or an `AudioSource`. Core analysis works without the DOM.
@@ -10,7 +10,7 @@ From the repository root, build and run the
 Its STFT peak should be at 1,000 Hz.
 
 ```sh
-pnpm --filter @spectral/core build
+pnpm --filter @spectrals/core build
 node --import tsx packages/core/examples/headless.ts
 ```
 
@@ -21,7 +21,7 @@ A `PcmSignal` holds one array per channel. All channels use the same precision a
 samples have no declared unit.
 
 ```ts
-import { powerSpectrogram, stft, type PcmSignal } from '@spectral/core';
+import { powerSpectrogram, stft, type PcmSignal } from '@spectrals/core';
 
 const samples = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0]);
 const pcm = {
@@ -60,7 +60,7 @@ change it, pass `{ maxOutputBytes }` as the third argument to `stft`. See the
 ## Convert power to Mel bands or decibels
 
 ```ts
-import { decibelSpectrogram, melSpectrogram, mfcc } from '@spectral/core';
+import { decibelSpectrogram, melSpectrogram, mfcc } from '@spectrals/core';
 
 const mel = melSpectrogram(power, {
   bandCount: 2,

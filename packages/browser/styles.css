@@ -1,4 +1,4 @@
-@import '@spectral/viewer/styles.css';
+@import '@spectrals/viewer/styles.css';
 
 @layer spectral {
   :where([data-spectral-component='browser-player']) {

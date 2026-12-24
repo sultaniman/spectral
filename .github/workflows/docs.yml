@@ -40,7 +40,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Build the static docs
-        run: pnpm --filter '@spectral/docs...' --if-present build
+        run: pnpm --filter '@spectrals/docs...' --if-present build
         env:
           NEXT_PUBLIC_DOCS_BASE_PATH: ${{ steps.pages.outputs.base_path }}
           NEXT_TELEMETRY_DISABLED: '1'

@@ -8,7 +8,7 @@ import {
   useContext,
   type Accessor,
 } from 'solid-js';
-import type { PlayerSnapshot, SpectralPlayer } from '@spectral/player';
+import type { PlayerSnapshot, SpectralPlayer } from '@spectrals/player';
 
 const PlayerContext = createContext<Accessor<SpectralPlayer> | null>(null);
 

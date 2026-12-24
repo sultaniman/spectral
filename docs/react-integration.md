@@ -2,22 +2,22 @@
 
 ## Play a recording
 
-After npm publication, install `@spectral/browser` and `@spectral/react` with
-`pnpm add @spectral/browser @spectral/react`. In this repository, use `workspace:*`
+After npm publication, install `@spectrals/browser` and `@spectrals/react` with
+`pnpm add @spectrals/browser @spectrals/react`. In this repository, use `workspace:*`
 dependencies and run `pnpm install` and `pnpm build` from the repository root. Create
 `Recording.tsx`.
 
 ```tsx
 import { useEffect, useState } from 'react';
-import { createBrowserSession, type BrowserSession } from '@spectral/browser';
+import { createBrowserSession, type BrowserSession } from '@spectrals/browser';
 import {
   PlayerProvider,
   PlayPauseButton,
   SeekSlider,
   SpectralProvider,
   WaveformViewer,
-} from '@spectral/react';
-import '@spectral/react/styles.css';
+} from '@spectrals/react';
+import '@spectrals/react/styles.css';
 
 function useWaveformSession() {
   const [session, setSession] = useState<BrowserSession>();

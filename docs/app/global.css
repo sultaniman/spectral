@@ -1,8 +1,8 @@
 @import 'tailwindcss' source(none);
 @import 'fumadocs-ui/css/black.css';
 @import 'fumadocs-ui/css/preset.css';
-@import '@spectral/react/styles.css';
-@import '@spectral/playground-shared/annotation-popover.css';
+@import '@spectrals/react/styles.css';
+@import '@spectrals/playground-shared/annotation-popover.css';
 @import '../components/spectral-demo.css';
 @source './';
 @source '../components';

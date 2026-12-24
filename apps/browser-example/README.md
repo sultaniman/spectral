@@ -4,7 +4,7 @@ From the repository root, install dependencies and build the workspace using the
 [development setup](../../docs/development.md). Start the example server.
 
 ```sh
-pnpm --filter @spectral/browser-example dev
+pnpm --filter @spectrals/browser-example dev
 ```
 
 Open the address printed by the command for worker analysis. Add `/embed.html` to open the
@@ -39,8 +39,8 @@ The [browser package](../../packages/browser/README.md) provides the mount APIs.
 ## Preview a production build
 
 ```sh
-pnpm --filter @spectral/browser-example build
-pnpm --filter @spectral/browser-example preview
+pnpm --filter @spectrals/browser-example build
+pnpm --filter @spectrals/browser-example preview
 ```
 
 Open the address printed by the preview command. Both `/` and `/embed.html` are available.

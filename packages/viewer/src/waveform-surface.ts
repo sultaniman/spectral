@@ -1,7 +1,7 @@
 /** Renders waveform envelope geometry into an SVG surface. */
 
-import type { WaveformEnvelopeResult } from '@spectral/core';
-import { drawWaveform } from '@spectral/render-svg';
+import type { WaveformEnvelopeResult } from '@spectrals/core';
+import { drawWaveform } from '@spectrals/render-svg';
 import type { WaveformStyle } from './index.js';
 import type { PlotSnapshot } from './plot.js';
 

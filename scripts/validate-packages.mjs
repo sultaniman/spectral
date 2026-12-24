@@ -112,7 +112,7 @@ async function checkConsumer(pkg, packed, temporary, store) {
   const consumer = join(temporary, 'consumers', pkg.name.split('/').at(-1));
   mkdirSync(consumer, { recursive: true });
   const dependencies = { [pkg.name]: `file:${packed.get(pkg.name)}` };
-  if (pkg.name === '@spectral/react') {
+  if (pkg.name === '@spectrals/react') {
     const reactRequire = createRequire(join(root, 'packages/react/package.json'));
     dependencies['@types/react'] = manifest(
       reactRequire.resolve('@types/react/package.json'),
@@ -171,7 +171,7 @@ async function checkConsumer(pkg, packed, temporary, store) {
     'window.spectralLibrary = library;',
     ...css.map((entry) => `import ${JSON.stringify(pkg.name + entry.slice(1))};`),
   ];
-  if (pkg.name === '@spectral/workers') {
+  if (pkg.name === '@spectrals/workers') {
     imports.push(`window.runWorkerCheck = async () => {
       const analyzer = library.createWorkerAnalyzer();
       try {
@@ -193,9 +193,9 @@ async function checkConsumer(pkg, packed, temporary, store) {
     build: { outDir: 'dist' },
   });
 
-  if (pkg.name === '@spectral/workers') await checkWorker(consumer);
+  if (pkg.name === '@spectrals/workers') await checkWorker(consumer);
   console.log(
-    `Validated ${pkg.name}: isolated types and browser bundle${pkg.name === '@spectral/workers' ? ', including worker execution' : ''}.`,
+    `Validated ${pkg.name}: isolated types and browser bundle${pkg.name === '@spectrals/workers' ? ', including worker execution' : ''}.`,
   );
 }
 

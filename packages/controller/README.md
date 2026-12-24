@@ -1,6 +1,6 @@
-# @spectral/controller
+# @spectrals/controller
 
-Install with `pnpm add @spectral/controller`.
+Install with `pnpm add @spectrals/controller`.
 
 Share analysis, timeline position, selections, and annotations across plots and playback
 controls. Use one controller per recording.
@@ -13,7 +13,7 @@ import {
   selectAnalysisResource,
   type AnalysisExecutor,
   type ControllerSource,
-} from '@spectral/controller';
+} from '@spectrals/controller';
 
 export function startAnalysis(source: ControllerSource, executor: AnalysisExecutor) {
   const controller = createController();

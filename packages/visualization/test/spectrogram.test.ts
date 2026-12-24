@@ -9,7 +9,7 @@ import {
   stft,
   type PcmSignal,
   type Precision,
-} from '@spectral/core';
+} from '@spectrals/core';
 import {
   createSpectrogramModel,
   createTiledSpectrogramModel,

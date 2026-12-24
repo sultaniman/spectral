@@ -8,7 +8,7 @@ import {
   powerSpectrogram,
   stft,
   type PcmSignal,
-} from '@spectral/core';
+} from '@spectrals/core';
 import {
   cursorFromPosition,
   projectCursor,

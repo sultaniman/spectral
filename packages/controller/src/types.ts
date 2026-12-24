@@ -1,8 +1,8 @@
 /** Defines the controller contract and shared state snapshots. */
 
 import type { TiledAnalysisOptions, TiledAnalysisSnapshot } from './tiled-analysis.js';
-import type { Annotation } from '@spectral/annotations';
-import type { AudioSource, PcmSignal } from '@spectral/core';
+import type { Annotation } from '@spectrals/annotations';
+import type { AudioSource, PcmSignal } from '@spectrals/core';
 import type {
   BuiltinColorMapName,
   AxisZoom,
@@ -20,7 +20,7 @@ import type {
   ViewportOptions,
   ViewportPanOptions,
   ViewportZoomOptions,
-} from '@spectral/visualization';
+} from '@spectrals/visualization';
 
 /** Accept in-memory PCM or a readable audio source, borrowed by the controller. */
 export type ControllerSource = PcmSignal | AudioSource;

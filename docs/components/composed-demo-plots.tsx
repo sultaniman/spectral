@@ -12,8 +12,8 @@ import {
   TimeAxis,
   WaveformRoot,
   WaveformSurface,
-} from '@spectral/react';
-import { createColorMap, createIntensityMapper } from '@spectral/visualization';
+} from '@spectrals/react';
+import { createColorMap, createIntensityMapper } from '@spectrals/visualization';
 
 const axes = { reserveSpace: true };
 const waveformStyle = { mode: 'signed', gapRatio: 0.18 } as const;

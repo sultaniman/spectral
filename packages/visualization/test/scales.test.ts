@@ -1,7 +1,7 @@
 /** Exercises scales behavior and boundary cases. */
 
 import { describe, expect, it } from 'vitest';
-import type { MelScale } from '@spectral/core';
+import type { MelScale } from '@spectrals/core';
 import { createMelFilterBank } from '../../core/src/mel/filter-bank.js';
 import {
   createFrequencyScale,

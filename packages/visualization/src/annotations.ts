@@ -1,6 +1,6 @@
 /** Projects persistent annotations into a particular plot view. */
 
-import { annotationTextualLabel, type Annotation } from '@spectral/annotations';
+import { annotationTextualLabel, type Annotation } from '@spectrals/annotations';
 import type { CursorScales } from './cursor.js';
 import type { PositionRange } from './ranges.js';
 import {

@@ -1,7 +1,7 @@
 /** Locate annotation geometry in registered playground plots for virtual popover anchors. */
-import type { Annotation } from '@spectral/annotations';
-import type { PlotHandle } from '@spectral/viewer';
-import { projectAnnotation } from '@spectral/visualization';
+import type { Annotation } from '@spectrals/annotations';
+import type { PlotHandle } from '@spectrals/viewer';
+import { projectAnnotation } from '@spectrals/visualization';
 
 export type AnnotationAnchors = ReturnType<typeof createAnnotationAnchors>;
 

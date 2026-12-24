@@ -2,12 +2,12 @@ import {
   annotationRegionFromSelection,
   createAnnotation,
   exportWebAnnotation,
-} from '@spectral/annotations';
-import { decodeAudio } from '@spectral/audio-file';
-import { createController } from '@spectral/controller';
-import { mountSpectrogram } from '@spectral/viewer';
-import { createWorkerAnalysisExecutor } from '@spectral/workers';
-import '@spectral/viewer/styles.css';
+} from '@spectrals/annotations';
+import { decodeAudio } from '@spectrals/audio-file';
+import { createController } from '@spectrals/controller';
+import { mountSpectrogram } from '@spectrals/viewer';
+import { createWorkerAnalysisExecutor } from '@spectrals/workers';
+import '@spectrals/viewer/styles.css';
 
 const windowLength = 1024;
 const hopSize = windowLength / 4; // 75% overlap.

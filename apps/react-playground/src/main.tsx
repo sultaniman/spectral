@@ -3,8 +3,8 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
 import { routeTree } from './routeTree.gen.js';
-import '@spectral/react/styles.css';
-import '@spectral/playground-shared/playground.css';
+import '@spectrals/react/styles.css';
+import '@spectrals/playground-shared/playground.css';
 
 const router = createRouter({ routeTree });
 

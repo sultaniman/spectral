@@ -6,7 +6,7 @@ import {
   type CursorProjection,
   type CursorScales,
   type PositionRange,
-} from '@spectral/visualization';
+} from '@spectrals/visualization';
 import { createSvgLine } from './svg.js';
 import { plotPosition, validatePlots } from './plot-pointer.js';
 

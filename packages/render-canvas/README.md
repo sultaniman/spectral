@@ -1,6 +1,6 @@
-# @spectral/render-canvas
+# @spectrals/render-canvas
 
-Install with `pnpm add @spectral/render-canvas`.
+Install with `pnpm add @spectrals/render-canvas`.
 
 Draw a scalar spectrogram onto Canvas2D. Use the same model and viewport for rendering and
 pointer readouts.
@@ -12,13 +12,13 @@ For linear values, choose an intensity range in the stored units or
 [map them to decibels](https://github.com/sultaniman/spectral/blob/main/packages/visualization/README.md#map-a-level-to-a-color).
 
 ```ts
-import { drawSpectrogram, resizeCanvas } from '@spectral/render-canvas';
+import { drawSpectrogram, resizeCanvas } from '@spectrals/render-canvas';
 import {
   createColorMap,
   createIntensityMapper,
   createViewportModel,
   type SpectrogramReadModel,
-} from '@spectral/visualization';
+} from '@spectrals/visualization';
 
 const intensity = createIntensityMapper({ mode: 'stored', range: { min: -80, max: 0 } });
 const colorMap = createColorMap('viridis');

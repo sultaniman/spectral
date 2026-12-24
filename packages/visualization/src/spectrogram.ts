@@ -7,7 +7,7 @@ import {
   type MelSpectrogramResult,
   type PcmSamples,
   type SpectrogramResult,
-} from '@spectral/core';
+} from '@spectrals/core';
 import {
   createLinearFrequencyAxis,
   createMelFrequencyAxis,

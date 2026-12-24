@@ -9,11 +9,11 @@ import {
   isPlaybackRangeUnavailable,
   playerControlLabels,
   type PlayerStatus,
-} from '@spectral/player';
+} from '@spectrals/player';
 import {
   mountSpectrogram as mountSpectrogramViewer,
   mountWaveform as mountWaveformViewer,
-} from '@spectral/viewer';
+} from '@spectrals/viewer';
 import type { BrowserSession } from './session.js';
 
 const playbackStatusLabels: Readonly<Record<PlayerStatus, string>> = {

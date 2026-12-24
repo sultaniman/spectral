@@ -1,13 +1,13 @@
 /** Own the Solid analysis workspace and its playback and analysis session. */
 import { createSignal, For, onSettled, Show } from 'solid-js';
 import { useBlocker } from '@tanstack/solid-router';
-import { createController } from '@spectral/controller';
+import { createController } from '@spectrals/controller';
 import {
   connectPlayer,
   createAnnotationPlayback,
   createPlayer,
   type AnnotationPlayback,
-} from '@spectral/player';
+} from '@spectrals/player';
 import {
   Button,
   Checkbox,
@@ -20,11 +20,11 @@ import {
   usePlayer,
   useSpectralController,
   type AnnotationInteractionOptions,
-} from '@spectral/solid';
-import { createSourceSession } from '@spectral/playground-shared/source-session';
-import { applyDemoAnnotations } from '@spectral/playground-shared/demo-audio';
-import { createAnnotationWorkspace } from '@spectral/playground-shared/annotation-workspace';
-import { createAnnotationAnchors } from '@spectral/playground-shared/annotation-anchors';
+} from '@spectrals/solid';
+import { createSourceSession } from '@spectrals/playground-shared/source-session';
+import { applyDemoAnnotations } from '@spectrals/playground-shared/demo-audio';
+import { createAnnotationWorkspace } from '@spectrals/playground-shared/annotation-workspace';
+import { createAnnotationAnchors } from '@spectrals/playground-shared/annotation-anchors';
 import {
   analysisStatus,
   channelLabel,
@@ -39,10 +39,10 @@ import {
   setDisplayRange,
   setFrequencyScale,
   sourceChannelCount,
-} from '@spectral/playground-shared/workspace';
-import workspaceStyles from '@spectral/playground-shared/workspace.module.css';
-import inspectorStyles from '@spectral/playground-shared/inspector.module.css';
-import toolbarStyles from '@spectral/playground-shared/toolbar.module.css';
+} from '@spectrals/playground-shared/workspace';
+import workspaceStyles from '@spectrals/playground-shared/workspace.module.css';
+import inspectorStyles from '@spectrals/playground-shared/inspector.module.css';
+import toolbarStyles from '@spectrals/playground-shared/toolbar.module.css';
 import { PlayerControls } from './PlayerControls.js';
 import { AnnotationWorkspace } from './AnnotationWorkspace.js';
 import { PlotPane, Readout, SpectrumInspector } from './WorkspaceComponents.js';
@@ -51,7 +51,7 @@ import {
   waveformPresetOptions,
   waveformPresets,
   type WaveformPreset,
-} from '@spectral/playground-shared/waveform-presets';
+} from '@spectrals/playground-shared/waveform-presets';
 
 /** Coordinate the route-owned source session and workspace state. */
 function WorkspaceContent(props: {

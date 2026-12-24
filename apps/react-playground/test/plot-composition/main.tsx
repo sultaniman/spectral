@@ -1,7 +1,7 @@
 /** Mount a minimal React plot composition for browser integration tests. */
 import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { createController } from '@spectral/controller';
+import { createController } from '@spectrals/controller';
 import {
   SpectralProvider,
   WaveformRoot,

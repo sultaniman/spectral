@@ -1,6 +1,6 @@
 /** Coordinates viewport-driven tile loading, overview, and cache lifecycle. */
 
-import type { AudioSource } from '@spectral/core';
+import type { AudioSource } from '@spectrals/core';
 import {
   createTiledSpectrogramModel,
   validateSpectrogramOverview,
@@ -9,7 +9,7 @@ import {
   type SpectrogramOverview,
   type TiledSpectrogramModel,
   type SpectrogramTile,
-} from '@spectral/visualization';
+} from '@spectrals/visualization';
 import { validateControllerSource } from './source.js';
 import {
   planTileRequest,

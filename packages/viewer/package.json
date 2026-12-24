@@ -1,5 +1,5 @@
 {
-  "name": "@spectral/viewer",
+  "name": "@spectrals/viewer",
   "version": "0.1.0",
   "description": "Composable DOM viewers and plots for Spectral audio analysis",
   "license": "MIT",
@@ -19,13 +19,13 @@
     "./annotation-controls.css": "./annotation-controls.css"
   },
   "dependencies": {
-    "@spectral/annotations": "workspace:*",
-    "@spectral/controller": "workspace:*",
-    "@spectral/core": "workspace:*",
-    "@spectral/render-canvas": "workspace:*",
-    "@spectral/render-svg": "workspace:*",
-    "@spectral/visualization": "workspace:*",
-    "@spectral/workers": "workspace:*"
+    "@spectrals/annotations": "workspace:*",
+    "@spectrals/controller": "workspace:*",
+    "@spectrals/core": "workspace:*",
+    "@spectrals/render-canvas": "workspace:*",
+    "@spectrals/render-svg": "workspace:*",
+    "@spectrals/visualization": "workspace:*",
+    "@spectrals/workers": "workspace:*"
   },
   "scripts": {
     "build": "tsup src/index.ts --format esm --target es2022 --platform browser --dts --clean",

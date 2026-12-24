@@ -18,8 +18,8 @@ import {
   playerControlLabels,
   shouldUnmuteForVolume,
   volumeSliderBounds,
-} from '@spectral/player';
-import type { PlaybackRange, SpectralPlayer } from '@spectral/player';
+} from '@spectrals/player';
+import type { PlaybackRange, SpectralPlayer } from '@spectrals/player';
 import { For, omit, type Accessor } from 'solid-js';
 import { createPlayerSelector, usePlayer } from './player.js';
 import { SliderParts } from './range-slider.js';

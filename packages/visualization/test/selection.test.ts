@@ -1,7 +1,7 @@
 /** Exercises selection behavior and boundary cases. */
 
 import { describe, expect, it } from 'vitest';
-import { magnitudeSpectrogram, stft, type PcmSignal } from '@spectral/core';
+import { magnitudeSpectrogram, stft, type PcmSignal } from '@spectrals/core';
 import { createFrequencyScale, createLinearScale } from '../src/scales.js';
 import {
   createSelection,

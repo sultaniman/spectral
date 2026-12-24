@@ -8,7 +8,7 @@ export default defineConfig({
   platform: 'browser',
   target: 'es2022',
   splitting: false,
-  noExternal: ['@spectral/core'],
+  noExternal: ['@spectrals/core'],
   dts: true,
   clean: true,
 });

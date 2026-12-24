@@ -5,7 +5,7 @@ Inspect a recording with synchronized waveform, spectrogram, playback, and annot
 From the repository root, [install and build](../../docs/development.md), then run:
 
 ```sh
-pnpm --filter @spectral/react-playground dev
+pnpm --filter @spectrals/react-playground dev
 ```
 
 Open the address printed by the command.

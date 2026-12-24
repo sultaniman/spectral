@@ -8,7 +8,7 @@ through custom React, Solid, and future framework components.
 
 ## Decision
 
-The private `@spectral/player` package exposes `createPlayer()`, a browser playback
+The private `@spectrals/player` package exposes `createPlayer()`, a browser playback
 transport using an owned `HTMLAudioElement`. It accepts a browser-playable URL or encoded
 `Blob`, including a local `File`. For local files the transport creates and releases
 object URLs. The transport plays the encoded source using the browser's media clock and

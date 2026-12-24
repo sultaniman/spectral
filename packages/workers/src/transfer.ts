@@ -1,6 +1,6 @@
 /** Copies input PCM and discovers result buffers for worker transfer. */
 
-import { matchesPrecision, type PcmSignal } from '@spectral/core';
+import { matchesPrecision, type PcmSignal } from '@spectrals/core';
 
 /** Copy only each channel's visible samples before transferring ownership. @see https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Transferable_objects */
 export function copyPcmForTransfer(pcm: PcmSignal): {

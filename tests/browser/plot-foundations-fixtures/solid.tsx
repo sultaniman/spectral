@@ -3,7 +3,7 @@
 import { createSignal, flush } from 'solid-js';
 import { render } from '@solidjs/web';
 import { WaveformViewer } from '../../../packages/solid/src/bindings.js';
-import { state } from '@spectral/viewer';
+import { state } from '@spectrals/viewer';
 
 /** Exercise viewer mounting, reactive option forwarding, controller replacement, and owner cleanup. */
 export async function run() {

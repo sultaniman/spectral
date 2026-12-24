@@ -1,8 +1,8 @@
 /** Tests for controller analysis resource behavior. */
 
 import { describe, expect, it, vi } from 'vitest';
-import { powerSpectrogram, stft } from '@spectral/core';
-import { createTiledSpectrogramModel } from '@spectral/visualization';
+import { powerSpectrogram, stft } from '@spectrals/core';
+import { createTiledSpectrogramModel } from '@spectrals/visualization';
 import {
   createAnalysisActions,
   equalAnalysisResource,

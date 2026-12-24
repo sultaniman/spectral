@@ -1,5 +1,5 @@
 /** Prepare the generated sample for the browser player. */
-import type { PcmSignal } from '@spectral/core';
+import type { PcmSignal } from '@spectrals/core';
 
 const chunkHeaderBytes = 8;
 const chunkSizeOffset = 4;

@@ -1,7 +1,7 @@
 /** Tests for controller analysis behavior. */
 
 import { describe, expect, it, vi } from 'vitest';
-import type { SpectrogramData } from '@spectral/visualization';
+import type { SpectrogramData } from '@spectrals/visualization';
 import { createAnalysisRunner } from '../src/analysis.js';
 import type { AnalysisState, ControllerSource } from '../src/types.js';
 

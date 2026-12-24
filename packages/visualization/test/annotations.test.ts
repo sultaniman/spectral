@@ -5,7 +5,7 @@ import {
   createAnnotation,
   createTextualBody,
   type AnnotationRegion,
-} from '@spectral/annotations';
+} from '@spectrals/annotations';
 import {
   annotationSelection,
   createFrequencyScale,

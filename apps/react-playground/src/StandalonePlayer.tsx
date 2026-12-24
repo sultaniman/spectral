@@ -1,12 +1,12 @@
 /** Own the recording and transport for a standalone player page. */
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { PlayerProvider, SpectralProvider, useSpectralSelector } from '@spectral/react';
+import { PlayerProvider, SpectralProvider, useSpectralSelector } from '@spectrals/react';
 import {
   createStandalonePlayerSession,
   type StandalonePlotKind,
-} from '@spectral/playground-shared/standalone-player';
-import { analysisStatus } from '@spectral/playground-shared/workspace';
-import styles from '@spectral/playground-shared/standalone.module.css';
+} from '@spectrals/playground-shared/standalone-player';
+import { analysisStatus } from '@spectrals/playground-shared/workspace';
+import styles from '@spectrals/playground-shared/standalone.module.css';
 import { PlayerControls } from './PlayerControls.js';
 import { StandalonePlot } from './StandalonePlot.js';
 import { useStudioRecording } from './StudioLayout.js';

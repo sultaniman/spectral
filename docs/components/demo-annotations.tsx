@@ -15,16 +15,16 @@ import {
   TimeAxis,
   usePlotContext,
   useSpectralSelector,
-} from '@spectral/react';
+} from '@spectrals/react';
 import {
   visibleAnnotationAnchor,
   type AnnotationAnchors,
-} from '@spectral/playground-shared/annotation-anchors';
+} from '@spectrals/playground-shared/annotation-anchors';
 import {
   annotationSourceBounds,
   downloadAnnotationDocument,
   type AnnotationWorkspace,
-} from '@spectral/playground-shared/annotation-workspace';
+} from '@spectrals/playground-shared/annotation-workspace';
 
 interface AnnotationDemo {
   readonly workspace: AnnotationWorkspace;

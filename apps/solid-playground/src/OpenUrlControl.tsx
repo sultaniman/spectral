@@ -1,6 +1,6 @@
 import { createEffect } from 'solid-js';
-import { Button } from '@spectral/solid';
-import shell from '@spectral/playground-shared/shell.module.css';
+import { Button } from '@spectrals/solid';
+import shell from '@spectrals/playground-shared/shell.module.css';
 
 /** Prompt for a recording URL without expanding the header. */
 export function OpenUrlControl(props: {

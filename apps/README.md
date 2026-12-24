@@ -4,10 +4,10 @@ Run one of these commands from the repository root after
 [installing and building](../docs/development.md). Open the address printed by the
 command.
 
-| Playground | Command                                        |
-| ---------- | ---------------------------------------------- |
-| React      | `pnpm --filter @spectral/react-playground dev` |
-| Solid      | `pnpm --filter @spectral/solid-playground dev` |
+| Playground | Command                                         |
+| ---------- | ----------------------------------------------- |
+| React      | `pnpm --filter @spectrals/react-playground dev` |
+| Solid      | `pnpm --filter @spectrals/solid-playground dev` |
 
 ## Open a recording
 

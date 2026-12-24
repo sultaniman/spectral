@@ -11,7 +11,7 @@ test('parts mount independently while roots own their resources and controllers 
   await page.route(`${origin}/`, (route) =>
     route.fulfill({
       contentType: 'text/html',
-      body: `<!doctype html><script type="importmap">{"imports":{"@spectral/workers":"/workers.js","@spectral/core":"/core.js","@spectral/annotations":"/annotations.js","@spectral/visualization":"/visualization.js","@spectral/render-svg":"/render-svg.js","@spectral/render-canvas":"/render-canvas.js"}}</script><div id="one" style="width:400px;height:200px"></div><div id="two" style="width:400px;height:200px"></div><div id="three" style="width:400px;height:200px"></div>`,
+      body: `<!doctype html><script type="importmap">{"imports":{"@spectrals/workers":"/workers.js","@spectrals/core":"/core.js","@spectrals/annotations":"/annotations.js","@spectrals/visualization":"/visualization.js","@spectrals/render-svg":"/render-svg.js","@spectrals/render-canvas":"/render-canvas.js"}}</script><div id="one" style="width:400px;height:200px"></div><div id="two" style="width:400px;height:200px"></div><div id="three" style="width:400px;height:200px"></div>`,
     }),
   );
   for (const name of [

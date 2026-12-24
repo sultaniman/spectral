@@ -1,7 +1,7 @@
 /** Tests for controller tiled analysis behavior. */
 
 import { describe, expect, it, vi } from 'vitest';
-import { powerSpectrogram, stft, type AudioSource } from '@spectral/core';
+import { powerSpectrogram, stft, type AudioSource } from '@spectrals/core';
 import { selectAnalysisResource } from '../src/analysis-resource.js';
 import { createController } from '../src/controller.js';
 import {

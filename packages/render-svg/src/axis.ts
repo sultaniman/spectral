@@ -1,6 +1,6 @@
 /** Draws axis lines, tick marks, and labels into an SVG group. */
 
-import type { AxisTick, PositionRange } from '@spectral/visualization';
+import type { AxisTick, PositionRange } from '@spectrals/visualization';
 import { createSvgLine, SVG_NAMESPACE } from './svg.js';
 
 /** Axis orientation, position range, ticks, and label geometry. */

@@ -16,12 +16,12 @@ and press **Play**.
 
 ## Install
 
-After npm publication, install the browser package with `pnpm add @spectral/browser`. To
+After npm publication, install the browser package with `pnpm add @spectrals/browser`. To
 work in this repository, use Node.js 24 and the pinned pnpm version, add workspace
 dependencies with `workspace:*`, and run `pnpm install` and `pnpm build` at the root.
 
-For framework bindings, `@spectral/react` requires React and React DOM 19, and
-`@spectral/solid` requires Solid 2 and `@solidjs/web`.
+For framework bindings, `@spectrals/react` requires React and React DOM 19, and
+`@spectrals/solid` requires Solid 2 and `@solidjs/web`.
 
 ## Connect a waveform and player
 
@@ -29,8 +29,8 @@ Mount both tools on one browser session so they share the recording, playhead, a
 selection. Give the waveform host a height in CSS.
 
 ```ts
-import { createBrowserSession, mountPlayer, mountWaveform } from '@spectral/browser';
-import '@spectral/browser/styles.css';
+import { createBrowserSession, mountPlayer, mountWaveform } from '@spectrals/browser';
+import '@spectrals/browser/styles.css';
 
 export function mountRecording(
   playerHost: HTMLElement,

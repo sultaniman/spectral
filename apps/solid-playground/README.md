@@ -3,7 +3,7 @@
 From the repository root, [install and build](../../docs/development.md), then run:
 
 ```sh
-pnpm --filter @spectral/solid-playground dev
+pnpm --filter @spectrals/solid-playground dev
 ```
 
 Open the address printed by the command.

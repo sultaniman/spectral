@@ -17,9 +17,9 @@ import {
   type ImportedWebAnnotationPage,
   type JsonObject,
   type JsonValue,
-} from '@spectral/annotations';
-import type { ControllerSnapshot, SpectralController } from '@spectral/controller';
-import type { AnnotationResizeUpdate } from '@spectral/viewer';
+} from '@spectrals/annotations';
+import type { ControllerSnapshot, SpectralController } from '@spectrals/controller';
+import type { AnnotationResizeUpdate } from '@spectrals/viewer';
 
 /** A downloadable original document retained during import. */
 export interface AnnotationOriginal {

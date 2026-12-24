@@ -1,9 +1,9 @@
 /** Loads and caches waveform envelopes for the current view. */
 
-import type { ControllerSource } from '@spectral/controller';
-import type { WaveformEnvelopeResult } from '@spectral/core';
-import { waveformFrameRange, type NumericRange } from '@spectral/visualization';
-import { extractWaveformEnvelope } from '@spectral/workers';
+import type { ControllerSource } from '@spectrals/controller';
+import type { WaveformEnvelopeResult } from '@spectrals/core';
+import { waveformFrameRange, type NumericRange } from '@spectrals/visualization';
+import { extractWaveformEnvelope } from '@spectrals/workers';
 
 const detailPixelsPerBucket = 4;
 const overviewBucketCount = 2048;

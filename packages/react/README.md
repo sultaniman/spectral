@@ -1,6 +1,6 @@
-# @spectral/react
+# @spectrals/react
 
-Install with `pnpm add @spectral/react`.
+Install with `pnpm add @spectrals/react`.
 
 React bindings for the Spectral controller, player, and viewer. Use the complete viewers
 or compose a plot from individual parts.
@@ -14,8 +14,8 @@ Pass the application's controller and player through providers or to individual
 components.
 
 ```tsx
-import type { SpectralController } from '@spectral/controller';
-import type { SpectralPlayer } from '@spectral/player';
+import type { SpectralController } from '@spectrals/controller';
+import type { SpectralPlayer } from '@spectrals/player';
 import {
   PlayerProvider,
   PlayPauseButton,
@@ -25,8 +25,8 @@ import {
   WaveformSurface,
   TimeAxis,
   Playhead,
-} from '@spectral/react';
-import '@spectral/react/styles.css';
+} from '@spectrals/react';
+import '@spectrals/react/styles.css';
 
 function Workspace({
   controller,
@@ -102,7 +102,7 @@ player.
 
 ## Styling and verification
 
-Import `@spectral/react/styles.css` for the shared styles. See the
+Import `@spectrals/react/styles.css` for the shared styles. See the
 [styling recipe](https://github.com/sultaniman/spectral/blob/main/packages/viewer/README.md#style-a-viewer-or-control)
 for theme and part overrides.
 
@@ -112,7 +112,7 @@ See the
 [styling](https://github.com/sultaniman/spectral/blob/main/docs/adr/component-styling-and-ark-ui.md),
 and
 [player](https://github.com/sultaniman/spectral/blob/main/docs/adr/composable-audio-player.md)
-decisions. Run `pnpm --filter @spectral/react typecheck` and
+decisions. Run `pnpm --filter @spectrals/react typecheck` and
 `pnpm exec vitest run packages/react/test`; browser composition and subscription coverage
 also lives in `tests/browser/composable-plot-bindings.spec.ts` and
 `tests/browser/plot-bindings.spec.ts`.

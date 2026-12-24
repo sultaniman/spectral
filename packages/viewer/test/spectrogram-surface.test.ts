@@ -9,12 +9,12 @@ const mocks = vi.hoisted(() => ({
   resize: vi.fn(),
   overview: vi.fn(() => ({ preview: true })),
 }));
-vi.mock('@spectral/render-canvas', () => ({
+vi.mock('@spectrals/render-canvas', () => ({
   createSpectrogramRasterCache: () => ({ clear: mocks.clear, getSnapshot: () => ({}) }),
   drawSpectrogram: mocks.draw,
   resizeCanvas: mocks.resize,
 }));
-vi.mock('@spectral/visualization', async (importOriginal) => ({
+vi.mock('@spectrals/visualization', async (importOriginal) => ({
   ...(await importOriginal()),
   createTiledSpectrogramModel: mocks.overview,
 }));

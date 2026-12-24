@@ -3,10 +3,10 @@ import {
   createAnnotation,
   createTextualBody,
   type Annotation,
-} from '@spectral/annotations';
-import type { SpectralController } from '@spectral/controller';
-import type { PcmSignal } from '@spectral/core';
-import type { SpectrogramAnalysisPlan } from '@spectral/workers';
+} from '@spectrals/annotations';
+import type { SpectralController } from '@spectrals/controller';
+import type { PcmSignal } from '@spectrals/core';
+import type { SpectrogramAnalysisPlan } from '@spectrals/workers';
 
 const windowLength = 1024;
 const hopSize = windowLength / 4; // 75% overlap.

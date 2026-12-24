@@ -8,9 +8,9 @@ import {
   type AnnotationDraft,
   type AnnotationDraftBounds,
   type AnnotationRegion,
-} from '@spectral/annotations';
+} from '@spectrals/annotations';
 
-export type { AnnotationDraft, AnnotationDraftBounds } from '@spectral/annotations';
+export type { AnnotationDraft, AnnotationDraftBounds } from '@spectrals/annotations';
 
 /** Controlled collection and optional host file and playback actions. */
 export interface AnnotationPanelOptions {

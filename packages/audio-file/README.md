@@ -1,11 +1,11 @@
-# `@spectral/audio-file`
+# `@spectrals/audio-file`
 
 Inspect WAV and MP3 file metadata and decode audio to planar PCM in the browser. The
-returned PCM is ready for `@spectral/core` analysis.
+returned PCM is ready for `@spectrals/core` analysis.
 
 ```ts
-import { decodeAudio, parseAudioMetadata } from '@spectral/audio-file';
-import { stft } from '@spectral/core';
+import { decodeAudio, parseAudioMetadata } from '@spectrals/audio-file';
+import { stft } from '@spectrals/core';
 
 export async function analyzeFile(file: File, context: BaseAudioContext) {
   const bytes = await file.arrayBuffer();
@@ -28,7 +28,7 @@ Fetch the encoded bytes and pass them to `decodeAudio`. Cross-origin servers mus
 the app's origin through CORS. This path reads the whole response into memory.
 
 ```ts
-import { decodeAudio } from '@spectral/audio-file';
+import { decodeAudio } from '@spectrals/audio-file';
 
 export async function decodeAudioUrl(url: string | URL, context: BaseAudioContext) {
   const response = await fetch(url);
@@ -70,7 +70,7 @@ buffer's rate. The metadata retains the original file rate.
 The decoder reads the whole file into memory. Allow for the encoded input, its copy, the
 browser's decoded buffer, and the returned PCM. `createPcmSource(pcm)` provides seekable
 reads over PCM already in memory. It applies the same PCM validation and diagnostics as
-`@spectral/core` analysis. Hold its input stable for the life of the source. Each read
+`@spectrals/core` analysis. Hold its input stable for the life of the source. Each read
 returns fresh channel arrays owned by the reader.
 
 ## Browser verification

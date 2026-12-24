@@ -1,7 +1,7 @@
 /** Exercises viewport behavior and boundary cases. */
 
 import { describe, expect, it } from 'vitest';
-import { melSpectrogram, powerSpectrogram, stft, type PcmSignal } from '@spectral/core';
+import { melSpectrogram, powerSpectrogram, stft, type PcmSignal } from '@spectrals/core';
 import { createSpectrogramModel } from '../src/spectrogram.js';
 import { createViewportModel, type Viewport } from '../src/viewport.js';
 

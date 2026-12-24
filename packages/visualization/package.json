@@ -1,5 +1,5 @@
 {
-  "name": "@spectral/visualization",
+  "name": "@spectrals/visualization",
   "version": "0.1.0",
   "description": "Scales, coordinates, and color mappings for Spectral visualizations",
   "license": "MIT",
@@ -17,8 +17,8 @@
     }
   },
   "dependencies": {
-    "@spectral/annotations": "workspace:*",
-    "@spectral/core": "workspace:*"
+    "@spectrals/annotations": "workspace:*",
+    "@spectrals/core": "workspace:*"
   },
   "scripts": {
     "build": "tsup src/index.ts --format esm --target es2022 --platform browser --dts --clean",

@@ -11,7 +11,7 @@ import {
   useContext,
 } from 'solid-js';
 import type { Accessor } from 'solid-js';
-import type { SpectralController } from '@spectral/controller';
+import type { SpectralController } from '@spectrals/controller';
 import {
   applyPartPresentation,
   mountSpectrogramRoot,
@@ -19,7 +19,7 @@ import {
   type PlotSnapshot,
   type SpectrogramViewerOptions,
   type WaveformViewerOptions,
-} from '@spectral/viewer';
+} from '@spectrals/viewer';
 import { useSpectralController } from './bindings.js';
 
 type PlotRoot =

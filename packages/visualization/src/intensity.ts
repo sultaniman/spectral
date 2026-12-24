@@ -1,6 +1,6 @@
 /** Maps stored spectral values into bounded display intensities. */
 
-import { createDecibelConverter, type DecibelSourceQuantity } from '@spectral/core';
+import { createDecibelConverter, type DecibelSourceQuantity } from '@spectrals/core';
 import type { NumericRange } from './ranges.js';
 
 /** Stored-value or explicit decibel conversion and display range. */

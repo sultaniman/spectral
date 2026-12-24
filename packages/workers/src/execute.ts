@@ -15,7 +15,7 @@ import {
   spectralRolloff,
   waveformEnvelope,
   type PcmSignal,
-} from '@spectral/core';
+} from '@spectrals/core';
 import type {
   WorkerAnalysisPlan,
   WorkerResultFor,

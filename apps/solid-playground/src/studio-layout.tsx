@@ -1,7 +1,7 @@
 /** Keep the studio shell mounted while route-owned sessions register header actions. */
 import { createContext, createSignal, Loading, onSettled, useContext } from 'solid-js';
 import { Outlet, useRouterState } from '@tanstack/solid-router';
-import shell from '@spectral/playground-shared/shell.module.css';
+import shell from '@spectrals/playground-shared/shell.module.css';
 import { StudioHeader } from './StudioHeader.js';
 
 type HeaderState = Parameters<typeof StudioHeader>[0];

@@ -7,7 +7,7 @@ import {
   type SpectrogramReadModel,
   type Viewport,
   type ViewportModel,
-} from '@spectral/visualization';
+} from '@spectrals/visualization';
 import { RasterCache, type SpectrogramRasterCache } from './raster-cache.js';
 import { checkRasterSize, RGBA_BYTES_PER_PIXEL } from './canvas-size.js';
 

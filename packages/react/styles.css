@@ -1,4 +1,4 @@
 /* Re-export the shared viewer and control baseline for React applications. */
-@import '@spectral/viewer/styles.css';
+@import '@spectrals/viewer/styles.css';
 
-@import '@spectral/viewer/annotation-controls.css';
+@import '@spectrals/viewer/annotation-controls.css';

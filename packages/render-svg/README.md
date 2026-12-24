@@ -1,6 +1,6 @@
-# @spectral/render-svg
+# @spectrals/render-svg
 
-Install with `pnpm add @spectral/render-svg`.
+Install with `pnpm add @spectrals/render-svg`.
 
 Draw waveforms, axes, cursors, selections, and annotations into SVG elements your app
 owns. Use
@@ -13,9 +13,9 @@ Give the SVG a width and height in your layout. Pass the same time range to a wa
 spectrogram to align them. This example uses channel 0 and a full-scale amplitude of 1.
 
 ```ts
-import { waveformEnvelope, type PcmSignal } from '@spectral/core';
-import { drawWaveform } from '@spectral/render-svg';
-import { waveformFrameRange, type NumericRange } from '@spectral/visualization';
+import { waveformEnvelope, type PcmSignal } from '@spectrals/core';
+import { drawWaveform } from '@spectrals/render-svg';
+import { waveformFrameRange, type NumericRange } from '@spectrals/visualization';
 
 export function renderWaveform(
   svg: SVGSVGElement,
@@ -50,8 +50,8 @@ Use a separate SVG group for each axis and leave space for labels. Use displayed
 dimensions in SVG units even when the canvas uses a larger backing bitmap.
 
 ```ts
-import { drawAxis } from '@spectral/render-svg';
-import { createLinearScale, createTimeTicks } from '@spectral/visualization';
+import { drawAxis } from '@spectrals/render-svg';
+import { createLinearScale, createTimeTicks } from '@spectrals/visualization';
 
 export function drawTimeAxis(group: SVGGElement) {
   const time = createLinearScale({ min: 0, max: 10 }, { start: 0, end: 800 });

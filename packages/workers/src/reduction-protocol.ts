@@ -5,7 +5,7 @@ import type {
   PcmSamples,
   Precision,
   WaveformEnvelopeResult,
-} from '@spectral/core';
+} from '@spectrals/core';
 import type {
   ANALYSIS_WORKER_PROTOCOL_VERSION,
   SpectrogramAnalysisPlan,

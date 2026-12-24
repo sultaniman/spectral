@@ -1,8 +1,8 @@
 /** Tests for viewer plot behavior. */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ControllerSnapshot, SpectralController } from '@spectral/controller';
-import { createColorMap, createIntensityMapper } from '@spectral/visualization';
+import type { ControllerSnapshot, SpectralController } from '@spectrals/controller';
+import { createColorMap, createIntensityMapper } from '@spectrals/visualization';
 import { createPlotHandle } from '../src/plot.js';
 
 function fixture() {

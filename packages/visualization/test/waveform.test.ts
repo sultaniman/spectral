@@ -1,7 +1,7 @@
 /** Exercises waveform behavior and boundary cases. */
 
 import { describe, expect, it } from 'vitest';
-import type { WaveformEnvelopeResult } from '@spectral/core';
+import type { WaveformEnvelopeResult } from '@spectrals/core';
 import { createWaveformBars, waveformFrameRange } from '../src/index.js';
 import { readWaveformSample } from '../src/waveform.js';
 

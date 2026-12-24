@@ -9,7 +9,7 @@ import {
   type SelectionMode,
   type SelectionPoint,
   type SelectionResizeHandle,
-} from '@spectral/visualization';
+} from '@spectrals/visualization';
 import type { CursorPlot } from './cursor.js';
 import { plotPosition, validatePlots } from './plot-pointer.js';
 
