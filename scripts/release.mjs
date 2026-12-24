@@ -152,7 +152,9 @@ function publish(packages) {
   if (status.trim())
     throw new Error('Commit or clean the working tree before publishing');
 
-  dryRun(packages);
+  console.log('\n==> pnpm build');
+  run('pnpm', ['build']);
+
   const completed = [];
   for (const pkg of packages) {
     console.log(`\n==> Publishing ${pkg.name}@${pkg.version}`);

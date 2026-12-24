@@ -134,11 +134,11 @@ For performance measurements, use the
 
 ## Prepare an npm release
 
-The initial release is prepared as version `0.0.1` of all libraries under `@spectrals`.
-The library manifests in `packages/` set `"private": false`. The workspace root, apps, and
-docs are private. Ensure the publisher has access to that npm organization. The release
-script discovers packages in `packages/` and orders them from their runtime, optional, and
-peer dependency edges. Development-only dependencies do not affect publication order.
+The libraries in `packages/` are published under `@spectrals`. Their manifests set
+`"private": false`. The workspace root, apps, and docs are private. Ensure the publisher
+has access to that npm organization. The release script discovers packages in `packages/`
+and orders them from their runtime, optional, and peer dependency edges. Development-only
+dependencies do not affect publication order.
 
 ```sh
 pnpm release:order
@@ -180,15 +180,15 @@ From a clean working tree, publish when ready:
 pnpm release:publish
 ```
 
-This repeats the complete simulation, then publishes each package in the computed order
-with public access. It stops on the first failure and reports completed packages. Since an
-upload can succeed even if its response fails, verify every package's version on npm
-before continuing. For a partial release, publish remaining packages individually in the
-order shown by `pnpm release:order`; do not rerun the full command blindly. Verify the
-published dependency ranges and install the packages into a fresh consumer. npm versions
-cannot be overwritten; correct a bad release with a new version and deprecate affected
-versions as appropriate. Configure Changesets before the next release to manage versions
-and changelogs.
+This builds the workspace and publishes each package in the computed order with public
+access. It stops on the first failure and reports completed packages. Since an upload can
+succeed even if its response fails, verify every package's version on npm before
+continuing. For a partial release, publish remaining packages individually in the order
+shown by `pnpm release:order`; do not rerun the full command blindly. Verify the published
+dependency ranges and install the packages into a fresh consumer. npm versions cannot be
+overwritten; correct a bad release with a new version and deprecate affected versions as
+appropriate. Configure Changesets before the next release to manage versions and
+changelogs.
 
 ## Troubleshooting
 

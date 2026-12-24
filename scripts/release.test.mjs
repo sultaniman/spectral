@@ -143,25 +143,11 @@ test('a failed publish stops before later packages and reports completed uploads
       pnpm,
       `#!${process.execPath}
 const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
-const { execFileSync } = require('node:child_process');
 const args = process.argv.slice(2);
 const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-if (args[0] === 'pack') {
-  const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'spectral-mock-pack-'));
-  try {
-    fs.mkdirSync(path.join(temporary, 'package'));
-    fs.writeFileSync(path.join(temporary, 'package/package.json'), JSON.stringify(pkg));
-    const destination = args[args.indexOf('--pack-destination') + 1];
-    const filename = pkg.name.slice(1).replace('/', '-') + '-' + pkg.version + '.tgz';
-    execFileSync('tar', ['-czf', path.join(destination, filename), '-C', temporary, 'package']);
-  } finally { fs.rmSync(temporary, { recursive: true, force: true }); }
-} else if (args[0] === 'publish') {
-  const dry = args.includes('--dry-run');
-  fs.appendFileSync(process.env.RELEASE_TEST_CALLS, (dry ? 'dry ' : 'publish ') + pkg.name + '\\n');
-  if (!dry && pkg.name === '@spectrals/audio-file') process.exit(1);
-}
+const command = args.join(' ');
+fs.appendFileSync(process.env.RELEASE_TEST_CALLS, command + ' ' + pkg.name + '\\n');
+if (args[0] === 'publish' && pkg.name === '@spectrals/audio-file') process.exit(1);
 `,
     );
     chmodSync(git, 0o755);
@@ -176,14 +162,12 @@ if (args[0] === 'pack') {
     });
     assert.notEqual(result.status, 0);
     const recorded = readFileSync(calls, 'utf8').trim().split('\n');
-    const dryRuns = recorded.filter((call) => call.startsWith('dry '));
-    const publishes = recorded.filter((call) => call.startsWith('publish '));
-    const packageCount = readdirSync(new URL('../packages/', import.meta.url), {
-      withFileTypes: true,
-    }).filter((entry) => entry.isDirectory()).length;
-    assert.equal(dryRuns.length, packageCount);
-    assert.equal(publishes.at(-1), 'publish @spectrals/audio-file');
-    assert.ok(recorded.indexOf(publishes[0]) >= dryRuns.length);
+    assert.deepEqual(recorded, [
+      'build spectral',
+      'publish --access public @spectrals/annotations',
+      'publish --access public @spectrals/core',
+      'publish --access public @spectrals/audio-file',
+    ]);
     assert.match(result.stderr, /Publish stopped at @spectrals\/audio-file/);
     assert.match(result.stderr, /Completed: @spectrals\/annotations, @spectrals\/core/);
   } finally {

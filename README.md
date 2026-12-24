@@ -12,8 +12,8 @@ waveform and spectrogram viewers for the browser.
 
 ## Install Spectral
 
-Spectral packages are being prepared for npm. After publication, choose the packages your
-app imports:
+Spectral `0.0.1` is available on npm under `@spectrals`. Choose the packages your app
+imports.
 
 - [Browser tools](docs/content/installation.mdx#browser-tools) for sessions, playback, and
   plots.
