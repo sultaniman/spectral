@@ -1,6 +1,4 @@
-/** Route the full analysis workspace. */
+import { createFileRoute } from '@tanstack/solid-router';
 import { AnalysisWorkspace } from '../AnalysisWorkspace.js';
 
-export default function AnalysisPage() {
-  return <AnalysisWorkspace />;
-}
+export const Route = createFileRoute('/')({ component: AnalysisWorkspace });

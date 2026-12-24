@@ -12,9 +12,6 @@ catalogs:
     '@playwright/test':
       specifier: ^1.65.1
       version: 1.65.1
-    '@solidjs/router':
-      specifier: ^2.0.1
-      version: 2.0.1
     '@solidjs/vite-plugin':
       specifier: ^3.0.1
       version: 3.0.1
@@ -27,6 +24,9 @@ catalogs:
     '@tanstack/router-plugin':
       specifier: ^1.170.3
       version: 1.170.3
+    '@tanstack/solid-router':
+      specifier: 2.0.0-rc.12
+      version: 2.0.0-rc.12
     '@types/node':
       specifier: ^24.19.5
       version: 24.19.5
@@ -208,9 +208,6 @@ importers:
 
   apps/solid-playground:
     dependencies:
-      '@solidjs/router':
-        specifier: 'catalog:'
-        version: 2.0.1(@solidjs/web@2.0.6(solid-js@2.0.6))(solid-js@2.0.6)
       '@solidjs/web':
         specifier: 'catalog:'
         version: 2.0.6(solid-js@2.0.6)
@@ -226,6 +223,9 @@ importers:
       '@spectral/solid':
         specifier: workspace:*
         version: link:../../packages/solid
+      '@tanstack/solid-router':
+        specifier: 'catalog:'
+        version: 2.0.0-rc.12(@solidjs/web@2.0.6(solid-js@2.0.6))(solid-js@2.0.6)
       solid-js:
         specifier: 'catalog:'
         version: 2.0.6
@@ -233,6 +233,9 @@ importers:
       '@solidjs/vite-plugin':
         specifier: 'catalog:'
         version: 3.0.1(@babel/core@7.29.21)(@solidjs/web@2.0.6(solid-js@2.0.6))(solid-js@2.0.6)(vite@8.3.8(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+      '@tanstack/router-plugin':
+        specifier: 'catalog:'
+        version: 1.170.3(@tanstack/react-router@1.172.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.7)(vite@8.3.8(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       vite:
         specifier: 'catalog:'
         version: 8.3.8(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
@@ -697,6 +700,9 @@ packages:
     peerDependencies:
       '@emnapi/core': ^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3
       '@emnapi/runtime': ^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3
+
+  '@nothing-but/utils@0.17.0':
+    resolution: {integrity: sha512-TuCHcHLOqDL0SnaAxACfuRHBNRgNJcNn9X0GiH5H3YSDBVquCr3qEIG3FOQAuMyZCbu9w8nk2CHhOsn7IvhIwQ==}
 
   '@oxc-parser/binding-android-arm-eabi@0.162.0':
     resolution: {integrity: sha512-zQPzW27l3cG4C35bgQRErvfJnpeeO3A0Aj8raXQMH7619SS+Wjlg+m3hB2QQXGPrGP+ea3ZyAI9YLwXcwP3aBA==}
@@ -1428,6 +1434,76 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@solid-devtools/debugger@0.28.1':
+    resolution: {integrity: sha512-6qIUI6VYkXoRnL8oF5bvh2KgH71qlJ18hNw/mwSyY6v48eb80ZR48/5PDXufUa3q+MBSuYa1uqTMwLewpay9eg==}
+    peerDependencies:
+      solid-js: ^1.9.0
+
+  '@solid-devtools/logger@0.9.11':
+    resolution: {integrity: sha512-THbiY1iQlieL6vdgJc4FIsLe7V8a57hod/Thm8zdKrTkWL88UPZjkBBfM+mVNGusd4OCnAN20tIFBhNnuT1Dew==}
+    peerDependencies:
+      solid-js: ^1.9.0
+
+  '@solid-devtools/shared@0.20.0':
+    resolution: {integrity: sha512-o5TACmUOQsxpzpOKCjbQqGk8wL8PMi+frXG9WNu4Lh3PQVUB6hs95Kl/S8xc++zwcMguUKZJn8h5URUiMOca6Q==}
+    peerDependencies:
+      solid-js: ^1.9.0
+
+  '@solid-primitives/bounds@0.1.9':
+    resolution: {integrity: sha512-DEHFcTsEP01YAZvFNAx8QdpQwj+Wd52MN4wDbNPhcVoQ6gLb2I87Z5GFBijWX70UaH9OW9pIdNdRO02VHulozA==}
+    peerDependencies:
+      solid-js: ^1.6.12
+
+  '@solid-primitives/event-listener@2.4.8':
+    resolution: {integrity: sha512-t+OuPMGShvq8t7awSbDZ4IpwT/R/i/yQqGsM7ONaPb1H0D86c+MxZyP1vZyc/A3lJK+PE+ZndG8D5vSjnT7/vw==}
+    peerDependencies:
+      solid-js: ^1.6.12
+
+  '@solid-primitives/keyboard@1.3.9':
+    resolution: {integrity: sha512-H36b/kkarbG3wN5qY+CzorHCt+6sdu34WwiP9OVaySmRgQ69846xKqazjbExG7Idz19xHYrhLPCF0i82/05qug==}
+    peerDependencies:
+      solid-js: ^1.6.12
+
+  '@solid-primitives/media@2.3.8':
+    resolution: {integrity: sha512-WrpblgvRIV94IQSuyiEd1SLePEvDVdV57pcyExPwbgJ19uK8woVA9jvdkn7fa9PUekZzk9unnGDJy8uaxle5Jg==}
+    peerDependencies:
+      solid-js: ^1.6.12
+
+  '@solid-primitives/refs@1.1.6':
+    resolution: {integrity: sha512-8US/H10CtVmMZwna4bzl1U5DnaytaaCKm0oLVmrL9LDhgR7N08xXTkhSO8jdR6T+b8mIV11kJAGlEr4NQx+chg==}
+    peerDependencies:
+      solid-js: ^1.6.12
+
+  '@solid-primitives/resize-observer@2.2.2':
+    resolution: {integrity: sha512-4M+9NBMT5pfupg7Rr9rlAGW1fXxfHzuD3BuaaCX2wYl+/W0dNvCg7+taB9CZeQMUiYQKZWt4u1+xo/Y7S5fc5w==}
+    peerDependencies:
+      solid-js: ^1.6.12
+
+  '@solid-primitives/rootless@1.5.6':
+    resolution: {integrity: sha512-jOCT199AkV582IPW1HVAcwGEN4S1KdOWzC+//7UM/5hXEOUJYl/18S1ZCsR05VlcpzTZQDdqce4V20rZObvrDg==}
+    peerDependencies:
+      solid-js: ^1.6.12
+
+  '@solid-primitives/scheduled@1.5.4':
+    resolution: {integrity: sha512-WiGpLu4xA/QAAeJ901xWGn60Hixb6aQ6nnJBWr4sThrO9g6Dp5Ipxr0+MGpnMv30lEactdRwyYyjldn+SreFKw==}
+    peerDependencies:
+      solid-js: ^1.6.12
+
+  '@solid-primitives/static-store@0.1.6':
+    resolution: {integrity: sha512-Tn5eeY/zY1DOZ7TumOKOVfysyP82ORfjekPRhpUl9969A4qL1x0EwttwMZCfe6VH62R2kYdJKlCFQuVI60Cn7g==}
+    peerDependencies:
+      solid-js: ^1.6.12
+
+  '@solid-primitives/styles@0.1.6':
+    resolution: {integrity: sha512-S0AjtnNDp60NtgrPQAtehCAdDNa1zLu/DHooefBx90qJwOaw+3RRhwTsKWkRSpEAC9Pu8MS3FMvtf2XQpErkOQ==}
+    peerDependencies:
+      solid-js: ^1.6.12
+
+  '@solid-primitives/utils@6.4.3':
+    resolution: {integrity: sha512-pA2KlF4s+tQEFWB403KY7+iRxykvd6GFjzTazgGSV54hi+p+Q52cChe4kU2+z0ietQu67VmHh7xxNmU1NEqUnw==}
+    peerDependencies:
+      solid-js: ^1.6.12
+
   '@solidjs/compiler-darwin-arm64@2.0.5':
     resolution: {integrity: sha512-tLgxHCOfuNcRqbxKyEKIlzKz5hHQajt3zhmQwgV+i4tMSYS/ZrYvToqn3lXC1NUy6jiXZnZeNvwr1b3MJ7Bokw==}
     cpu: [arm64]
@@ -1462,15 +1538,10 @@ packages:
   '@solidjs/compiler@2.0.5':
     resolution: {integrity: sha512-3fyppdY+E54FPUpAV/b+q/PN/EVrGjoUtfkpd09lAwPQsAiw+oxRwd/fgwAocVq6YH3Mc6YXskXCN7Q1tgu2Pg==}
 
-  '@solidjs/router@2.0.1':
-    resolution: {integrity: sha512-XFmb2A08mcvSnhKoM4x16Kt6olZMlnDUlzHA3w8nX3gpxPxOs40YP07rH2uNuTliTU7lavkcKIlpQzWzRi4yDw==}
+  '@solidjs/meta@0.29.8':
+    resolution: {integrity: sha512-DkK5odQmnNJ/JlDFPf4rV6RaYN+G6ZtJyyb8jPmKAFT6HpRWnajYq4JaiDm/9UdY4rLKLVv+Q4ilkG1CD4x7mw==}
     peerDependencies:
-      '@solidjs/web': ^2.0.0
-      filesystem-routing: '>=0.4.0'
-      solid-js: ^2.0.0
-    peerDependenciesMeta:
-      filesystem-routing:
-        optional: true
+      solid-js: ^1.8.4
 
   '@solidjs/signals@2.0.6':
     resolution: {integrity: sha512-AY8ZIcCPLAuS0MBX0QhDUtZmrah6rvfqIoUYoepDhugQG2IcCJ/qLpmwl+6uilF9K6Rn4ZT1OMqtq1ucgqJ2Dg==}
@@ -1509,6 +1580,10 @@ packages:
   '@swc/helpers@0.5.24':
     resolution: {integrity: sha512-6tcXo4kA8HgGO7AVmawB57RYi/piBPYVHVcO6dXjX+SZw8GoHmi262sp4v2Ha2kNP9Cx84qei27yT+fjS1lxgg==}
 
+  '@tanstack/history@1.162.5':
+    resolution: {integrity: sha512-w1+YvwmTkwt5n8yUqEH3IWZ9DsmorCZW/EQ3KYHnqEgIkOZpH54NvW6/Epq3Dzb8H0ifIeYX8PExvrNLIH5FIA==}
+    engines: {node: '>=20.19'}
+
   '@tanstack/history@1.162.6':
     resolution: {integrity: sha512-2OhfbIrTd4op25wMunjAIqdBpTzcI5aBMy95x+5XdRJdtqKcP2/M/A0ODKmcfCz7GriNsOX24UYt2zK3qJY+0A==}
     engines: {node: '>=20.19'}
@@ -1529,6 +1604,10 @@ packages:
     peerDependenciesMeta:
       '@types/react':
         optional: true
+
+  '@tanstack/router-core@1.171.39':
+    resolution: {integrity: sha512-qUhoJ0meuSUqGYQbHbcJYdASr06YtK+bulbj6vtrhKYFkLgkSsZ6tXmMyym7sFxiSJSPYgasgozrL01LyyR/6A==}
+    engines: {node: '>=20.19'}
 
   '@tanstack/router-core@1.173.1':
     resolution: {integrity: sha512-uJQOdhqgIXGNFr2Z3f6GrW4vOPIqjiPKokn8oHXN3rERsedCHUxUDUkKYC26T73yC6+ZN3MAgUgZBGvMIF0jng==}
@@ -1562,6 +1641,13 @@ packages:
   '@tanstack/router-utils@1.163.1':
     resolution: {integrity: sha512-R5ONt9M0wl82+pZSJq9yG7eHT3lH9D/DpVCYD8Xbu6ca2TgGKGWjmKGB1TgEYXK5eYxVEdPwW0xvagx1hxZ61A==}
     engines: {node: ^20.19.0 || >=22.12.0}
+
+  '@tanstack/solid-router@2.0.0-rc.12':
+    resolution: {integrity: sha512-AShRCk1Nv61j6+Pxx9DtyJbqq5dL9NzNwOQ6Jf3Q/cbMdqh636sroAO2rHgMqWKEad7fc3Cw8KEODlRlgdHfRA==}
+    engines: {node: '>=20.19'}
+    peerDependencies:
+      '@solidjs/web': '>=2.0.1 <3.0.0'
+      solid-js: '>=2.0.1 <3.0.0'
 
   '@tanstack/store@0.11.3':
     resolution: {integrity: sha512-/Mt3h2Qe67HmRMc5SJ+8jM2Fp7O4fBbwOlS0ujUvx34KgAvkvdLSHrJatv0PJG5fbvlDsACTawMMY4ptCpVI8w==}
@@ -2941,6 +3027,8 @@ snapshots:
       '@tybys/wasm-util': 0.10.5
     optional: true
 
+  '@nothing-but/utils@0.17.0': {}
+
   '@oxc-parser/binding-android-arm-eabi@0.162.0':
     optional: true
 
@@ -3315,6 +3403,105 @@ snapshots:
   '@rollup/rollup-win32-x64-msvc@4.68.7':
     optional: true
 
+  '@solid-devtools/debugger@0.28.1(solid-js@2.0.6)':
+    dependencies:
+      '@nothing-but/utils': 0.17.0
+      '@solid-devtools/shared': 0.20.0(solid-js@2.0.6)
+      '@solid-primitives/bounds': 0.1.9(solid-js@2.0.6)
+      '@solid-primitives/event-listener': 2.4.8(solid-js@2.0.6)
+      '@solid-primitives/keyboard': 1.3.9(solid-js@2.0.6)
+      '@solid-primitives/rootless': 1.5.6(solid-js@2.0.6)
+      '@solid-primitives/scheduled': 1.5.4(solid-js@2.0.6)
+      '@solid-primitives/static-store': 0.1.6(solid-js@2.0.6)
+      '@solid-primitives/utils': 6.4.3(solid-js@2.0.6)
+      solid-js: 2.0.6
+
+  '@solid-devtools/logger@0.9.11(solid-js@2.0.6)':
+    dependencies:
+      '@nothing-but/utils': 0.17.0
+      '@solid-devtools/debugger': 0.28.1(solid-js@2.0.6)
+      '@solid-devtools/shared': 0.20.0(solid-js@2.0.6)
+      '@solid-primitives/utils': 6.4.3(solid-js@2.0.6)
+      solid-js: 2.0.6
+
+  '@solid-devtools/shared@0.20.0(solid-js@2.0.6)':
+    dependencies:
+      '@nothing-but/utils': 0.17.0
+      '@solid-primitives/event-listener': 2.4.8(solid-js@2.0.6)
+      '@solid-primitives/media': 2.3.8(solid-js@2.0.6)
+      '@solid-primitives/refs': 1.1.6(solid-js@2.0.6)
+      '@solid-primitives/rootless': 1.5.6(solid-js@2.0.6)
+      '@solid-primitives/scheduled': 1.5.4(solid-js@2.0.6)
+      '@solid-primitives/static-store': 0.1.6(solid-js@2.0.6)
+      '@solid-primitives/styles': 0.1.6(solid-js@2.0.6)
+      '@solid-primitives/utils': 6.4.3(solid-js@2.0.6)
+      solid-js: 2.0.6
+
+  '@solid-primitives/bounds@0.1.9(solid-js@2.0.6)':
+    dependencies:
+      '@solid-primitives/event-listener': 2.4.8(solid-js@2.0.6)
+      '@solid-primitives/resize-observer': 2.2.2(solid-js@2.0.6)
+      '@solid-primitives/static-store': 0.1.6(solid-js@2.0.6)
+      '@solid-primitives/utils': 6.4.3(solid-js@2.0.6)
+      solid-js: 2.0.6
+
+  '@solid-primitives/event-listener@2.4.8(solid-js@2.0.6)':
+    dependencies:
+      '@solid-primitives/utils': 6.4.3(solid-js@2.0.6)
+      solid-js: 2.0.6
+
+  '@solid-primitives/keyboard@1.3.9(solid-js@2.0.6)':
+    dependencies:
+      '@solid-primitives/event-listener': 2.4.8(solid-js@2.0.6)
+      '@solid-primitives/rootless': 1.5.6(solid-js@2.0.6)
+      '@solid-primitives/utils': 6.4.3(solid-js@2.0.6)
+      solid-js: 2.0.6
+
+  '@solid-primitives/media@2.3.8(solid-js@2.0.6)':
+    dependencies:
+      '@solid-primitives/event-listener': 2.4.8(solid-js@2.0.6)
+      '@solid-primitives/rootless': 1.5.6(solid-js@2.0.6)
+      '@solid-primitives/static-store': 0.1.6(solid-js@2.0.6)
+      '@solid-primitives/utils': 6.4.3(solid-js@2.0.6)
+      solid-js: 2.0.6
+
+  '@solid-primitives/refs@1.1.6(solid-js@2.0.6)':
+    dependencies:
+      '@solid-primitives/utils': 6.4.3(solid-js@2.0.6)
+      solid-js: 2.0.6
+
+  '@solid-primitives/resize-observer@2.2.2(solid-js@2.0.6)':
+    dependencies:
+      '@solid-primitives/event-listener': 2.4.8(solid-js@2.0.6)
+      '@solid-primitives/rootless': 1.5.6(solid-js@2.0.6)
+      '@solid-primitives/static-store': 0.1.6(solid-js@2.0.6)
+      '@solid-primitives/utils': 6.4.3(solid-js@2.0.6)
+      solid-js: 2.0.6
+
+  '@solid-primitives/rootless@1.5.6(solid-js@2.0.6)':
+    dependencies:
+      '@solid-primitives/utils': 6.4.3(solid-js@2.0.6)
+      solid-js: 2.0.6
+
+  '@solid-primitives/scheduled@1.5.4(solid-js@2.0.6)':
+    dependencies:
+      solid-js: 2.0.6
+
+  '@solid-primitives/static-store@0.1.6(solid-js@2.0.6)':
+    dependencies:
+      '@solid-primitives/utils': 6.4.3(solid-js@2.0.6)
+      solid-js: 2.0.6
+
+  '@solid-primitives/styles@0.1.6(solid-js@2.0.6)':
+    dependencies:
+      '@solid-primitives/rootless': 1.5.6(solid-js@2.0.6)
+      '@solid-primitives/utils': 6.4.3(solid-js@2.0.6)
+      solid-js: 2.0.6
+
+  '@solid-primitives/utils@6.4.3(solid-js@2.0.6)':
+    dependencies:
+      solid-js: 2.0.6
+
   '@solidjs/compiler-darwin-arm64@2.0.5':
     optional: true
 
@@ -3346,9 +3533,8 @@ snapshots:
       '@solidjs/compiler-wasm32-wasi': 2.0.5
       '@solidjs/compiler-win32-x64-msvc': 2.0.5
 
-  '@solidjs/router@2.0.1(@solidjs/web@2.0.6(solid-js@2.0.6))(solid-js@2.0.6)':
+  '@solidjs/meta@0.29.8(solid-js@2.0.6)':
     dependencies:
-      '@solidjs/web': 2.0.6(solid-js@2.0.6)
       solid-js: 2.0.6
 
   '@solidjs/signals@2.0.6': {}
@@ -3377,6 +3563,8 @@ snapshots:
 
   '@swc/helpers@0.5.24': {}
 
+  '@tanstack/history@1.162.5': {}
+
   '@tanstack/history@1.162.6': {}
 
   '@tanstack/react-router@1.172.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
@@ -3397,6 +3585,13 @@ snapshots:
       use-sync-external-store: 1.7.0(react@19.3.1)
     optionalDependencies:
       '@types/react': 19.3.4
+
+  '@tanstack/router-core@1.171.39':
+    dependencies:
+      '@tanstack/history': 1.162.5
+      cookie-es: 3.1.1
+      seroval: 1.9.5
+      seroval-plugins: 1.9.1(seroval@1.9.5)
 
   '@tanstack/router-core@1.173.1':
     dependencies:
@@ -3455,6 +3650,17 @@ snapshots:
       tinyglobby: 0.2.17
     transitivePeerDependencies:
       - supports-color
+
+  '@tanstack/solid-router@2.0.0-rc.12(@solidjs/web@2.0.6(solid-js@2.0.6))(solid-js@2.0.6)':
+    dependencies:
+      '@solid-devtools/logger': 0.9.11(solid-js@2.0.6)
+      '@solid-primitives/refs': 1.1.6(solid-js@2.0.6)
+      '@solidjs/meta': 0.29.8(solid-js@2.0.6)
+      '@solidjs/web': 2.0.6(solid-js@2.0.6)
+      '@tanstack/history': 1.162.5
+      '@tanstack/router-core': 1.171.39
+      isbot: 5.2.6
+      solid-js: 2.0.6
 
   '@tanstack/store@0.11.3': {}
 

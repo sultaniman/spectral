@@ -1,5 +1,6 @@
 /** Render the shared Solid studio header, source actions, theme, and navigation. */
 import { createSignal, For } from 'solid-js';
+import { Link } from '@tanstack/solid-router';
 import { Button, Select } from '@spectral/solid';
 import shell from '@spectral/playground-shared/shell.module.css';
 import {
@@ -102,10 +103,22 @@ export function StudioHeader(props: {
         </div>
       </header>
       <nav class={`${shell.playgroundNav} playground-nav`} aria-label="Playground pages">
-        <a href="/">Analysis</a>
-        <a href="/player">Player &amp; waveform</a>
-        <a href="/spectrogram">Player &amp; spectrogram</a>
-        <a href="/annotations">Annotations</a>
+        <Link
+          to="/"
+          activeOptions={{ exact: true }}
+          activeProps={{ 'aria-current': 'page' }}
+        >
+          Analysis
+        </Link>
+        <Link to="/player" activeProps={{ 'aria-current': 'page' }}>
+          Player &amp; waveform
+        </Link>
+        <Link to="/spectrogram" activeProps={{ 'aria-current': 'page' }}>
+          Player &amp; spectrogram
+        </Link>
+        <Link to="/annotations" activeProps={{ 'aria-current': 'page' }}>
+          Annotations
+        </Link>
       </nav>
     </>
   );

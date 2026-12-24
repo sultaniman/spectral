@@ -1,6 +1,6 @@
 /** Own the Solid analysis workspace and its playback and analysis session. */
 import { createSignal, For, onSettled, Show } from 'solid-js';
-import { useBeforeLeave } from '@solidjs/router';
+import { useBlocker } from '@tanstack/solid-router';
 import { createController } from '@spectral/controller';
 import {
   connectPlayer,
@@ -71,14 +71,14 @@ function WorkspaceContent(props: {
   const annotationAnchors = createAnnotationAnchors();
   let workspaceElement!: HTMLDivElement;
   let annotationTrigger: HTMLElement | undefined;
-  useBeforeLeave((event) => {
-    if (event.defaultPrevented || !annotationWorkspace.hasUnsavedAnnotations()) return;
-    if (
+  useBlocker({
+    shouldBlockFn: ({ current, next }) =>
+      current.pathname !== next.pathname &&
+      annotationWorkspace.hasUnsavedAnnotations() &&
       !window.confirm(
         'Leave this page? Unsaved annotations and drafts will be discarded. Cancel to export them first.',
-      )
-    )
-      event.preventDefault();
+      ),
+    enableBeforeUnload: false,
   });
   const annotationInteraction: AnnotationInteractionOptions = {
     onSelect: annotationWorkspace.selectAnnotation,

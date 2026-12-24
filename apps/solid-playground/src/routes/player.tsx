@@ -1,7 +1,6 @@
-/** Route the standalone waveform player demonstration. */
+import { createFileRoute } from '@tanstack/solid-router';
 import { StandalonePlayer } from '../StandalonePlayer.js';
 
-/** Render the waveform-only player route. */
-export default function PlayerPage() {
-  return <StandalonePlayer kind="waveform" />;
-}
+export const Route = createFileRoute('/player')({
+  component: () => <StandalonePlayer kind="waveform" />,
+});

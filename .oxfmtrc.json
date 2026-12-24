@@ -10,6 +10,7 @@
     "coverage",
     "playwright-report",
     "test-results",
-    "apps/react-playground/src/routeTree.gen.ts"
+    "apps/react-playground/src/routeTree.gen.ts",
+    "apps/solid-playground/src/routeTree.gen.ts"
   ]
 }

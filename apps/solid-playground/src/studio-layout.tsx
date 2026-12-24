@@ -1,13 +1,6 @@
 /** Keep the studio shell mounted while route-owned sessions register header actions. */
-import {
-  createContext,
-  createSignal,
-  Loading,
-  onSettled,
-  useContext,
-  type ParentProps,
-} from 'solid-js';
-import { useLocation } from '@solidjs/router';
+import { createContext, createSignal, Loading, onSettled, useContext } from 'solid-js';
+import { Outlet, useRouterState } from '@tanstack/solid-router';
 import shell from '@spectral/playground-shared/shell.module.css';
 import { StudioHeader } from './StudioHeader.js';
 
@@ -23,10 +16,11 @@ export function useStudioHeader(state: HeaderState) {
 }
 
 /** Render the persistent shell and clear route header state on cleanup. */
-export function StudioLayout(props: ParentProps) {
-  const location = useLocation();
-  const standalone = () =>
-    ['/player', '/spectrogram'].includes(location.pathname.replace(/\/$/, ''));
+export function StudioLayout() {
+  const standalone = useRouterState({
+    select: ({ location }) =>
+      ['/player', '/spectrogram'].includes(location.pathname.replace(/\/$/, '')),
+  });
   const [header, setHeader] = createSignal<HeaderState>();
   const register = (state: HeaderState) => {
     setHeader(state);
@@ -50,7 +44,9 @@ export function StudioLayout(props: ParentProps) {
           onOpenFile={(file) => header()?.onOpenFile(file)}
           onOpenUrl={header()?.onOpenUrl}
         />
-        <Loading>{props.children}</Loading>
+        <Loading>
+          <Outlet />
+        </Loading>
       </main>
     </HeaderContext>
   );

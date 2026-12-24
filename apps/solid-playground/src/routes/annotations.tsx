@@ -1,6 +1,6 @@
-/** Route the annotated harmonic study demonstration. */
+import { createFileRoute } from '@tanstack/solid-router';
 import { AnalysisWorkspace } from '../AnalysisWorkspace.js';
 
-export default function AnnotationsPage() {
-  return <AnalysisWorkspace annotatedSample />;
-}
+export const Route = createFileRoute('/annotations')({
+  component: () => <AnalysisWorkspace annotatedSample />,
+});

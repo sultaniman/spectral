@@ -5,10 +5,10 @@ packages:
 catalog:
   '@ark-ui/react': 5.40.3
   '@playwright/test': ^1.65.1
-  '@solidjs/router': ^2.0.1
   '@solidjs/vite-plugin': ^3.0.1
   '@solidjs/web': ^2.0.6
   '@tanstack/react-router': ^1.172.1
+  '@tanstack/solid-router': 2.0.0-rc.12
   '@tanstack/router-plugin': ^1.170.3
   '@types/node': ^24.19.5
   '@types/react': ^19.3.4

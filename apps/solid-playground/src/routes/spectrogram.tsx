@@ -1,7 +1,6 @@
-/** Route the standalone spectrogram player demonstration. */
+import { createFileRoute } from '@tanstack/solid-router';
 import { StandalonePlayer } from '../StandalonePlayer.js';
 
-/** Render the spectrogram player route. */
-export default function SpectrogramPage() {
-  return <StandalonePlayer kind="spectrogram" />;
-}
+export const Route = createFileRoute('/spectrogram')({
+  component: () => <StandalonePlayer kind="spectrogram" />,
+});

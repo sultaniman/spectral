@@ -49,6 +49,7 @@ criteria, see the
 - [React and Solid bindings](react-and-solid-bindings.md)
 - [React 19 and Solid 2 baseline](framework-version-baseline.md)
 - [React playground file routes](react-playground-file-routes.md)
+- [Solid playground file routes](solid-playground-file-routes.md)
 - [Solid 2 bindings](solid-2-bindings.md)
 - [Resource queries and composable plots](resource-queries-and-composable-plots.md)
 - [Component styling and Ark UI](component-styling-and-ark-ui.md)

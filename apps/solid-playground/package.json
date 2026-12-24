@@ -10,8 +10,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@solidjs/router": "catalog:",
     "@solidjs/web": "catalog:",
+    "@tanstack/solid-router": "catalog:",
     "@spectral/controller": "workspace:*",
     "@spectral/player": "workspace:*",
     "@spectral/playground-shared": "workspace:*",
@@ -19,6 +19,7 @@
     "solid-js": "catalog:"
   },
   "devDependencies": {
+    "@tanstack/router-plugin": "catalog:",
     "@solidjs/vite-plugin": "catalog:",
     "vite": "catalog:"
   }

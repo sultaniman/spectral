@@ -22,6 +22,18 @@ test('react handles unknown routes and returns to analysis through history', asy
   await expect(page.getByTestId('analysis-status')).toContainText('ready');
 });
 
+test('solid legacy player route redirects and replaces history', async ({ page }) => {
+  const origin = await servePlayground(page, 'solid');
+  await page.goto(`${origin}/`);
+  await page.goto(`${origin}/player.html`);
+  await expect(page).toHaveURL(`${origin}/player`);
+  await expect(page.getByRole('heading', { name: 'Player & waveform' })).toBeVisible();
+
+  await page.goBack();
+  await expect(page).toHaveURL(`${origin}/`);
+  await expect(page.getByTestId('analysis-status')).toBeVisible();
+});
+
 for (const framework of ['react', 'solid'] as const) {
   test(`${framework} shared layout stays mounted across routes`, async ({ page }) => {
     const origin = await servePlayground(page, framework);
