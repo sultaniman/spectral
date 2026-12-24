@@ -1,5 +1,10 @@
 # Terminology
 
+In stereo audio at 48 kHz, one second contains 48,000 sample frames and 96,000 samples. An
+STFT with a 1,024-sample window and a 256-frame hop analyzes overlapping stretches of that
+recording every 5.33 ms. The windows are analysis frames. The individual stereo pairs are
+sample frames.
+
 ## Audio and sampling
 
 - **PCM (pulse-code modulation)** - Digital representation of an audio waveform as a
@@ -64,8 +69,8 @@
   leakage.
 - **Hop size (`hopSize`)** - The number of sample frames between consecutive analysis
   frame starts. The time step is `hopSize / sampleRate` seconds.
-- **Overlap** - The number of samples shared between successive analysis windows, equal to
-  `windowLength - hopSize`.
+- **Overlap** - The number of sample frames shared by successive windows. It is
+  `windowLength - hopSize` when the hop is shorter than the window and zero otherwise.
 - **Zero padding** - Appending zero-valued samples to fill a partial window or reach the
   FFT size. Increasing the FFT size this way produces a finer frequency grid without
   adding information to the signal.

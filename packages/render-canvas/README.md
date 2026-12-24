@@ -1,29 +1,61 @@
 # @spectral/render-canvas
 
-`drawSpectrogram` renders a model, viewport, intensity mapper, and color map to Canvas2D.
-`calculateCanvasDimensions` and `resizeCanvas` size the backing store. Use
-`createSpectrogramRasterCache` to reuse raster columns across draws within a byte budget.
+Draw a scalar spectrogram onto Canvas2D. Use the same model and viewport for rendering and
+pointer readouts.
+
+## Draw a decibel spectrogram
+
+Give the canvas a CSS width and height. Pass a model containing decibel values to `draw`.
+For linear values, choose an intensity range in the stored units or
+[map them to decibels](../visualization/README.md#map-a-level-to-a-color).
 
 ```ts
-import { calculateCanvasDimensions, resizeCanvas } from '@spectral/render-canvas';
+import { drawSpectrogram, resizeCanvas } from '@spectral/render-canvas';
+import {
+  createColorMap,
+  createIntensityMapper,
+  createViewportModel,
+  type SpectrogramReadModel,
+} from '@spectral/visualization';
 
-const dimensions = calculateCanvasDimensions({
-  cssWidth: 800,
-  cssHeight: 300,
-  devicePixelRatio: 2,
-});
-resizeCanvas(canvas, dimensions);
+const intensity = createIntensityMapper({ mode: 'stored', range: { min: -80, max: 0 } });
+const colorMap = createColorMap('viridis');
+
+export function draw(canvas: HTMLCanvasElement, model: SpectrogramReadModel) {
+  const { width, height } = canvas.getBoundingClientRect();
+  resizeCanvas(canvas, {
+    cssWidth: width,
+    cssHeight: height,
+    devicePixelRatio: window.devicePixelRatio,
+  });
+
+  const context = canvas.getContext('2d');
+  if (!context) return;
+
+  const viewportModel = createViewportModel(model, { frequencyScale: 'linear' });
+  drawSpectrogram(context, {
+    model,
+    viewportModel,
+    viewport: viewportModel?.bounds,
+    channelIndex: 0,
+    intensity,
+    colorMap,
+  });
+}
 ```
 
-The caller owns the canvas, model, buffers, and cache. Clear or replace the cache after
-modifying data in place because cache keys use buffer identity. The default RGBA backing
-store budget is 128 MiB.
+Redraw when the data, viewport, or display settings change. Resize the backing store when
+the canvas size or device pixel ratio changes. For zoom and pan, pass `viewportModel` and
+`viewport` to `drawSpectrogram`.
+[Canvas sizing and sampling](../../docs/adr/canvas2d-spectrogram-renderer.md)
 
-The renderer maps time left to right and high frequencies to the top. Sampling backing
-pixel centers can skip narrow peaks at wide zoom levels. A model overview can fill missing
-detail. The renderer leaves other missing values transparent and clears a zero-frame
-model.
+## Reuse raster columns
 
-See the [Canvas2D renderer](../../docs/adr/canvas2d-spectrogram-renderer.md),
-[raster cache](../../docs/adr/canvas2d-raster-cache.md), and
-[overview](../../docs/adr/spectrogram-overview.md) decisions, plus [package tests](test/).
+Create one `createSpectrogramRasterCache()` per view and pass it as `rasterCache` on each
+draw. The default cache holds up to 16 MiB and 4,096 entries. Call `clear()` if you modify
+the buffers in place or release the analysis. Cache keys use buffer identity. Built-in
+viewers manage the cache for you. [Raster cache](../../docs/adr/canvas2d-raster-cache.md)
+
+The renderer draws time left to right and high frequencies at the top. It samples pixel
+centers, which can miss narrow peaks when zoomed far out. An overview can fill missing
+detail. Missing values without an overview appear transparent.

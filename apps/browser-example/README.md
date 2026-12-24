@@ -7,8 +7,8 @@ From the repository root, install dependencies and build the workspace using the
 pnpm --filter @spectral/browser-example dev
 ```
 
-Open the URL Vite prints for worker analysis. Add `/embed.html` to open the independent
-player, waveform, and spectrogram.
+Open the address printed by the command for worker analysis. Add `/embed.html` to open the
+independent player, waveform, and spectrogram.
 
 ## Analyze audio in a worker
 
@@ -43,4 +43,4 @@ pnpm --filter @spectral/browser-example build
 pnpm --filter @spectral/browser-example preview
 ```
 
-Open the URL Vite prints. The preview serves both `/` and `/embed.html`.
+Open the address printed by the preview command. Both `/` and `/embed.html` are available.

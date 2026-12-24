@@ -9,5 +9,5 @@ pnpm test:browser
 pnpm exec tsc --noEmit -p tests/browser/tsconfig.json
 ```
 
-The TypeScript command covers specs and their helpers. Vite compiles React and Solid
-fixtures during the tests with separate JSX settings.
+The TypeScript command checks browser specs and their helpers. To run one workflow, pass
+its spec path, for example `pnpm test:browser tests/browser/browser-embed.spec.ts`.

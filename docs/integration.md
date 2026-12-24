@@ -1,232 +1,99 @@
 # Integrate Spectral
 
-Use [core](../packages/core/README.md) to analyze decoded samples, or
-[browser](../packages/browser/README.md) to open recordings and mount tools in DOM
-elements. The [React](../packages/react/README.md) and
-[Solid](../packages/solid/README.md) adapters expose components for the same controller
-and player.
+| You have                                           | Start here                                                                  |
+| -------------------------------------------------- | --------------------------------------------------------------------------- |
+| Decoded samples and want a spectrogram or features | [Core analysis](../packages/core/README.md#compute-a-power-spectrogram)     |
+| A browser app and want file playback or plots      | [Browser example](#mount-browser-tools-without-a-framework)                 |
+| A React or Solid app                               | [React 19](react-integration.md) or [Solid 2](solid-integration.md)         |
+| An audio source that exposes bounded reads         | [Worker analysis](../packages/workers/README.md#analyze-a-source-in-chunks) |
 
-Spectral packages are private. Add the packages you import as `workspace:*` dependencies
-in your app's `package.json`, then install and build from the repository root. See
-[workspace setup](development.md).
+Spectral packages are private workspace dependencies. In your app's `package.json`, list
+the Spectral packages you import with version `workspace:*`. Run `pnpm install` and
+`pnpm build` from the repository root.
 
-## Analyze decoded PCM
+## Mount browser tools without a framework
 
-Run the headless example after building `@spectral/core`.
+Add `@spectral/browser`. Put these elements on your page.
 
-```sh
-node --import tsx packages/core/examples/headless.ts
+```html
+<label>Audio file <input id="audio-file" type="file" accept="audio/*" /></label>
+<div id="player"></div>
+<div id="waveform" style="height: 160px"></div>
 ```
 
-It creates a 1 kHz PCM signal, computes its STFT and power spectrogram, then projects
-power onto Mel bands. The STFT peak is 1,000 Hz. The Mel peak is reported at its band's
-center frequency.
-
-Pass one `Float32Array` or `Float64Array` per channel in a `PcmSignal`. Supply the sample
-rate in hertz and the number of frames per channel. Configure the FFT size, window length,
-hop size, window, and output precision when calling `stft`. Read time and frequency
-coordinates from the result's axes.
-
-- Decode an encoded recording first with
-  [`@spectral/audio-file`](../packages/audio-file/README.md).
-- To analyze PCM in a browser worker, use
-  [`@spectral/workers`](../packages/workers/README.md).
-- For transform options and result layouts, see the
-  [DSP recipes](../packages/README.md#spectralcore).
-
-## Mount browser tools
-
-Open the
-[runnable embed example](../apps/browser-example/README.md#mount-tools-independently). In
-your app, use one session per recording. A session owns playback and analysis state across
-its mounts.
-
-Given a file input, a status element, and hosts for the player and waveform, mount this
-view and keep its returned cleanup callback.
+Run this code after the elements exist.
 
 ```ts
 import { createBrowserSession, mountPlayer, mountWaveform } from '@spectral/browser';
 import '@spectral/browser/styles.css';
 
-export function mountRecording(
-  input: HTMLInputElement,
-  status: HTMLElement,
-  playerHost: HTMLElement,
-  waveformHost: HTMLElement,
-) {
-  const session = createBrowserSession();
-  const unmountPlayer = mountPlayer(playerHost, session);
-  const unmountWaveform = mountWaveform(waveformHost, session);
+const session = createBrowserSession();
+const input = document.querySelector<HTMLInputElement>('#audio-file')!;
+const unmountPlayer = mountPlayer(
+  document.querySelector<HTMLElement>('#player')!,
+  session,
+);
+const unmountWaveform = mountWaveform(
+  document.querySelector<HTMLElement>('#waveform')!,
+  session,
+);
 
-  const updateStatus = () => {
-    const { error, fileName, isOpening } = session.getSnapshot();
-    status.textContent = error || (isOpening ? 'Opening audio…' : fileName);
-  };
-  const unsubscribe = session.subscribe(updateStatus);
-  const openFile = () => {
-    const file = input.files?.[0];
-    if (file) void session.setSource(file);
-  };
-  input.addEventListener('change', openFile);
-  updateStatus();
+function openFile() {
+  const file = input.files?.[0];
+  if (file) void session.setSource(file);
+}
 
-  return () => {
-    input.removeEventListener('change', openFile);
-    unsubscribe();
-    unmountWaveform();
-    unmountPlayer();
-    session.dispose();
-  };
+input.addEventListener('change', openFile);
+
+// Call when the surrounding view is removed.
+export function unmountRecording() {
+  input.removeEventListener('change', openFile);
+  unmountWaveform();
+  unmountPlayer();
+  session.dispose();
 }
 ```
 
-Give plot hosts a height in CSS, such as `height: 160px`. Call
-`mountSpectrogram(host, session)` to add worker analysis, or mount only the player to skip
-PCM decoding. You can mount and remove views while the session stays open. Use
-`mountPlotNavigation` for separate zoom and pan controls.
+Choose a file and press **Play**. Pass the session to `mountSpectrogram` to add a
+spectrogram, or mount only the player if you need playback. Give every plot host a height.
+For a live example where you can toggle each tool, use the
+[browser embed](../apps/browser-example/README.md#mount-tools-independently).
 
-`session.setSource()` accepts a `File`, `Blob`, `URL`, or URL string. Relative URLs
-resolve against the document. For a remote recording, the server must allow your app's
-origin through CORS. One fetch supplies the bytes for both playback and analysis. Playback
-can start while plots decode. Use the session snapshot for loading or decode errors and
-the player or controller snapshot for transport or worker errors.
+## Open a file or URL
 
-A plot requires decoded PCM for the whole recording. Tiled spectrogram analysis limits
-transform output and cache size after decoding. See
-[audio decoding and memory](../packages/audio-file/README.md#browser-decoding-and-memory).
+`session.setSource` accepts `File`, `Blob`, `URL`, or a URL string. For a remote
+recording, the server must allow your app's origin through CORS. Relative URLs resolve
+against the document. Playback can start while the waveform or spectrogram prepares. Read
+`session.getSnapshot().error` for fetch and decode errors. The player and controller
+snapshots report transport and analysis errors respectively.
 
-## Use React or Solid components
+A browser plot decodes the whole recording into PCM. For long recordings, the spectrogram
+can compute and cache the visible analysis in tiles. The decoded samples still need to fit
+in memory. See
+[decoding and memory](../packages/audio-file/README.md#browser-decoding-and-memory).
 
-Put this entry function in `main.ts` and use either adapter below in `RecordingView.tsx`.
-Pass a host element and a file input to `mountApp`. Call its returned cleanup when
-removing that view.
+## Choose your own analysis plan
 
-```ts
-import { createBrowserSession } from '@spectral/browser';
-import { mountRecordingView } from './RecordingView.js';
-
-export function mountApp(host: HTMLElement, input: HTMLInputElement) {
-  const session = createBrowserSession();
-  const unmount = mountRecordingView(host, session);
-  const openFile = () => {
-    const file = input.files?.[0];
-    if (file) void session.setSource(file);
-  };
-  input.addEventListener('change', openFile);
-
-  return () => {
-    input.removeEventListener('change', openFile);
-    unmount();
-    session.dispose();
-  };
-}
-```
-
-The component borrows the controller and player. Register plot demand for the lifetime of
-a framework viewer. The DOM mounts in the previous section register demand themselves.
-
-### React
-
-```tsx
-import { useEffect } from 'react';
-import { createRoot } from 'react-dom/client';
-import type { BrowserSession } from '@spectral/browser';
-import {
-  PlayerProvider,
-  PlayPauseButton,
-  SeekSlider,
-  SpectralProvider,
-  WaveformViewer,
-} from '@spectral/react';
-import '@spectral/react/styles.css';
-
-function RecordingView({ session }: { session: BrowserSession }) {
-  useEffect(() => session.attachPlot('waveform'), [session]);
-
-  return (
-    <SpectralProvider controller={session.controller}>
-      <PlayerProvider player={session.player}>
-        <PlayPauseButton />
-        <SeekSlider />
-        <WaveformViewer style={{ height: 160 }} />
-      </PlayerProvider>
-    </SpectralProvider>
-  );
-}
-
-export function mountRecordingView(host: HTMLElement, session: BrowserSession) {
-  const root = createRoot(host);
-  root.render(<RecordingView session={session} />);
-  return () => root.unmount();
-}
-```
-
-### Solid 2
-
-Use `@solidjs/web` as `jsxImportSource` and `@solidjs/vite-plugin` with Vite. See
-[the playground's TypeScript config](../apps/solid-playground/tsconfig.json) and
-[Vite config](../apps/solid-playground/vite.config.ts).
-
-```tsx
-import { createEffect } from 'solid-js';
-import { render } from '@solidjs/web';
-import type { BrowserSession } from '@spectral/browser';
-import {
-  PlayerProvider,
-  PlayPauseButton,
-  SeekSlider,
-  SpectralProvider,
-  WaveformViewer,
-} from '@spectral/solid';
-import '@spectral/solid/styles.css';
-
-function RecordingView(props: { session: BrowserSession }) {
-  createEffect(
-    () => props.session,
-    (session) => session.attachPlot('waveform'),
-  );
-
-  return (
-    <SpectralProvider controller={props.session.controller}>
-      <PlayerProvider player={props.session.player}>
-        <PlayPauseButton />
-        <SeekSlider />
-        <WaveformViewer style={{ height: '160px' }} />
-      </PlayerProvider>
-    </SpectralProvider>
-  );
-}
-
-export function mountRecordingView(host: HTMLElement, session: BrowserSession) {
-  return render(() => <RecordingView session={session} />, host);
-}
-```
-
-Use `SpectrogramViewer` with `session.attachPlot('spectrogram')` for a spectrogram. Add a
-sibling viewer with its own demand registration to show both. Unmount views before
-disposing the session. The session already connects playback to the controller.
-
-If your app supplies decoded PCM or needs to choose its own analysis plan, own a
-controller and player directly. Call `controller.setSource(pcm, sourceId)` and
-`controller.analyze(executor)`, supply the corresponding encoded source to the player, and
-connect them with `connectPlayer`. See the [playback API](../packages/player/README.md)
-and [worker analysis example](../apps/browser-example/src/main.ts).
+Use `@spectral/controller` with `@spectral/workers` when you need to supply decoded
+samples or choose the transform settings. Set the source with `controller.setSource` and
+run the executor with `controller.analyze`. To add synchronized playback, pass the
+matching encoded recording to `@spectral/player` and connect it to the controller. See
+[worker analysis](../packages/workers/README.md#analyze-decoded-samples) and
+[playback](../packages/player/README.md).
 
 ## Create and persist annotations
 
-Use the [annotation model](../packages/annotations/README.md) for native records. Regions
-use seconds, hertz, and optional zero-based channel indices. Use an absolute source IRI
-that identifies the recording. Keep that identity when reopening a recording so its
-annotations match.
+1. Give the recording a stable absolute IRI and pass it as the controller's `sourceId`.
+   Reuse it when reopening the recording.
+2. Use `createAnnotationDraft` for editor input. Convert the draft with
+   `annotationFromDraft` on Save, then add or update the committed annotation on the
+   controller. Time coordinates use seconds, frequency coordinates use hertz, and channel
+   indices start at zero.
+3. Save the committed records in your app or export Web Annotation JSON-LD. To preserve an
+   imported document's original metadata or unsupported selectors, keep the full import
+   record and export that record again.
 
-`AnnotationPanel` and `AnnotationEditor` in the React and Solid packages are controlled
-components. Store the form draft separately from committed annotations. Use
-`createAnnotationDraft()` to initialize the editor and `annotationFromDraft()` when
-saving. An annotation layer reads the committed collection and the optional preview from
-the controller.
-
-Persist committed records in your app or export them as Web Annotation JSON-LD. Import and
-export helpers operate on data supplied by the app. Preserve the imported record when you
-need a round trip that keeps its original document. See the
-[controlled editor recipe](../packages/README.md#controlled-annotation-panels-and-editors)
-and the [annotation vocabulary](specs/annotation-vocabulary.md).
+For a controlled panel and editor, follow the
+[annotation components recipe](../packages/annotations/README.md#wire-an-annotation-editor).
+For playback from an annotation, use
+[annotation playback](../packages/player/README.md#annotation-playback).

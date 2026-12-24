@@ -340,9 +340,9 @@ recipes.
       Verify bounded loading and navigation across recordings.
 - [ ] **End-to-end integration recipes.** Demonstrate standalone headless preprocessing,
       channel comparison with a reference spectrum, and model inference with synchronized
-      predictions in both Vite playgrounds. Verify that custom visuals can consume
-      intermediate numerical results and that high-frequency playback or cursor updates
-      reuse cached data and rendering resources.
+      predictions in both playgrounds. Verify that custom visuals can consume intermediate
+      numerical results and that high-frequency playback or cursor updates reuse cached
+      data and rendering resources.
 
 **Checkpoint** Model outputs and conventional DSP outputs can be explored together in a
 browser while retaining source alignment, annotation interoperability and independent

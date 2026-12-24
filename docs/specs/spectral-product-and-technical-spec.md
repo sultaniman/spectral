@@ -2,6 +2,10 @@
 
 **Status** Draft v0.2.
 
+This specification covers design requirements and release goals. For working examples,
+start with [Integrate Spectral](../integration.md). The
+[architecture decisions](../adr/README.md) record the contracts already implemented.
+
 ## 1. Product definition
 
 Spectral parses and decodes audio, computes validated analysis, and displays results in
@@ -765,13 +769,13 @@ actions.
 
 ### Phase 6: Framework integrations and accelerated rendering
 
-**Status** React and Solid bindings, the shared browser viewer, and two Vite playgrounds
-are implemented. The [binding decision](../adr/react-and-solid-bindings.md) documents the
+**Status** React and Solid bindings, the shared browser viewer, and two playgrounds are
+implemented. The [binding decision](../adr/react-and-solid-bindings.md) documents the
 shared APIs and lifecycle. WebGL2 is deferred pending performance benchmarks.
 
-The [component building-block plan](../plans/component-building-blocks.md) covers the
-proposed next steps for standalone and synchronized views, reusable playback controls,
-tracking policies, annotation workflows, and shared plot and data contexts.
+The [component plan](../plans/component-building-blocks.md) tracks remaining plot,
+styling, and playback work. The [integration guide](../integration.md) covers the
+available components.
 
 The [browser embed package](../../packages/browser/README.md) mounts tools in host-owned
 DOM elements. Remaining work includes Svelte, Web Components, and a standalone embed

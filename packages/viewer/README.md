@@ -6,22 +6,27 @@ annotation, and loading parts separately. `createPlotHandle` and `createWaveform
 provide geometry and envelope data. Import `@spectral/viewer/styles.css` for the default
 styles.
 
+To compose a plot, pass an existing controller and a host with a CSS height.
+
 ```ts
-import { createController } from '@spectral/controller';
+import type { SpectralController } from '@spectral/controller';
 import { mountWaveformRoot } from '@spectral/viewer';
 import '@spectral/viewer/styles.css';
 
-const controller = createController();
-const viewer = mountWaveformRoot(
-  document.querySelector<HTMLElement>('#plot')!,
-  controller,
-);
-viewer.mountPart('surface');
-viewer.mountPart('playhead');
-// Set a source on the controller to populate the plot.
-viewer.dispose();
-controller.dispose();
+export function mountWaveformWithPlayhead(
+  host: HTMLElement,
+  controller: SpectralController,
+) {
+  const viewer = mountWaveformRoot(host, controller);
+  viewer.mountPart('surface');
+  viewer.mountPart('playhead');
+  return () => viewer.dispose();
+}
 ```
+
+Set decoded audio on the controller with `setSource` to populate the waveform. The
+returned function removes the view. For a full plot, use `mountWaveform(host, controller)`
+with the same cleanup pattern.
 
 Viewers borrow their controller and source buffers. A root disposes its DOM, plot handle,
 mounted parts, and waveform resource. Dispose the controller separately. A waveform
@@ -44,12 +49,35 @@ Position the host with your layout or CSS and dispose the controls when unmounti
 For a complete file-to-plot example using the worker executor, run the
 [browser integration example](../../apps/browser-example/README.md).
 
+## Annotations
+
 The annotation layer renders committed records and the controller's transient preview.
 Supply `annotationInteraction` to enable plot selection and resize handles. The host
 receives annotation IDs and physical regions through `onSelect` and `onResize`, and owns
 the edit draft. The resize phases are `start`, `preview`, `commit`, `cancel`, and `tap`
-for stationary handle clicks. See the
-[annotation components guide](../README.md#controlled-annotation-panels-and-editors).
+for stationary handle clicks. See
+[the editor wiring](../annotations/README.md#wire-an-annotation-editor).
+
+## Style a viewer or control
+
+Import the stylesheet for the package you use. The browser, React, Solid, and viewer
+packages share styles in the `spectral` CSS layer. Set `data-spectral-theme="dark"` on an
+ancestor for the dark palette. Override `--spectral-*` properties on a wrapper to scope
+changes to its descendants.
+
+```css
+.recording-view {
+  --spectral-accent: #d7cdff;
+  --spectral-slider-thumb-size: 16px;
+  --spectral-waveform: #aaa;
+}
+```
+
+Use `data-spectral-component` and `data-spectral-part` to target individual elements, such
+as slider `thumb` or waveform `bar`. Set the spectrogram palette through the plot's
+display options. Use `waveformStyle` for bar geometry, such as signed extrema, spacing,
+and corner radius. See the [stylesheet](styles.css) for available tokens and the
+[styling decision](../../docs/adr/component-styling-and-ark-ui.md) for part names.
 
 See
 [resource queries and composable plots](../../docs/adr/resource-queries-and-composable-plots.md),

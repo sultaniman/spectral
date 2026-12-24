@@ -8,22 +8,19 @@ pnpm install --frozen-lockfile
 pnpm build
 ```
 
-The libraries in `packages/` export JavaScript and types from `dist/`. Build before
-opening a playground, running the headless example, or running browser tests. Rebuild a
-package after editing its source. Playground app files reload through Vite's dev server.
+Build before opening a playground, running the headless example, or running browser tests.
+Those commands use the built package files in `dist/`. Rebuild packages after editing
+their source.
 
-## Build and run one target
-
-The trailing `...` in a pnpm filter includes workspace dependencies.
+## Run a playground
 
 ```sh
-pnpm --filter '@spectral/solid-playground...' build
 pnpm --filter @spectral/solid-playground dev
 ```
 
-Use the equivalent `@spectral/react-playground` or `@spectral/browser-example` filter for
-those apps. For DSP only, run `pnpm --filter @spectral/core build` and
-`node --import tsx packages/core/examples/headless.ts`.
+Open the address printed by the command. Swap in `@spectral/react-playground` or
+`@spectral/browser-example` to run a different app. For audio analysis without a UI, run
+the [core example](../packages/core/README.md).
 
 ## Where to make changes
 
@@ -82,9 +79,22 @@ for fixture compilation and spec type checking.
 
 ## Reproduce numerical results
 
-The normal test run uses committed fixtures. To regenerate STFT fixtures, use Python 3.12
-and the dependencies pinned in
-[validation/python/requirements.txt](../validation/python/requirements.txt).
+`pnpm test` uses the committed reference data and needs no Python environment. To rerun a
+comparison and write its Markdown report under `validation/reports/`, use the matching
+command.
+
+| Comparison          | Report command                             | Reference data used when regenerating                      |
+| ------------------- | ------------------------------------------ | ---------------------------------------------------------- |
+| STFT                | `pnpm validation:stft:report`              | Deterministic input signals                                |
+| Magnitude and power | `pnpm validation:spectrogram:report`       | STFT fixture                                               |
+| Decibels            | `pnpm validation:decibels:report`          | STFT and spectrogram fixtures                              |
+| Mel                 | `pnpm validation:mel:report`               | STFT fixture                                               |
+| MFCC                | `pnpm validation:mfcc:report`              | STFT and Mel fixtures                                      |
+| Acoustic features   | `pnpm validation:acoustic-features:report` | STFT, spectrogram, and Mel fixtures                        |
+| Cross-library       | `pnpm validation:cross-library:report`     | Deterministic inputs and recordings in `validation/audio/` |
+
+Reports are generated files ignored by Git. To update the reference data, use Python 3.12
+and the pinned dependencies. For example, regenerate the STFT fixture as follows.
 
 ```sh
 venv_dir=$(mktemp -d)
@@ -95,15 +105,20 @@ pnpm exec oxfmt validation/fixtures/stft.json
 pnpm validation:stft:report
 ```
 
-Review the fixture and report diff. For other transforms, see the
-[numerical recipes](../packages/README.md#reproduce-numerical-validation). Run benchmarks
-with [the browser benchmark runner](../apps/benchmarks/README.md).
+If the STFT file changes, regenerate and format `spectrogram.json` and `mel.json` before
+regenerating their dependents. Generators read and sometimes hash the exact bytes of their
+input fixtures. Run `pnpm test` afterward and review the fixture diff and report values.
+Follow the [fixture generators](../validation/python/) and
+[recording provenance](../validation/audio/README.md) for the other comparisons.
+
+For performance measurements, use the
+[browser benchmark runner](../apps/benchmarks/README.md).
 
 ## Troubleshooting
 
 | Symptom                                                     | Check                                                                                           |
 | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Vite cannot resolve an `@spectral/*` import                 | Run `pnpm build` and confirm the consumer declares the dependency.                              |
-| A package edit has no effect in a playground                | Rebuild that package. Restart the dev server if it still serves a cached dependency.            |
+| An `@spectral/*` import cannot be found                     | Confirm the app declares the dependency, then run `pnpm install` and `pnpm build`.              |
+| A package edit has no effect in a playground                | Rebuild the package. If the old behavior persists, restart the dev command.                     |
 | Playwright cannot find its Chromium executable              | Run `pnpm exec playwright install --only-shell chromium` after installing the current lockfile. |
 | A `--frozen-lockfile` install fails after a dependency edit | Run `pnpm install` and include the updated lockfile with the manifest changes.                  |

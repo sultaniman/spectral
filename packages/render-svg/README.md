@@ -1,35 +1,78 @@
 # @spectral/render-svg
 
-SVG rendering and pointer bindings for waveforms, axes, cursors, selections, resize
-handles, and annotations. Pass geometry from `@spectral/visualization` into caller-owned
-SVG elements.
+Draw waveforms, axes, cursors, selections, and annotations into SVG elements your app
+owns. Use [the viewer package](../viewer/README.md) to mount a complete plot with those
+parts.
+
+## Draw a waveform
+
+Give the SVG a width and height in your layout. Pass the same time range to a waveform and
+spectrogram to align them. This example uses channel 0 and a full-scale amplitude of 1.
+
+```ts
+import { waveformEnvelope, type PcmSignal } from '@spectral/core';
+import { drawWaveform } from '@spectral/render-svg';
+import { waveformFrameRange, type NumericRange } from '@spectral/visualization';
+
+export function renderWaveform(
+  svg: SVGSVGElement,
+  pcm: PcmSignal,
+  timeSeconds: NumericRange,
+) {
+  const { width, height } = svg.getBoundingClientRect();
+  const bucketCount = Math.max(1, Math.ceil(width / 12));
+  const frames = waveformFrameRange(pcm, timeSeconds);
+  const envelope = waveformEnvelope(pcm, { ...frames, bucketCount });
+
+  drawWaveform(svg, {
+    envelope,
+    timeSeconds,
+    width,
+    height,
+    channelIndex: 0,
+    amplitudeLimit: 1,
+  });
+}
+```
+
+Draw methods replace the target's children. Keep unrelated SVG content in a different
+element. Set `mode: 'signed'` to show negative and positive extrema. Use CSS `color` to
+style the bars. Redraw with the new time range and dimensions after a viewport or size
+change. [Waveform geometry](../../docs/adr/waveform-envelope-and-svg.md)
+
+## Draw axes
+
+Use a separate SVG group for each axis and leave space for labels. Use displayed plot
+dimensions in SVG units even when the canvas uses a larger backing bitmap.
 
 ```ts
 import { drawAxis } from '@spectral/render-svg';
 import { createLinearScale, createTimeTicks } from '@spectral/visualization';
 
-const time = createLinearScale({ min: 0, max: 10 }, { start: 0, end: 800 });
-drawAxis(axisGroup, {
-  range: time.range,
-  ticks: createTimeTicks(time),
-  side: 'bottom',
-  offset: 0,
-});
+export function drawTimeAxis(group: SVGGElement) {
+  const time = createLinearScale({ min: 0, max: 10 }, { start: 0, end: 800 });
+  drawAxis(group, {
+    range: time.range,
+    ticks: createTimeTicks(time),
+    side: 'bottom',
+    offset: 0,
+  });
+}
 ```
 
-Draw helpers replace the target's children. Keep unrelated SVG content in a separate
-element. The scales determine axis direction in plot position units. Pointer bindings map
-client coordinates through the plot element's bounding rectangle. Bind them to an element
-that covers the plot content. The caller stores cursor and selection events and calls the
-returned disposer to end gestures and remove listeners.
+Use `createFrequencyTicks` or `createAmplitudeTicks` for the vertical axis. Reuse the time
+ticks across plots that share the same horizontal scale.
+[Axis ticks and labels](../../docs/adr/axis-ticks-and-svg-labels.md)
 
-`drawAnnotations` renders projected regions, markers, and labels into a dedicated group.
-Set `interactive: true` to enable pointer hit targets for labels and geometry. The
-`@spectral/viewer` package composes these overlays with resize handles and interaction
-callbacks.
+## Wire overlays and gestures
 
-Waveform drawing borrows the envelope during the call. See the
-[SVG waveform](../../docs/adr/waveform-envelope-and-svg.md),
-[axes](../../docs/adr/axis-ticks-and-svg-labels.md),
-[cursor](../../docs/adr/cursor-synchronization-and-readouts.md), and
-[selection](../../docs/adr/time-and-time-frequency-selections.md) decisions.
+Keep overlays in a pointer-transparent SVG over the plot. Give each layer its own group.
+
+| Layer      | Wire it up                                                                                                                                                                           | Runnable coverage                                                      |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| Cursor     | Bind the plot elements with `bindCursorInteraction`. Project cursor updates through current scales with `projectCursor` and draw with `drawCursor`.                                  | [Cursor example](../../tests/browser/cursor-interaction.spec.ts)       |
+| Selection  | Use `bindSelectionInteraction` with a mode and bounds for each plot. Handle preview, commit, clear, and cancel events. Project and draw with `projectSelection` and `drawSelection`. | [Selection example](../../tests/browser/selection-interaction.spec.ts) |
+| Annotation | Filter and project records with `projectAnnotation` for the current source, channel, and scales. Draw them with `drawAnnotations`. Set `interactive: true` for annotation targets.   | [Annotation example](../../tests/browser/annotations.spec.ts)          |
+
+Keep the current scales available to each binding after a resize or viewport change. Call
+the returned disposer when you remove the plot.

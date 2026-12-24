@@ -1,11 +1,9 @@
 # @spectral/solid
 
-Solid 2 bindings for the Spectral controller, player, and viewer. Set `jsxImportSource` to
-`@solidjs/web` and use `@solidjs/vite-plugin` in Vite apps. Use the complete viewers or
-compose a plot from individual parts.
+Solid 2 components for playback, waveforms, spectrograms, and annotation editing. Use the
+complete viewers or compose a plot from individual parts.
 
-For a file-backed setup, see
-[framework integration](../../docs/integration.md#use-react-or-solid-components).
+For a file-backed app, follow the [Solid 2 setup](../../docs/solid-integration.md).
 
 ## Composing a view
 
@@ -74,7 +72,7 @@ the reusable player integration.
 `AnnotationLayer` displays the controller's committed annotations, draft preview, and
 active focus in linked plots. Pass `annotationInteraction` to a plot root to receive
 selection and resize gestures. See
-[annotation component usage](../README.md#controlled-annotation-panels-and-editors).
+[annotation component usage](../annotations/README.md#wire-an-annotation-editor).
 
 ## State and ownership
 
@@ -94,12 +92,9 @@ player.
 
 ## Styling and verification
 
-The optional stylesheet imports the shared viewer baseline in the `spectral` CSS layer.
-Set `data-spectral-theme="light"` or `"dark"` on an ancestor, or supply your own styles.
-Override tokens such as `--spectral-accent`, `--spectral-background`,
-`--spectral-control-height`, and `--spectral-slider-thumb-size`. Target stable
-`data-spectral-component` and `data-spectral-part` attributes; slider parts include
-`root`, `control`, `track`, `range`, `thumb`, and `input`.
+Import `@spectral/solid/styles.css` for the shared styles. See the
+[styling recipe](../viewer/README.md#style-a-viewer-or-control) for theme and part
+overrides.
 
 See the [framework bindings](../../docs/adr/react-and-solid-bindings.md),
 [composable plots](../../docs/adr/resource-queries-and-composable-plots.md),

@@ -1,29 +1,38 @@
 # @spectral/player
 
-Browser transport for playback, seeking, volume, loops, and bounded time ranges.
-`connectPlayer` synchronizes playback with a controller. UI adapters can share control
-labels, formatting, and action policy through the package exports.
+Control browser playback, seeking, volume, and looping. For a player with built-in
+controls, see the
+[browser integration](../../docs/integration.md#mount-browser-tools-without-a-framework).
 
-`PlayerSnapshot.sourceError` identifies a media resource failure that requires replacing
-the source. A rejected `play()` call reports through `error` and can be retried.
+## Play a recording
 
 ```ts
-import { createPlayer, connectPlayer } from '@spectral/player';
-import { createController } from '@spectral/controller';
+import { createPlayer } from '@spectral/player';
 
-const player = createPlayer();
-const controller = createController();
-const disconnect = connectPlayer(player, controller, { followPlayback: true });
-player.setSource('/audio/example.mp3');
-// Call player.play() in response to a user gesture.
-disconnect();
-player.dispose();
-controller.dispose();
+export function preparePlayer(source: File | string) {
+  const player = createPlayer();
+  player.setSource(source);
+  return player;
+}
 ```
 
-The player owns its audio element and creates and revokes blob URLs. The caller owns the
-original source and disposes both stores after disconnecting. Call `play()` from a user
-gesture to meet browser autoplay requirements.
+Call `player.play()` in a click handler and handle the rejected promise. Read
+`player.getSnapshot()` for playback state, and subscribe to update your controls when it
+changes. A `sourceError` requires replacing the recording. A rejected `play()` reports
+through `error` and can be retried.
+
+`player.seek(seconds)` moves the playhead. `player.playRange({ min, max })` starts at
+`min` and stops at `max`, or repeats when looping. The interval uses seconds and requires
+a known media duration. Call `player.dispose()` when finished. It releases the audio
+element and any blob URL it created.
+
+## Link playback to a plot
+
+Load the matching decoded recording on the controller. Call
+`connectPlayer(player, controller, { followPlayback: true, followSelection: true })` to
+share the playhead, reveal it when it moves off-screen, and play within a committed
+selection. Keep and call the returned disconnect function before disposing either object.
+`createBrowserSession` already connects its own player and controller.
 
 ## Annotation playback
 
