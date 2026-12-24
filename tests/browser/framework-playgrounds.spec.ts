@@ -67,7 +67,10 @@ test('solid layout handles unknown and trailing-slash routes', async ({ page }) 
   await page.goto(`${origin}/missing`);
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Load sample' })).toBeDisabled();
-  await expect(page.getByLabel('Open audio')).toBeDisabled();
+  await expect(page.getByLabel('Open audio', { exact: true })).toBeDisabled();
+  await expect(
+    page.getByRole('button', { name: 'Open URL', exact: true }),
+  ).toBeDisabled();
   await page.goto(`${origin}/player/`);
   await expect(page.locator('main.studio.player-demo')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Load sample' })).toBeEnabled();
@@ -120,7 +123,7 @@ test('solid annotations page opens example regions in a separate editable worksp
   await expect(panel.getByRole('button', { name: /^Edited glide/ })).toBeVisible();
 
   page.once('dialog', (dialog) => dialog.accept());
-  await page.getByLabel('Open audio').setInputFiles({
+  await page.getByLabel('Open audio', { exact: true }).setInputFiles({
     name: 'tone.wav',
     mimeType: 'audio/wav',
     buffer: audioFile(),

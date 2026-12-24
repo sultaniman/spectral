@@ -18,6 +18,7 @@ import {
   visibleAnnotationAnchor,
   type AnnotationAnchors,
 } from '@spectral/playground-shared/annotation-anchors';
+import { closeAudioUrlDialogOnEscape } from '@spectral/playground-shared/workspace';
 import '@spectral/playground-shared/annotation-popover.css';
 
 /** Bind the annotation panel and editor to the workspace, playback, and plot anchors. */
@@ -84,6 +85,7 @@ export function AnnotationWorkspace(props: {
     open: !!state().draft,
     modal: false,
     closeOnInteractOutside: false,
+    onEscapeKeyDown: closeAudioUrlDialogOnEscape,
     restoreFocus: true,
     initialFocusEl: () =>
       form?.querySelector<HTMLInputElement>('[data-spectral-part="label-input"]') ?? null,

@@ -8,6 +8,18 @@ import type {
 /** Display name of the generated demonstration recording. */
 export const SAMPLE_NAME = 'Harmonic study.wav';
 
+/** Close the URL modal before an underlying annotation popover handles Escape. */
+export function closeAudioUrlDialogOnEscape(event: KeyboardEvent): void {
+  if (!(event.target instanceof Element)) return;
+  const dialog = event.target.closest<HTMLDialogElement>(
+    'dialog[data-audio-url-dialog][open]',
+  );
+  if (!dialog) return;
+
+  event.preventDefault();
+  dialog.close();
+}
+
 /** Map controller analysis state and file opening to display labels and bounded progress. */
 export function analysisStatus(analysis: AnalysisState, opening: boolean) {
   if (opening) return { status: 'opening', label: 'Opening audio', progress: undefined };

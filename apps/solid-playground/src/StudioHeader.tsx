@@ -9,16 +9,19 @@ import {
   workspaceThemeOptions,
   type WorkspaceTheme,
 } from '@spectral/playground-shared/workspace';
+import { OpenUrlControl } from './OpenUrlControl.js';
 
 /** Render source metadata and actions registered by the active route. */
 export function StudioHeader(props: {
   disabled?: boolean;
+  opening?: boolean;
   fileName: string;
   sampleRate?: number;
   channelCount: number;
   durationSeconds?: number;
   onLoadSample: () => void;
   onOpenFile: (file: File) => void | Promise<void>;
+  onOpenUrl?: (url: string) => void | Promise<void>;
 }) {
   const [theme, setTheme] = createSignal<WorkspaceTheme>(
     workspaceThemeOptions.find(
@@ -96,6 +99,7 @@ export function StudioHeader(props: {
               }}
             />
           </label>
+          <OpenUrlControl opening={props.opening} onOpen={props.onOpenUrl} />
         </div>
       </header>
       <nav class={`${shell.playgroundNav} playground-nav`} aria-label="Playground pages">

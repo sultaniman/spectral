@@ -40,12 +40,14 @@ export function StudioLayout(props: ParentProps) {
       >
         <StudioHeader
           disabled={!header()}
+          opening={header()?.opening}
           fileName={header()?.fileName ?? '—'}
           sampleRate={header()?.sampleRate}
           channelCount={header()?.channelCount ?? 0}
           durationSeconds={header()?.durationSeconds}
           onLoadSample={() => header()?.onLoadSample()}
           onOpenFile={(file) => header()?.onOpenFile(file)}
+          onOpenUrl={header()?.onOpenUrl}
         />
         {props.children}
       </main>

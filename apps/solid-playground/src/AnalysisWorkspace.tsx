@@ -183,16 +183,15 @@ function WorkspaceContent(props: {
   loadSample();
 
   /** Open a recording and disable channel comparison when the accepted source is mono. */
-  async function openFile(file: File) {
+  async function openRecording(open: () => Promise<void>) {
     if (!canReplaceSource()) return;
     setError('');
-    await sourceSession.openFile(file);
-    if (
-      sourceSession.getSnapshot().fileName === file.name &&
-      sourceChannelCount(c().getSnapshot()) < 2
-    ) {
+    const previousSource = c().getSnapshot().source;
+    await open();
+
+    const next = c().getSnapshot();
+    if (!next.disposed && next.source !== previousSource && sourceChannelCount(next) < 2)
       setCompare(false);
-    }
   }
 
   useStudioHeader({
@@ -208,10 +207,14 @@ function WorkspaceContent(props: {
     get durationSeconds() {
       return s().sourceDurationSeconds;
     },
+    get opening() {
+      return opening();
+    },
     onLoadSample: () => {
       loadSample();
     },
-    onOpenFile: openFile,
+    onOpenFile: (file) => openRecording(() => sourceSession.openFile(file)),
+    onOpenUrl: (url) => openRecording(() => sourceSession.openUrl(url)),
   });
 
   return (

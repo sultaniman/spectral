@@ -51,6 +51,7 @@ import {
   waveformPresets,
   type WaveformPreset,
 } from '@spectral/playground-shared/waveform-presets';
+import { OpenUrlControl } from './OpenUrlControl.js';
 import { PlotNavigation } from './PlotNavigation.js';
 import { PlayerControls } from './PlayerControls.js';
 import { PlotPane, Readout, SpectrumInspector } from './WorkspaceComponents.js';
@@ -145,16 +146,15 @@ function App() {
   }
 
   /** Open a recording and disable channel comparison when the accepted source is mono. */
-  async function openFile(file: File) {
+  async function openRecording(open: () => Promise<void>) {
     if (!canReplaceSource()) return;
     setError(undefined);
-    await sourceSession.openFile(file);
-    if (
-      sourceSession.getSnapshot().fileName === file.name &&
-      sourceChannelCount(c.getSnapshot()) < 2
-    ) {
+    const previousSource = c.getSnapshot().source;
+    await open();
+
+    const next = c.getSnapshot();
+    if (!next.disposed && next.source !== previousSource && sourceChannelCount(next) < 2)
       setCompare(false);
-    }
   }
 
   return (
@@ -228,11 +228,15 @@ function App() {
               aria-label="Open audio"
               onChange={(event) => {
                 const file = event.currentTarget.files?.[0];
-                if (file) void openFile(file);
+                if (file) void openRecording(() => sourceSession.openFile(file));
                 event.currentTarget.value = '';
               }}
             />
           </label>
+          <OpenUrlControl
+            opening={opening}
+            onOpen={(url) => openRecording(() => sourceSession.openUrl(url))}
+          />
         </div>
       </header>
       <section

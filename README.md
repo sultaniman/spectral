@@ -14,9 +14,10 @@ pnpm --filter @spectral/solid-playground dev
 ```
 
 Open [the Annotations playground](http://127.0.0.1:5174/annotations). Play an example
-annotation or choose **Open audio** for a local WAV or MP3. Drag on the spectrogram,
-choose **Annotate selection**, save the draft, and export the collection as JSON-LD.
-Reopen the same recording before importing its annotations.
+annotation, choose **Open audio** for a local WAV or MP3, or choose **Open URL** for a
+remote recording. Drag on the spectrogram, choose **Annotate selection**, save the draft,
+and export the collection as JSON-LD. Reopen the same recording before importing its
+annotations.
 
 For React, run `pnpm --filter @spectral/react-playground dev`. Open
 [the React playground](http://127.0.0.1:5173/). Both use the same analysis and annotation
@@ -52,10 +53,9 @@ The examples and playgrounds are tested in Chromium. Decoding uses Web Audio, so
 support depends on the browser. The browser decodes the whole file into memory. Tiled
 analysis limits analysis work and cache size after decoding.
 
-For URL playback, pass a URL to `player.setSource(url)`. To analyze audio from a URL,
-fetch the bytes and pass them to `decodeAudio`. The server must allow cross-origin fetches
-when the file is on another origin. The playground file picker opens local files. See
-[audio input and decoding](packages/audio-file/README.md).
+**Open URL** fetches an HTTP or HTTPS recording once and uses the same bytes for playback
+and analysis. Cross-origin servers must allow the playground's origin through CORS. For
+your own app, see the [URL decoding recipe](packages/audio-file/README.md#audio-urls).
 
 ## Development
 

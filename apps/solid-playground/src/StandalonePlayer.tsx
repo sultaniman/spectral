@@ -128,6 +128,11 @@ function PlayerDemo(props: { kind: PlotKind }) {
     return sourceSession.openFile(file);
   }
 
+  function openUrl(url: string) {
+    setError('');
+    return sourceSession.openUrl(url);
+  }
+
   loadSample();
   onCleanup(() => {
     unsubscribeSource();
@@ -147,8 +152,12 @@ function PlayerDemo(props: { kind: PlotKind }) {
     get durationSeconds() {
       return s().sourceDurationSeconds;
     },
+    get opening() {
+      return opening();
+    },
     onLoadSample: loadSample,
     onOpenFile: openFile,
+    onOpenUrl: openUrl,
   });
 
   return (

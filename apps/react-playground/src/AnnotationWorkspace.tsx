@@ -25,6 +25,7 @@ import {
   visibleAnnotationAnchor,
   type AnnotationAnchors,
 } from '@spectral/playground-shared/annotation-anchors';
+import { closeAudioUrlDialogOnEscape } from '@spectral/playground-shared/workspace';
 import '@spectral/playground-shared/annotation-popover.css';
 
 /** Register a visible plot independently of the annotation layer. */
@@ -192,6 +193,7 @@ export function WorkspaceAnnotationPopover({
       if (!open) workspace.cancel();
     },
     closeOnInteractOutside: false,
+    onEscapeKeyDown: closeAudioUrlDialogOnEscape,
     portalled: false,
     finalFocusEl: () => {
       const element = trigger.current;

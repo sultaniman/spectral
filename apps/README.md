@@ -1,8 +1,8 @@
 # Playground applications
 
-The React and Solid playgrounds open local audio files, render synchronized waveform and
-spectrogram plots, and play selected regions. Their custom spectrum readout works with the
-built-in plots hidden.
+The React and Solid playgrounds open audio from files or URLs, render synchronized
+waveform and spectrogram plots, and play selected regions. Their custom spectrum readout
+works with the built-in plots hidden.
 
 From the workspace root, install dependencies and build the workspace packages.
 
@@ -24,6 +24,15 @@ their source. Both apps expose `build`, `preview`, and `typecheck` scripts.
 
 For a file-to-spectrogram integration using public APIs, run the
 [browser example](browser-example/README.md).
+
+## Open a recording
+
+Use **Open audio** for a local file or **Open URL** for a direct HTTP or HTTPS audio URL.
+The playground fetches the complete recording before decoding. Playback and analysis use
+those same bytes. For a cross-origin URL, the server must allow the playground's origin
+through CORS.
+
+A failed fetch or decode leaves the current recording open.
 
 ## Views and playback
 
@@ -92,7 +101,7 @@ collection. Opening another recording starts a fresh collection for that source.
 Use **Import** and **Export** in the panel for Web Annotation JSON-LD files. Imports
 report duplicates, unsupported records and mismatched sources. Original imported documents
 remain available for download, and edited imports export in the canonical profile. Reopen
-identical local audio bytes on a browser with SHA-256 support to reimport the
+the same audio bytes from a file or URL on a browser with SHA-256 support to reimport the
 corresponding annotations. Export annotations before replacing the recording, or cancel
 the replacement prompt to continue editing.
 

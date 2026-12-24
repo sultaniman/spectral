@@ -55,6 +55,17 @@ function file(name: string, value = 0): File {
   return { name, arrayBuffer: async () => Uint8Array.of(value).buffer } as File;
 }
 
+function stubAudioContext() {
+  const close = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal(
+    'AudioContext',
+    class {
+      close = close;
+    },
+  );
+  return close;
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.clearAllMocks();
@@ -120,6 +131,156 @@ describe('source session', () => {
     expect(secondId).toBe(firstId);
     expect(differentId).not.toBe(firstId);
   });
+
+  it('downloads once and uses the same bytes and identity for analysis and playback', async () => {
+    const close = stubAudioContext();
+    mocks.decode.mockResolvedValue(pcm);
+    const bytes = Uint8Array.of(0);
+    const response = new Response(bytes, { headers: { 'Content-Type': 'audio/wav' } });
+    const fetch = vi.fn().mockResolvedValue(response);
+    vi.stubGlobal('fetch', fetch);
+    const { session, controller, player } = setup();
+    await session.openFile(file('local.wav'));
+    const sourceId = controller.getSnapshot().sourceId;
+
+    const address =
+      'https://audio.example.test/folder/Field%20recording.wav?token=secret';
+    await session.openUrl(` ${address} `);
+
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(address, {
+      signal: expect.any(AbortSignal),
+    });
+    expect(mocks.decode).toHaveBeenLastCalledWith(bytes.buffer, expect.anything());
+    const encoded = player.getSnapshot().source;
+    expect(encoded).toBeInstanceOf(Blob);
+    expect((encoded as Blob).type).toBe('audio/wav');
+    expect(await (encoded as Blob).arrayBuffer()).toEqual(bytes.buffer);
+    expect(controller.getSnapshot().sourceId).toBe(sourceId);
+    expect(controller.getSnapshot().source).toBe(pcm);
+    expect(session.getSnapshot()).toEqual({
+      fileName: 'Field recording.wav',
+      isOpening: false,
+      error: '',
+    });
+    expect(close).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    '/recording.wav',
+    'file:///recording.wav',
+    'https://user:pass@audio.example.test/a.wav',
+  ])('rejects invalid or credentialed URL %s before fetching', async (address) => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    const { session } = setup();
+
+    await session.openUrl(address);
+
+    expect(fetch).not.toHaveBeenCalled();
+    expect(session.getSnapshot()).toMatchObject({
+      isOpening: false,
+      error: expect.stringMatching(/^Enter an /),
+    });
+  });
+
+  it('reports HTTP, network and decode failures without replacing the current pair', async () => {
+    const close = stubAudioContext();
+    const interrupted = new Response();
+    vi.spyOn(interrupted, 'blob').mockRejectedValue(new Error('Interrupted body'));
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 404 }))
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(interrupted)
+      .mockResolvedValueOnce(new Response('not audio'));
+    vi.stubGlobal('fetch', fetch);
+    mocks.decode.mockRejectedValue(new Error('Web Audio could not decode the file'));
+    const { session, controller, player } = setup();
+    session.loadSample();
+    const previousPcm = controller.getSnapshot().source;
+    const previousEncoded = player.getSnapshot().source;
+    const address = 'https://audio.example.test/recording.wav?token=secret';
+
+    for (const error of [
+      /HTTP 404/,
+      /network connection.*CORS/,
+      /Could not download/,
+      /could not decode/,
+    ]) {
+      await session.openUrl(address);
+      expect(session.getSnapshot()).toMatchObject({
+        fileName: 'Harmonic study.wav',
+        isOpening: false,
+        error: expect.stringMatching(error),
+      });
+      expect(session.getSnapshot().error).not.toContain('secret');
+      expect(controller.getSnapshot().source).toBe(previousPcm);
+      expect(player.getSnapshot().source).toBe(previousEncoded);
+    }
+    expect(mocks.decode).toHaveBeenCalledOnce();
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it('aborts replaced fetches and ignores stale responses', async () => {
+    stubAudioContext();
+    mocks.decode.mockResolvedValue(pcm);
+    const first = deferred<Response>();
+    const fetch = vi
+      .fn<(address: string, options: { signal: AbortSignal }) => Promise<Response>>()
+      .mockReturnValueOnce(first.promise)
+      .mockResolvedValueOnce(new Response(Uint8Array.of(2)));
+    vi.stubGlobal('fetch', fetch);
+    const { session, player } = setup();
+
+    const opening = session.openUrl('https://audio.example.test/old.wav');
+    const signal = fetch.mock.calls[0][1].signal;
+    expect(session.getSnapshot().isOpening).toBe(true);
+    await session.openUrl('https://audio.example.test/latest.wav');
+    expect(signal.aborted).toBe(true);
+    first.resolve(new Response(Uint8Array.of(1)));
+    await opening;
+
+    expect(mocks.decode).toHaveBeenCalledExactlyOnceWith(
+      Uint8Array.of(2).buffer,
+      expect.anything(),
+    );
+    expect(player.setSource).toHaveBeenCalledOnce();
+    expect(session.getSnapshot()).toEqual({
+      fileName: 'latest.wav',
+      isOpening: false,
+      error: '',
+    });
+  });
+
+  it.each(['sample', 'file', 'dispose'] as const)(
+    'aborts an in-flight response body on %s and ignores a stale download error',
+    async (replacement) => {
+      stubAudioContext();
+      mocks.decode.mockResolvedValue(pcm);
+      const body = deferred<Blob>();
+      const response = new Response();
+      const readBody = vi.spyOn(response, 'blob').mockReturnValue(body.promise);
+      const fetch = vi
+        .fn<(address: string, options: { signal: AbortSignal }) => Promise<Response>>()
+        .mockResolvedValue(response);
+      vi.stubGlobal('fetch', fetch);
+      const { session, player } = setup();
+      const opening = session.openUrl('https://audio.example.test/pending.wav');
+      await vi.waitFor(() => expect(readBody).toHaveBeenCalledOnce());
+
+      if (replacement === 'sample') session.loadSample();
+      else if (replacement === 'file') await session.openFile(file('local.wav'));
+      else session.dispose();
+      expect(fetch.mock.calls[0][1].signal.aborted).toBe(true);
+      const previous = session.getSnapshot();
+      body.reject(new Error('Interrupted body'));
+      await opening;
+
+      expect(session.getSnapshot()).toBe(previous);
+      expect(player.setSource).toHaveBeenCalledTimes(replacement === 'dispose' ? 0 : 1);
+      expect(mocks.decode).toHaveBeenCalledTimes(replacement === 'file' ? 1 : 0);
+    },
+  );
 
   it('uses distinct session identities when browser digest support is unavailable', async () => {
     vi.stubGlobal('crypto', {});
