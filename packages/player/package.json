@@ -1,6 +1,7 @@
 {
   "name": "@spectrals/player",
   "version": "0.0.1",
+  "private": false,
   "description": "Audio playback controls and synchronization for Spectral",
   "license": "MIT",
   "author": "Sultan Iman",

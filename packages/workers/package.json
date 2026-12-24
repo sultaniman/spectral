@@ -1,6 +1,7 @@
 {
   "name": "@spectrals/workers",
   "version": "0.0.1",
+  "private": false,
   "description": "Browser worker analysis and incremental processing for Spectral",
   "license": "MIT",
   "author": "Sultan Iman",

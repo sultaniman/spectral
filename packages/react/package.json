@@ -1,6 +1,7 @@
 {
   "name": "@spectrals/react",
   "version": "0.0.1",
+  "private": false,
   "description": "React components and hooks for Spectral audio visualizations",
   "license": "MIT",
   "author": "Sultan Iman",

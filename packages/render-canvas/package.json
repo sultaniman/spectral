@@ -1,6 +1,7 @@
 {
   "name": "@spectrals/render-canvas",
   "version": "0.0.1",
+  "private": false,
   "description": "Canvas 2D spectrogram rendering for Spectral",
   "license": "MIT",
   "author": "Sultan Iman",

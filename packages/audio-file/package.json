@@ -1,6 +1,7 @@
 {
   "name": "@spectrals/audio-file",
   "version": "0.0.1",
+  "private": false,
   "description": "Browser audio file parsing and decoding for Spectral",
   "license": "MIT",
   "author": "Sultan Iman",

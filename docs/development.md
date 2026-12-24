@@ -135,9 +135,10 @@ For performance measurements, use the
 ## Prepare an npm release
 
 The initial release is prepared as version `0.0.1` of all libraries under `@spectrals`.
-Ensure the publisher has access to that npm organization. The release script discovers
-packages in `packages/` and orders them from their runtime, optional, and peer dependency
-edges. Development-only dependencies do not affect publication order.
+The library manifests in `packages/` set `"private": false`. The workspace root, apps, and
+docs are private. Ensure the publisher has access to that npm organization. The release
+script discovers packages in `packages/` and orders them from their runtime, optional, and
+peer dependency edges. Development-only dependencies do not affect publication order.
 
 ```sh
 pnpm release:order

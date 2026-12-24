@@ -1,6 +1,7 @@
 {
   "name": "@spectrals/annotations",
   "version": "0.0.1",
+  "private": false,
   "description": "Annotation data, validation, and Web Annotation interchange for Spectral",
   "license": "MIT",
   "author": "Sultan Iman",

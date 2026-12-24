@@ -1,6 +1,7 @@
 {
   "name": "@spectrals/controller",
   "version": "0.0.1",
+  "private": false,
   "description": "Shared state and analysis coordination for Spectral visualizations",
   "license": "MIT",
   "author": "Sultan Iman",

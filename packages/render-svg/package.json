@@ -1,6 +1,7 @@
 {
   "name": "@spectrals/render-svg",
   "version": "0.0.1",
+  "private": false,
   "description": "SVG waveform and plot rendering for Spectral",
   "license": "MIT",
   "author": "Sultan Iman",

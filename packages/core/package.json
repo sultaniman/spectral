@@ -1,6 +1,7 @@
 {
   "name": "@spectrals/core",
   "version": "0.0.1",
+  "private": false,
   "description": "Browser-compatible audio analysis, spectrograms, and acoustic features",
   "license": "MIT",
   "author": "Sultan Iman",

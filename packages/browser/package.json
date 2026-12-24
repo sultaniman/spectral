@@ -1,6 +1,7 @@
 {
   "name": "@spectrals/browser",
   "version": "0.0.1",
+  "private": false,
   "description": "Browser sessions and embeddable audio visualization tools for Spectral",
   "license": "MIT",
   "author": "Sultan Iman",
