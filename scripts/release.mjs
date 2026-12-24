@@ -78,10 +78,10 @@ function check() {
   for (const script of [
     'format:check',
     'lint',
+    'build',
     'knip',
     'test:release',
     'test',
-    'build',
     'typecheck',
     'validation:packages',
     'test:browser',

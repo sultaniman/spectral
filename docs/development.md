@@ -57,10 +57,10 @@ Run workspace checks before submitting a change.
 ```sh
 pnpm format:check
 pnpm lint
+pnpm build
 pnpm knip
 pnpm test
 pnpm typecheck
-pnpm build
 ```
 
 Vitest runs unit and numerical tests against source. Playwright runs browser tests against

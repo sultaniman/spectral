@@ -64,7 +64,7 @@ test('release checks stop on the first failure', () => {
     const pnpm = join(directory, 'pnpm');
     writeFileSync(
       pnpm,
-      '#!/bin/sh\nprintf "%s\\n" "$1" >> "$RELEASE_TEST_CALLS"\n[ "$1" != lint ]\n',
+      '#!/bin/sh\nprintf "%s\\n" "$1" >> "$RELEASE_TEST_CALLS"\n[ "$1" != knip ]\n',
     );
     chmodSync(pnpm, 0o755);
     const result = spawnSync(process.execPath, ['scripts/release.mjs', 'check'], {
@@ -79,6 +79,8 @@ test('release checks stop on the first failure', () => {
     assert.deepEqual(readFileSync(calls, 'utf8').trim().split('\n'), [
       'format:check',
       'lint',
+      'build',
+      'knip',
     ]);
   } finally {
     rmSync(directory, { recursive: true, force: true });
