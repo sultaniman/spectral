@@ -1,4 +1,11 @@
-# Spectral
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/spectral-logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/spectral-logo-light.svg">
+    <img src="docs/assets/spectral-logo-light.svg" alt="" width="23" height="24">
+  </picture>
+  Spectral
+</h1>
 
 Spectral is a TypeScript toolkit for audio analysis, playback, and annotation, with
 waveform and spectrogram viewers for the browser.
