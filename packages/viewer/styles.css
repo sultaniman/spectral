@@ -87,16 +87,46 @@
     position: relative;
   }
 
-  :where([data-spectral-busy])::after {
+  :where([data-spectral-busy])::after,
+  :where(
+    [data-spectral-component='spectrogram-viewer'][data-spectral-part='loading']:not(
+        [hidden]
+      )
+  )::before {
     content: '';
-    position: absolute;
-    inset: 0 0 auto;
-    height: var(--spectral-loading-indicator-height, 2px);
     background: var(--spectral-loading-color, var(--spectral-accent, #111));
     animation: spectral-loading-pulse var(--spectral-loading-pulse-duration, 1.4s)
       ease-in-out infinite;
     pointer-events: none;
+  }
+
+  :where([data-spectral-busy])::after {
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--spectral-loading-indicator-height, 2px);
     z-index: 1;
+  }
+
+  :where([data-spectral-component='spectrogram-viewer'][data-spectral-busy])::after,
+  :where(
+    [data-spectral-component='spectrogram-viewer'][data-spectral-part='loading']:not(
+        [hidden]
+      )
+  )::before {
+    width: 7px;
+    height: 7px;
+  }
+
+  :where([data-spectral-component='spectrogram-viewer'][data-spectral-busy])::after {
+    inset: var(--spectral-space-1, 4px) var(--spectral-space-1, 4px) auto auto;
+  }
+
+  :where(
+    [data-spectral-component='spectrogram-viewer'][data-spectral-busy]:has(
+        [data-spectral-part='loading']:not([hidden])
+      )
+  )::after {
+    content: none;
   }
 
   :where([data-spectral-part='loading']:not([hidden])) {
@@ -107,8 +137,24 @@
       var(--spectral-font-family, system-ui, sans-serif);
   }
 
+  :where(
+    [data-spectral-component='spectrogram-viewer'][data-spectral-part='loading']:not(
+        [hidden]
+      )
+  ) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spectral-space-2, 8px);
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    :where([data-spectral-busy])::after {
+    :where([data-spectral-busy])::after,
+    :where(
+      [data-spectral-component='spectrogram-viewer'][data-spectral-part='loading']:not(
+          [hidden]
+        )
+    )::before {
       animation: none;
     }
   }
