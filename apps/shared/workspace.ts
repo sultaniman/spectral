@@ -4,6 +4,7 @@ import type {
   ControllerSnapshot,
   SpectralController,
 } from '@spectrals/controller';
+import type { WaveformPreset } from './waveform-presets.js';
 
 const millisecondsPerSecond = 1000;
 const millisecondsPerMinute = 60 * millisecondsPerSecond;
@@ -71,6 +72,15 @@ export function analysisStatus(analysis: AnalysisState, opening: boolean) {
   return { status: analysis.status, label: labels[analysis.status], progress };
 }
 
+/** Present a controller analysis failure using the original error message when available. */
+export function analysisErrorMessage(analysis: AnalysisState): string | undefined {
+  if (analysis.status !== 'error') return undefined;
+
+  return analysis.error instanceof Error
+    ? analysis.error.message
+    : String(analysis.error);
+}
+
 /** Themes available in the playground header. */
 export const workspaceThemeOptions = [
   { value: 'dark', label: 'Dark' },
@@ -106,6 +116,37 @@ export const defaultScaleVisibility: ScaleVisibility = {
   frequency: true,
   legend: true,
 };
+
+/** Local display settings shared by the timeline and inspector controls. */
+export interface WorkspacePlotSettings {
+  builtins: boolean;
+  waveform: boolean;
+  spectrogram: boolean;
+  waveformPreset: WaveformPreset;
+  scales: ScaleVisibility;
+}
+
+export const defaultWorkspacePlotSettings: WorkspacePlotSettings = {
+  builtins: true,
+  waveform: true,
+  spectrogram: true,
+  waveformPreset: 'square',
+  scales: defaultScaleVisibility,
+};
+
+/** Reopen the timeline, restoring both plots if both were hidden. */
+export function showWorkspacePlots(
+  current: WorkspacePlotSettings,
+): WorkspacePlotSettings {
+  const restoreBoth = !current.waveform && !current.spectrogram;
+
+  return {
+    ...current,
+    builtins: true,
+    waveform: current.waveform || restoreBoth,
+    spectrogram: current.spectrogram || restoreBoth,
+  };
+}
 
 /** Select only fields used by the workspace layout and controls. */
 export function selectWorkspaceLayout(snapshot: ControllerSnapshot) {

@@ -5,6 +5,8 @@
   "type": "module",
   "exports": {
     "./analysis": "./analysis.ts",
+    "./analysis-session": "./analysis-session.ts",
+    "./recording-actions": "./recording-actions.ts",
     "./source-session": "./source-session.ts",
     "./annotation-workspace": "./annotation-workspace.ts",
     "./annotation-anchors": "./annotation-anchors.ts",
