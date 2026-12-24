@@ -18,5 +18,8 @@
   "scripts": {
     "build": "tsup src/index.ts --format esm --target es2022 --platform browser --dts --clean",
     "typecheck": "tsc --noEmit"
-  }
+  },
+  "files": [
+    "dist"
+  ]
 }

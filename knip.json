@@ -20,6 +20,9 @@
     "apps/solid-playground": {
       "entry": ["test/*/main.tsx"]
     },
+    "packages/solid": {
+      "ignoreDependencies": ["@spectral/core", "@spectral/visualization"]
+    },
     "packages/core": {
       "entry": ["examples/headless.ts"]
     }

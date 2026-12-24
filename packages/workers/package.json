@@ -19,5 +19,8 @@
   "scripts": {
     "build": "tsup --config tsup.config.ts",
     "typecheck": "tsc --noEmit"
-  }
+  },
+  "files": [
+    "dist"
+  ]
 }

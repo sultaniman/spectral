@@ -72,6 +72,24 @@ pnpm exec playwright install --only-shell chromium
 pnpm test:browser
 ```
 
+After building and installing Chromium, validate the package tarballs in isolated consumer
+projects:
+
+```sh
+pnpm validation:packages
+```
+
+This checks packed exports and dependency versions, type-checks and bundles each package,
+and runs an analysis in the packed browser worker. It uses the pnpm store and registry and
+removes its temporary consumer projects afterward. Run `pnpm install` first to populate
+the store and update workspace links after dependency changes. Pass a package name to
+check one consumer, such as `pnpm validation:packages @spectral/solid`. All packages are
+packed in either case so workspace dependencies can be resolved locally.
+
+The Solid package declares core and visualization because its generated declarations
+reference their types. Knip ignores those dependencies because their use appears in the
+generated files rather than the source imports it analyzes.
+
 Pass a spec path to run one browser scenario, for example
 `pnpm test:browser tests/browser/browser-embed.spec.ts`. On Linux, CI adds `--with-deps`
 to install required system libraries. See [browser test setup](../tests/browser/README.md)

@@ -16,8 +16,10 @@
   },
   "dependencies": {
     "@spectral/controller": "workspace:*",
+    "@spectral/core": "workspace:*",
     "@spectral/player": "workspace:*",
-    "@spectral/viewer": "workspace:*"
+    "@spectral/viewer": "workspace:*",
+    "@spectral/visualization": "workspace:*"
   },
   "peerDependencies": {
     "@solidjs/web": "catalog:",
@@ -28,5 +30,9 @@
     "@solidjs/web": "catalog:",
     "solid-js": "catalog:",
     "vite": "catalog:"
-  }
+  },
+  "files": [
+    "dist",
+    "*.css"
+  ]
 }

@@ -393,12 +393,18 @@ importers:
       '@spectral/controller':
         specifier: workspace:*
         version: link:../controller
+      '@spectral/core':
+        specifier: workspace:*
+        version: link:../core
       '@spectral/player':
         specifier: workspace:*
         version: link:../player
       '@spectral/viewer':
         specifier: workspace:*
         version: link:../viewer
+      '@spectral/visualization':
+        specifier: workspace:*
+        version: link:../visualization
     devDependencies:
       '@solidjs/vite-plugin':
         specifier: 'catalog:'
