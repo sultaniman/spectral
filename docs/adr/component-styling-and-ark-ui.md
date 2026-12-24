@@ -1,6 +1,7 @@
 # Component styling and Ark UI
 
-**Status** Accepted.
+**Status** Accepted. [Solid 2 bindings](solid-2-bindings.md) supersedes the Solid-specific
+implementation choices below.
 
 ## Context
 

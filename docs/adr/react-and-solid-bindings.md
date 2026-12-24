@@ -57,10 +57,9 @@ framework bindings keep their native event handling and reactivity. The playgrou
 readouts subscribe independently of layout and player controls.
 
 Use React 19 for the React playground with React 18 and 19 as adapter peers. The Solid
-playground and adapter target the stable Solid 1.x line compatible with
-`vite-plugin-solid`. The Solid library is compiled through Vite's Solid JSX transform and
-emits TypeScript declarations. The React adapter uses the existing ESM package build
-pipeline.
+playground and adapter target [Solid 2](solid-2-bindings.md) and use
+`@solidjs/vite-plugin` to compile JSX. The Solid library emits TypeScript declarations.
+The React adapter uses the existing ESM package build pipeline.
 
 WebGL2 remains an optional later renderer. Canvas2D is used by both framework playgrounds.
 An accelerated implementation will follow benchmark evidence and retain the shared data
@@ -71,4 +70,4 @@ and visualization semantics.
 - [React useSyncExternalStore](https://react.dev/reference/react/useSyncExternalStore)
 - [Solid lifecycle cleanup](https://docs.solidjs.com/reference/lifecycle/on-cleanup)
 - [Vite library mode](https://vite.dev/guide/build.html#library-mode)
-- [Vite Solid plugin](https://github.com/solidjs/vite-plugin-solid)
+- [Vite Solid plugin](https://docs.solidjs.com/reference/vite-plugin-solid/)

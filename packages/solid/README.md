@@ -1,7 +1,8 @@
 # @spectral/solid
 
-Solid 1.x bindings for the Spectral controller, player, and viewer. Use the complete
-viewers or compose a plot from individual parts.
+Solid 2 bindings for the Spectral controller, player, and viewer. Set `jsxImportSource` to
+`@solidjs/web` and use `@solidjs/vite-plugin` in Vite apps. Use the complete viewers or
+compose a plot from individual parts.
 
 ## Composing a view
 
