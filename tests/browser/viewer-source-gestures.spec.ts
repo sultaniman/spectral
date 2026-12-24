@@ -48,7 +48,9 @@ test('source replacement cancels captured selection, resize, and queued wheel zo
       channels: [new Float32Array(seconds * 100)],
     });
     controller.setSource(source(1), 'first');
-    mountWaveform(document.querySelector('#host')!, controller, { wheelZoom: true });
+    mountWaveform(document.querySelector('#host')!, controller, {
+      wheelZoom: 'modifier',
+    });
     Object.assign(window, { fixture: { controller, source } });
     await new Promise<void>((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
@@ -128,7 +130,7 @@ test('source replacement cancels captured selection, resize, and queued wheel zo
   expect((await state()).selections).toEqual([]);
   expect((await state()).preview).toBeUndefined();
 
-  await page.evaluate(() => {
+  const wheel = await page.evaluate(() => {
     const { controller, source } = (
       window as unknown as {
         fixture: {
@@ -141,16 +143,20 @@ test('source replacement cancels captured selection, resize, and queued wheel zo
     ).fixture;
     const plot = document.querySelector<HTMLElement>('[data-spectral-part="plot"]')!;
     const bounds = plot.getBoundingClientRect();
-    plot.dispatchEvent(
-      new WheelEvent('wheel', {
-        deltaY: -120,
-        clientX: bounds.left + bounds.width / 2,
-        clientY: bounds.top + bounds.height / 2,
-        cancelable: true,
-      }),
+    const init = {
+      deltaY: -120,
+      clientX: bounds.left + bounds.width / 2,
+      clientY: bounds.top + bounds.height / 2,
+      cancelable: true,
+    };
+    const unmodified = plot.dispatchEvent(new WheelEvent('wheel', init));
+    const modified = plot.dispatchEvent(
+      new WheelEvent('wheel', { ...init, ctrlKey: true }),
     );
     controller.setSource(source(2), 'fourth');
+    return { unmodified, modified };
   });
+  expect(wheel).toEqual({ unmodified: true, modified: false });
   await page.evaluate(
     () =>
       new Promise<void>((resolve) =>

@@ -36,10 +36,13 @@ export interface AnnotationInteractionOptions {
   readonly onResize: (event: AnnotationResizeUpdate) => void;
 }
 
+/** Wheel zoom can require Ctrl or Meta so ordinary wheel input can scroll the page. */
+export type PlotWheelZoom = boolean | 'modifier';
+
 interface InteractionOptions {
   readonly dragMode?: PlotDragMode;
   readonly selectionMode?: 'time' | 'time-frequency';
-  readonly wheelZoom?: boolean;
+  readonly wheelZoom?: PlotWheelZoom;
   readonly annotationInteraction?: AnnotationInteractionOptions;
 }
 
@@ -118,7 +121,10 @@ export function createViewerInteraction(
     kind,
     () => getOptions().dragMode,
     () => !!scales(),
-    () => cancelWheel(),
+    (event) => {
+      cancelWheel();
+      if (event.ctrlKey || event.metaKey) tap.reset();
+    },
   );
   const annotationFor = (target: Element | null): Annotation | undefined => {
     const item = target?.closest('[data-annotation-id]');
@@ -320,6 +326,8 @@ export function createViewerInteraction(
     }
   };
   const onWheel = (event: WheelEvent) => {
+    if (getOptions().wheelZoom === 'modifier' && !event.ctrlKey && !event.metaKey) return;
+
     const snapshot = controller.getSnapshot();
     if (
       snapshot.disposed ||

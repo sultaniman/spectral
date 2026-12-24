@@ -123,6 +123,29 @@
     --spectral-local-control-text: var(--spectral-text-md, 13px);
   }
 
+  :where([data-spectral-component='plot-navigation']) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--spectral-space-1, 4px);
+  }
+
+  :where([data-spectral-component='plot-navigation']) > button[hidden] {
+    display: none;
+  }
+
+  :where([data-spectral-component='plot-navigation']) > button[aria-pressed='true'] {
+    background: var(--spectral-accent, #111);
+    color: var(--spectral-accent-foreground, #fff);
+  }
+
+  :where([data-spectral-component='plot-navigation'] [data-spectral-part='icon']) {
+    font-size: var(--spectral-icon-size, 16px);
+    line-height: var(--spectral-icon-size, 16px);
+    text-align: center;
+  }
+
   :where(
     button[data-spectral-component][data-spectral-part='root'],
     select[data-spectral-component][data-spectral-part='root'],

@@ -50,6 +50,11 @@ and `WaveformRoot` to mount each surface, axis, or overlay separately. Share a c
 across synchronized plots. Read the enclosing root's state with `usePlotContext`,
 `createPlotSnapshot`, and `createPlotSelector`.
 
+Place `<PlotNavigation frequency />` anywhere in the provider to control the shared
+viewport. You can also pass `controller` and place it outside the provider. Use the
+component's `class` or `style` for placement. See the
+[plot gestures](../viewer/README.md#plot-navigation).
+
 ## Annotation controls
 
 `AnnotationPanel` and `AnnotationEditor` accept controlled props and work standalone.

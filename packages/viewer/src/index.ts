@@ -10,11 +10,15 @@ export type { PlotAxisVisibility, ViewerPart } from './viewer-root.js';
 import {
   createViewerInteraction,
   type AnnotationInteractionOptions,
+  type PlotWheelZoom,
 } from './viewer-interaction.js';
 export type {
   AnnotationInteractionOptions,
   AnnotationResizeUpdate,
+  PlotWheelZoom,
 } from './viewer-interaction.js';
+export { mountPlotNavigation } from './plot-navigation.js';
+export type { MountedPlotNavigation, PlotNavigationOptions } from './plot-navigation.js';
 import { createSpectrogramSurface } from './spectrogram-surface.js';
 import { createWaveformSurface } from './waveform-surface.js';
 import { createViewerLayers, type ViewerLayerPart } from './viewer-layers.js';
@@ -78,10 +82,10 @@ export interface SpectrogramViewerOptions {
   readonly display?: PlotDisplayOverrides;
   readonly axes?: PlotAxisVisibility;
   readonly selectionMode?: 'time' | 'time-frequency';
-  /** Select or pan with the primary pointer. Supplying a mode also enables middle-button panning. */
+  /** Select or pan. Selection mode also supports Ctrl/Meta-drag to pan. */
   readonly dragMode?: PlotDragMode;
-  /** Zoom around the pointer with the wheel. Shift limits zoom to time, Alt to frequency. */
-  readonly wheelZoom?: boolean;
+  /** Zoom around the pointer. Use 'modifier' to require Ctrl or Meta. Shift limits zoom to time, Alt to frequency. */
+  readonly wheelZoom?: PlotWheelZoom;
   /** Enable annotation selection and interval resize gestures, with edits owned by the host. */
   readonly annotationInteraction?: AnnotationInteractionOptions;
   readonly onError?: (error: unknown) => void;
@@ -95,9 +99,10 @@ export interface WaveformViewerOptions {
   readonly axes?: PlotAxisVisibility;
   readonly waveformStyle?: WaveformStyle;
   readonly selectionMode?: 'time';
+  /** Select or pan. Selection mode also supports Ctrl/Meta-drag to pan. */
   readonly dragMode?: PlotDragMode;
-  /** Zoom the time axis around the pointer with the wheel. */
-  readonly wheelZoom?: boolean;
+  /** Zoom time around the pointer. Use 'modifier' to require Ctrl or Meta. */
+  readonly wheelZoom?: PlotWheelZoom;
   /** Enable annotation selection and time-interval resize gestures, with edits owned by the host. */
   readonly annotationInteraction?: AnnotationInteractionOptions;
   readonly onError?: (error: unknown) => void;

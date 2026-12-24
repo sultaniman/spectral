@@ -11,10 +11,13 @@ for (const framework of ['react', 'solid'] as const) {
     const canvas = page.locator('.spectral-spectrogram-canvas');
     await expect(canvas).toBeVisible();
 
-    const zoom = page.getByRole('button', { name: 'Zoom to selection' });
-    const left = page.getByRole('button', { name: 'Pan left' });
-    const right = page.getByRole('button', { name: 'Pan right' });
-    const pan = page.getByRole('button', { name: 'Pan tool' });
+    const navigation = page
+      .getByRole('region', { name: 'Audio timeline' })
+      .getByRole('group', { name: 'Timeline navigation' });
+    const zoom = navigation.getByRole('button', { name: 'Zoom to selection' });
+    const left = navigation.getByRole('button', { name: 'Pan left' });
+    const right = navigation.getByRole('button', { name: 'Pan right' });
+    const pan = navigation.getByRole('button', { name: 'Pan tool' });
     const viewport = page.getByTestId('viewport-readout');
     const selection = page.getByTestId('selection-readout');
     await expect(zoom).toBeDisabled();
@@ -40,6 +43,21 @@ for (const framework of ['react', 'solid'] as const) {
     await expect(viewport).not.toHaveText(zoomed);
     await left.click();
     await expect(viewport).toHaveText(zoomed);
+
+    await page.keyboard.down('Control');
+    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.35, box.y + box.height * 0.5, {
+      steps: 4,
+    });
+    await page.mouse.up();
+    await page.keyboard.up('Control');
+    await expect(viewport).not.toHaveText(zoomed);
+    await expect(selection).toHaveText(selected);
+    await expect(pan).toHaveAttribute('aria-pressed', 'false');
+    await zoom.click();
+    await expect(viewport).toHaveText(zoomed);
+
     await pan.click();
     await expect(pan).toHaveAttribute('aria-pressed', 'true');
     const plot = page.locator('.spectrogram-host [data-spectral-part="plot"]');

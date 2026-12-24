@@ -13,6 +13,7 @@ import {
   WaveformViewer,
   createSpectralSelector,
   usePlayer,
+  PlotNavigation,
   useSpectralController,
 } from '@spectral/solid';
 import { defaultSpectrogramPlan } from '@spectral/playground-shared/demo-audio';
@@ -30,13 +31,12 @@ import {
   sourceChannelCount,
 } from '@spectral/playground-shared/workspace';
 import { PlayerControls } from './PlayerControls.js';
-import { PlotNavigation } from './PlotNavigation.js';
 import { useStudioHeader } from './studio-layout.js';
 import {
   waveformPresetOptions,
   waveformPresets,
   type WaveformPreset,
-} from './waveform-presets.js';
+} from '@spectral/playground-shared/waveform-presets';
 import styles from './standalone.module.css';
 import workspaceStyles from '@spectral/playground-shared/workspace.module.css';
 

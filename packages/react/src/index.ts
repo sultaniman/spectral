@@ -22,6 +22,7 @@ export type {
   PlotAxisVisibility,
   PlotDisplayOverrides,
   PlotDragMode,
+  PlotWheelZoom,
   AnnotationInteractionOptions,
   AnnotationResizeUpdate,
   ViewRenderSample,
@@ -79,3 +80,5 @@ export type {
 export { AnnotationPanel, AnnotationEditor } from './annotations.js';
 export type { AnnotationPanelProps, AnnotationEditorProps } from './annotations.js';
 export type { AnnotationDraft, AnnotationDraftBounds } from '@spectral/viewer';
+export { PlotNavigation } from './plot-navigation.js';
+export type { PlotNavigationProps } from './plot-navigation.js';

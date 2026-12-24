@@ -3,7 +3,7 @@
 import type { SpectralController } from '@spectral/controller';
 import type { PlotKind } from './plot.js';
 
-/** Choose primary-pointer selection or panning. */
+/** Choose primary-pointer selection (Ctrl or Meta temporarily pans) or panning. */
 export type PlotDragMode = 'select' | 'pan';
 
 /** Panning uses fractions of the current view, so linear and logarithmic axes move alike. */
@@ -13,7 +13,7 @@ export function bindPlotPan(
   kind: PlotKind,
   getMode: () => PlotDragMode | undefined,
   canStart: () => boolean,
-  onStart: () => void,
+  onStart: (event: PointerEvent) => void,
 ) {
   const win = plot.ownerDocument.defaultView!;
   let mode = getMode();
@@ -66,7 +66,9 @@ export function bindPlotPan(
 
   /** Start an eligible pan gesture and capture its pointer. */
   function down(event: PointerEvent) {
-    const primaryPan = event.button === 0 && mode === 'pan';
+    const primaryPan =
+      event.button === 0 &&
+      (mode === 'pan' || (mode === 'select' && (event.ctrlKey || event.metaKey)));
     const middlePan = event.button === 1 && mode !== undefined;
     if (gesture || !event.isPrimary || (!primaryPan && !middlePan) || !canStart()) return;
     const snapshot = controller.getSnapshot();
@@ -88,7 +90,7 @@ export function bindPlotPan(
       result: snapshot.result,
     };
     plot.dataset.spectralPanning = 'true';
-    onStart();
+    onStart(event);
   }
 
   /** Accumulate pointer movement and schedule one pan update per frame. */

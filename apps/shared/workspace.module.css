@@ -44,6 +44,11 @@
   }
 }
 
+.timelineNavigation {
+  min-inline-size: 0;
+  margin-inline-start: auto;
+}
+
 .plotLayout {
   display: grid;
   flex: 1;

@@ -10,6 +10,7 @@ import {
 import {
   Button,
   Checkbox,
+  PlotNavigation,
   RangeSlider,
   Select,
   SpectralProvider,
@@ -28,7 +29,6 @@ import {
   channelLabel,
   defaultScaleVisibility,
   displayChannelCount,
-  formatFrequency,
   paletteGradient,
   sameSelection,
   displayControls,
@@ -44,13 +44,12 @@ import toolbarStyles from '@spectral/playground-shared/toolbar.module.css';
 import { PlayerControls } from './PlayerControls.js';
 import { AnnotationWorkspace } from './AnnotationWorkspace.js';
 import { PlotPane, Readout, SpectrumInspector } from './WorkspaceComponents.js';
-import { PlotNavigation } from './PlotNavigation.js';
 import { useStudioHeader } from './studio-layout.js';
 import {
   waveformPresetOptions,
   waveformPresets,
   type WaveformPreset,
-} from './waveform-presets.js';
+} from '@spectral/playground-shared/waveform-presets';
 
 /** Coordinate the route-owned source session and workspace state. */
 function WorkspaceContent(props: {
@@ -245,11 +244,6 @@ function WorkspaceContent(props: {
             Compare channels
           </Button>
         </div>
-        <PlotNavigation
-          frequency={builtins() && spectrogram()}
-          panMode={panMode()}
-          onPanModeChange={setPanMode}
-        />
         <Button
           controlSize="sm"
           disabled={!selection() || opening()}
@@ -314,6 +308,12 @@ function WorkspaceContent(props: {
                   <span>{intensityRange()!.max.toFixed(0)} dB</span>
                 </div>
               </Show>
+              <PlotNavigation
+                class={workspaceStyles.timelineNavigation}
+                frequency={builtins() && spectrogram()}
+                panMode={panMode()}
+                onPanModeChange={setPanMode}
+              />
             </div>
             <Show
               when={builtins() && (waveform() || spectrogram())}

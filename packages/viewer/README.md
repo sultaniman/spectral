@@ -29,6 +29,18 @@ resource cancels superseded work and may retain an overview while detail loads. 
 spectrogram uses Canvas2D and waveform and overlays use SVG. Plots can use different
 display settings while sharing navigation and interactions.
 
+## Plot navigation
+
+Set `dragMode: 'select'` to keep ordinary drag for selection and enable panning with
+Ctrl-drag, Command-drag, or middle-button drag. Set `dragMode: 'pan'` for ordinary drag to
+pan. The mode is chosen when the drag starts. Set `wheelZoom: 'modifier'` on an embedded
+plot to zoom with Ctrl or Command and let an ordinary wheel gesture scroll the page.
+`wheelZoom: true` also zooms with the ordinary wheel.
+
+`mountPlotNavigation(host, controller, { frequency: true })` puts keyboard-accessible
+zoom, pan, and fit controls in any host. The plots and controls share the controller.
+Position the host with your layout or CSS and dispose the controls when unmounting.
+
 For a complete file-to-plot example using the worker executor, run the
 [browser integration example](../../apps/browser-example/README.md).
 

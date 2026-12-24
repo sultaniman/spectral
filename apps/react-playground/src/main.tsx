@@ -13,6 +13,7 @@ import { createAnnotationPlayback, createPlayer, connectPlayer } from '@spectral
 import {
   Button,
   Checkbox,
+  PlotNavigation,
   RangeSlider,
   Select,
   SpectralProvider,
@@ -52,7 +53,6 @@ import {
   type WaveformPreset,
 } from '@spectral/playground-shared/waveform-presets';
 import { OpenUrlControl } from './OpenUrlControl.js';
-import { PlotNavigation } from './PlotNavigation.js';
 import { PlayerControls } from './PlayerControls.js';
 import { PlotPane, Readout, SpectrumInspector } from './WorkspaceComponents.js';
 import {
@@ -265,11 +265,6 @@ function App() {
             Compare channels
           </Button>
         </div>
-        <PlotNavigation
-          frequency={builtins && spectrogram}
-          panMode={panMode}
-          onPanModeChange={setPanMode}
-        />
         <AnnotateSelection
           workspace={annotationWorkspace}
           anchors={annotationAnchors}
@@ -328,6 +323,12 @@ function App() {
                   <span>{intensityRange.max.toFixed(0)} dB</span>
                 </div>
               )}
+              <PlotNavigation
+                className={workspaceStyles.timelineNavigation}
+                frequency={builtins && spectrogram}
+                panMode={panMode}
+                onPanModeChange={setPanMode}
+              />
             </div>
             {builtins && (waveform || spectrogram) ? (
               <div

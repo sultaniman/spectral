@@ -103,26 +103,6 @@ export function selectWorkspaceLayout(snapshot: ControllerSnapshot) {
   };
 }
 
-/** Select viewport and selection fields used by plot navigation. */
-export function selectNavigation(snapshot: ControllerSnapshot) {
-  const {
-    timeRange,
-    viewport,
-    viewportModel,
-    sourceDurationSeconds,
-    selections,
-    selectionPreview,
-  } = snapshot;
-  return {
-    timeRange,
-    viewport,
-    viewportModel,
-    sourceDurationSeconds,
-    selections,
-    selectionPreview,
-  };
-}
-
 /** Select the model and cursor state needed by the spectrum inspector. */
 export function selectSpectrumInspector(snapshot: ControllerSnapshot) {
   const { source, tiled, spectrogram, display, timeRange, cursor, channelIndex } =
@@ -182,31 +162,6 @@ export function displayControls(
         ? frequencyScale
         : 'linear',
   };
-}
-
-/** Check whether the current viewport has room to pan in a direction. */
-export function canPanWorkspace(
-  snapshot: ReturnType<typeof selectNavigation>,
-  direction: 'left' | 'right' | 'up' | 'down',
-): boolean {
-  const time = snapshot.timeRange;
-  const frequency = snapshot.viewport?.frequencyHz;
-  const timeBounds = snapshot.viewportModel?.bounds.timeSeconds ?? {
-    min: 0,
-    max: snapshot.sourceDurationSeconds ?? 0,
-  };
-  const frequencyBounds = snapshot.viewportModel?.bounds.frequencyHz;
-
-  switch (direction) {
-    case 'left':
-      return !!time && time.min > timeBounds.min;
-    case 'right':
-      return !!time && time.max < timeBounds.max;
-    case 'up':
-      return !!frequency && !!frequencyBounds && frequency.max < frequencyBounds.max;
-    case 'down':
-      return !!frequency && !!frequencyBounds && frequency.min > frequencyBounds.min;
-  }
 }
 
 /** Count channels in either a decoded PCM source or a range source. */

@@ -54,15 +54,16 @@ the original encoded recording and the browser's normal audio output.
 
 ## Plot navigation
 
-**Zoom selection** fits the committed region, preserving the current frequency range for
-time-only selections. Wheel zoom over a spectrogram follows the pointer on both axes.
-Shift + wheel zooms only time, and Alt + wheel zooms only frequency. **Fit** restores the
-full domain. Waveform wheel zoom changes time only. Double-click or double-tap inside a
-plot to restore its full view while keeping the selection.
+The timeline header places zoom and pan controls at the top right. **Zoom selection** fits
+the committed region, preserving the current frequency range for time-only selections.
+Wheel zoom over a spectrogram follows the pointer on both axes. Shift + wheel zooms only
+time, and Alt + wheel zooms only frequency. **Fit** restores the full domain. Waveform
+wheel zoom changes time only. Double-click or double-tap inside a plot to restore its full
+view while keeping the selection.
 
-Select **Pan** or drag with the middle mouse button to move the viewport while preserving
-the selection. Left and right arrows pan through time. Spectrogram up and down arrows pan
-through frequency. Panning uses the plot's linear or logarithmic display scale.
+Hold Ctrl or Command and drag to pan while preserving the selection. You can also select
+**Pan** or drag with the middle mouse button. The left and right buttons pan through time,
+and the up and down buttons pan through frequency. Panning uses the plot's display scale.
 
 Drag a selection edge or corner to resize it. Escape cancels the resize. The player and
 **Zoom selection** use the new bounds on release. During playback, committing a selection

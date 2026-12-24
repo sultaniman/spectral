@@ -10,14 +10,9 @@
   background: var(--surface-ground);
 }
 
-.viewTabs,
-.toolbarNavigation,
-.toolGroup {
+.viewTabs {
   display: flex;
   align-items: center;
-}
-
-.viewTabs {
   gap: 2px;
   padding: 2px;
   border: 1px solid var(--border-faint);
@@ -47,37 +42,6 @@
       background: var(--interaction-hover);
       color: var(--text-primary);
     }
-  }
-}
-
-.toolbarNavigation {
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.toolGroup {
-  gap: 2px;
-}
-
-.iconButton,
-.fitButton {
-  border-color: var(--border-faint);
-  background: transparent;
-  color: var(--text-secondary);
-
-  &:hover:not(:disabled):not([aria-pressed='true']) {
-    background: var(--interaction-hover);
-  }
-}
-
-.fitButton {
-  min-block-size: var(--spectral-control-height, 28px);
-  padding: var(--space-1) var(--space-2);
-
-  &[aria-pressed='true'] {
-    border-color: var(--border-strong);
-    background: var(--surface-selected);
-    color: var(--selected-text);
   }
 }
 

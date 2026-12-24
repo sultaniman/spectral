@@ -6,7 +6,6 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   displayControls,
   sameSelection,
-  selectNavigation,
   selectReadout,
   selectSpectrumInspector,
   selectWorkspaceLayout,
@@ -160,9 +159,6 @@ describe('workspace selectors', () => {
     expect(
       sameSelection(selectWorkspaceLayout(initial), selectWorkspaceLayout(changed)),
     ).toBe(true);
-    expect(sameSelection(selectNavigation(initial), selectNavigation(changed))).toBe(
-      true,
-    );
     expect(
       sameSelection(selectSpectrumInspector(initial), selectSpectrumInspector(changed)),
     ).toBe(false);
@@ -171,9 +167,7 @@ describe('workspace selectors', () => {
       ...initial,
       selectionPreview: { timeSeconds: { min: 0, max: 1 } },
     };
-    expect(sameSelection(selectNavigation(initial), selectNavigation(selected))).toBe(
-      false,
-    );
+    expect(sameSelection(selectReadout(initial), selectReadout(selected))).toBe(false);
     expect(
       sameSelection(selectSpectrumInspector(initial), selectSpectrumInspector(selected)),
     ).toBe(true);

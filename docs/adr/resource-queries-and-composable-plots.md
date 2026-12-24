@@ -55,6 +55,11 @@ Framework roots forward native host attributes and refs. Visual part components 
 classes, styles and an accessible label. Applications that need direct DOM access can work
 with the element returned by the browser root's `mountPart` API.
 
+`mountPlotNavigation` and both framework `PlotNavigation` components borrow the same
+controller as the plots. Hosts place the controls using their layout. The controls can
+unmount independently from the plot. Select mode supports modifier-drag to pan, and
+embedded plots can require the same modifier for wheel zoom.
+
 ## Example
 
 ```tsx
