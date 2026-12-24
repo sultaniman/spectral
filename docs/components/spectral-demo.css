@@ -1,6 +1,6 @@
 .spectral-demo {
   --demo-inset: clamp(0.625rem, 2vw, 1rem);
-  --demo-accent: #805012;
+  --demo-accent: #000;
   --demo-accent-ink: #fff;
   --demo-panel: var(--color-fd-card);
   --demo-rail: var(--color-fd-secondary);

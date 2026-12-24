@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { createBrowserSession, type BrowserSession } from '@spectrals/browser';
 import {
   Button,
+  Checkbox,
   CurrentTime,
   Duration,
   LoopToggle,
@@ -11,12 +12,14 @@ import {
   PlayPauseButton,
   PlotNavigation,
   SeekSlider,
+  Select,
   SpectralProvider,
   SpectrogramViewer,
   WaveformViewer,
   usePlayerSelector,
   useSpectralSelector,
 } from '@spectrals/react';
+import type { BuiltinColorMapName } from '@spectrals/visualization';
 import {
   createAnnotationAnchors,
   type AnnotationAnchors,
@@ -28,6 +31,12 @@ import {
 import { DemoAnnotationPlot, DemoAnnotations } from './demo-annotations';
 import { ComposedDemoPlots } from './composed-demo-plots';
 import type { DemoKind } from './spectral-demo';
+
+const icePalette = [
+  { position: 0, color: [9, 15, 30, 255] },
+  { position: 0.55, color: [38, 104, 170, 255] },
+  { position: 1, color: [228, 251, 255, 255] },
+] as const;
 
 interface DemoSession {
   readonly session: BrowserSession;
@@ -64,7 +73,7 @@ export function ActiveDemo({ kind, sampleUrl }: DemoProps) {
             anchors: createAnnotationAnchors(),
           }
         : undefined;
-    session.controller.setColorMap('magma');
+    session.controller.setColorMap(kind === 'composition' ? icePalette : 'magma');
     setDemo({ session, annotations });
     void session.setSource(sampleUrl);
 
@@ -106,8 +115,12 @@ function DemoControls({
   const sourceId = useSpectralSelector((snapshot) => snapshot.sourceId);
   const playerError = usePlayerSelector((snapshot) => snapshot.error);
   const selection = useSpectralSelector((snapshot) => snapshot.selections.at(-1));
+  const palette = useSpectralSelector(({ display }) =>
+    typeof display.colorMapDefinition === 'string' ? display.colorMapDefinition : 'ice',
+  );
   const [plotError, setPlotError] = useState('');
   const [pan, setPan] = useState(false);
+  const [showCursor, setShowCursor] = useState(true);
   const spectrogram = kind !== 'waveform';
   const problem =
     error ||
@@ -154,6 +167,34 @@ function DemoControls({
           {problem}
         </p>
       )}
+      {spectrogram && (
+        <div className="spectral-demo-display">
+          <label>
+            Palette
+            <Select
+              value={palette}
+              onChange={(event) => {
+                const value = event.currentTarget.value as BuiltinColorMapName | 'ice';
+                session.controller.setColorMap(value === 'ice' ? icePalette : value);
+              }}
+            >
+              <option value="viridis">Viridis</option>
+              <option value="magma">Magma</option>
+              <option value="grayscale">Grayscale</option>
+              <option value="ice">Ice</option>
+            </Select>
+          </label>
+          {kind === 'composition' && (
+            <label>
+              <Checkbox
+                checked={showCursor}
+                onChange={(event) => setShowCursor(event.currentTarget.checked)}
+              />
+              Show cursor
+            </label>
+          )}
+        </div>
+      )}
       {annotations ? (
         <DemoAnnotationPlot
           {...annotations}
@@ -161,7 +202,11 @@ function DemoControls({
           onError={(error) => setPlotError(message(error))}
         />
       ) : kind === 'composition' ? (
-        <ComposedDemoPlots pan={pan} onError={(error) => setPlotError(message(error))} />
+        <ComposedDemoPlots
+          pan={pan}
+          showCursor={showCursor}
+          onError={(error) => setPlotError(message(error))}
+        />
       ) : spectrogram ? (
         <SpectrogramViewer
           aria-label="Spectrogram"
