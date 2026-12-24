@@ -7,6 +7,13 @@ import {
   samePlaybackRange,
 } from './playback-range.js';
 
+const secondsPerMinute = 60;
+const centisecondsPerSecond = 100;
+const centisecondsPerMinute = secondsPerMinute * centisecondsPerSecond;
+const seekStepSeconds = 1 / centisecondsPerSecond;
+const largeSeekStepFraction = 0.1;
+const highVolumeThreshold = 0.5;
+
 /** Defaults shared by the framework playback controls. */
 export const defaultPlaybackRates = Object.freeze([0.5, 0.75, 1, 1.25, 1.5, 2]);
 
@@ -80,18 +87,22 @@ export function formatPlayerTime(seconds: number | undefined): string {
   if (seconds === undefined || !Number.isFinite(seconds)) return '--:--';
 
   const whole = Math.max(0, Math.floor(seconds));
-  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+  const minutes = Math.floor(whole / secondsPerMinute);
+  const remainder = whole % secondsPerMinute;
+  return `${minutes}:${String(remainder).padStart(2, '0')}`;
 }
 
 /** Format a seek position for accessible control text. */
 export function formatPlayerSeekTime(seconds: number): string {
   if (!Number.isFinite(seconds)) return '--:--';
 
-  const centiseconds = Math.max(0, Math.round(seconds * 100));
-  const minutes = Math.floor(centiseconds / 6000);
-  const remainder = centiseconds % 6000;
+  const centiseconds = Math.max(0, Math.round(seconds * centisecondsPerSecond));
+  const minutes = Math.floor(centiseconds / centisecondsPerMinute);
+  const remainder = centiseconds % centisecondsPerMinute;
+  const wholeSeconds = Math.floor(remainder / centisecondsPerSecond);
+  const fraction = remainder % centisecondsPerSecond;
 
-  return `${minutes}:${String(Math.floor(remainder / 100)).padStart(2, '0')}.${String(remainder % 100).padStart(2, '0')}`;
+  return `${minutes}:${String(wholeSeconds).padStart(2, '0')}.${String(fraction).padStart(2, '0')}`;
 }
 
 /** Return seek slider bounds for an optional duration. */
@@ -104,7 +115,12 @@ export function getSeekSliderBounds(duration: number | undefined): {
   const available = duration !== undefined && Number.isFinite(duration) && duration > 0;
   const max = available ? duration : 1;
 
-  return { max, step: 0.01, largeStep: Math.max(0.01, max * 0.1), available };
+  return {
+    max,
+    step: seekStepSeconds,
+    largeStep: Math.max(seekStepSeconds, max * largeSeekStepFraction),
+    available,
+  };
 }
 
 /** Clamp a player slider value to its valid range. */
@@ -114,7 +130,7 @@ export function clampPlayerSliderValue(value: number, max: number): number {
 
 /** Classify a volume for control presentation. */
 export function getPlayerVolumeLevel(volume: number): 'zero' | 'low' | 'high' {
-  return volume === 0 ? 'zero' : volume < 0.5 ? 'low' : 'high';
+  return volume === 0 ? 'zero' : volume < highVolumeThreshold ? 'low' : 'high';
 }
 
 /** Format accessible text for the current volume and mute state. */

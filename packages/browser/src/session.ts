@@ -45,17 +45,26 @@ interface Recording {
   decoding?: boolean;
 }
 
-const analysisBudgetBytes = 64 * 1024 * 1024;
+const bytesPerMiB = 1024 ** 2;
+const analysisBudgetBytes = 64 * bytesPerMiB;
+const preferredFramesPerTile = 256;
+const maxCachedTiles = 16;
+
+const windowLength = 1024;
+const hopSize = windowLength / 4; // 75% overlap.
+// A full-scale bin-centered sinusoid has magnitude windowLength / 4 with a periodic Hann window.
+const fullScaleTonePower = (windowLength / 4) ** 2;
+const spectrogramFloorDb = -80;
 const plan = {
   output: 'power',
   stft: {
-    fftSize: 1024,
-    windowLength: 1024,
-    hopSize: 256,
+    fftSize: windowLength,
+    windowLength,
+    hopSize,
     window: 'hann-periodic',
     precision: 'float32',
   },
-  decibels: { reference: 65_536, floorDb: -80 },
+  decibels: { reference: fullScaleTonePower, floorDb: spectrogramFloorDb },
   execution: { maxOutputBytes: analysisBudgetBytes },
 } as const satisfies SpectrogramAnalysisPlan;
 
@@ -153,11 +162,11 @@ async function decodePlots(
       return { source: pcm, sourceId };
 
     const framesPerTile = Math.min(
-      256,
+      preferredFramesPerTile,
       Math.floor(analysisBudgetBytes / complexFrameBytes),
     );
     const maxTiles = Math.min(
-      16,
+      maxCachedTiles,
       Math.floor(analysisBudgetBytes / (framesPerTile * scalarFrameBytes)),
     );
     return {

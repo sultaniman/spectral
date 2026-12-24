@@ -18,6 +18,9 @@ export interface AxisTickOptions {
 }
 
 const MAX_TICKS = 1000;
+const DEFAULT_TIME_TICK_SPACING = 80;
+export const DEFAULT_VERTICAL_TICK_SPACING = 36;
+const TICK_LABEL_SIGNIFICANT_DIGITS = 15;
 
 /** Validate the scale and enforce spacing and tick-count limits. */
 export function getTickSpacing(
@@ -90,7 +93,7 @@ export function niceTickValues(domain: NumericRange, targetIntervals: number): n
 
 /** Format a tick value with bounded numerical precision. */
 function formatTickValue(value: number): string {
-  const rounded = Number(value.toPrecision(15));
+  const rounded = Number(value.toPrecision(TICK_LABEL_SIGNIFICANT_DIGITS));
   return String(Number.isFinite(rounded) ? rounded : value);
 }
 
@@ -164,7 +167,7 @@ export function createTimeTicks(
   scale: CoordinateScale,
   options?: AxisTickOptions,
 ): readonly AxisTick[] {
-  return createTicks(scale, options, 80, ' s');
+  return createTicks(scale, options, DEFAULT_TIME_TICK_SPACING, ' s');
 }
 
 /** Creates unitless amplitude ticks using the supplied scale. */
@@ -172,5 +175,5 @@ export function createAmplitudeTicks(
   scale: CoordinateScale,
   options?: AxisTickOptions,
 ): readonly AxisTick[] {
-  return createTicks(scale, options, 36, '');
+  return createTicks(scale, options, DEFAULT_VERTICAL_TICK_SPACING, '');
 }

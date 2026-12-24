@@ -7,6 +7,7 @@ import {
   type FrequencyScale,
 } from './scales.js';
 import {
+  DEFAULT_VERTICAL_TICK_SPACING,
   getTickSpacing,
   niceTickValues,
   placeTicks,
@@ -14,10 +15,12 @@ import {
   type AxisTickOptions,
 } from './ticks.js';
 
+const hertzPerKilohertz = 1000;
+
 /** Format a frequency in Hz or kHz with four significant digits. */
 function formatFrequency(value: number): string {
-  const unit = value >= 1000 ? 'kHz' : 'Hz';
-  const scaled = unit === 'kHz' ? value / 1000 : value;
+  const unit = value >= hertzPerKilohertz ? 'kHz' : 'Hz';
+  const scaled = unit === 'kHz' ? value / hertzPerKilohertz : value;
   return `${Number(scaled.toPrecision(4))} ${unit}`;
 }
 
@@ -29,7 +32,7 @@ export function createFrequencyTicks(
 ): readonly AxisTick[] {
   // Validate the domain and scale convention using the same rules as the viewport.
   createFrequencyScale(scale.domain, scale.range, frequencyScale);
-  const spacing = getTickSpacing(scale, options, 36);
+  const spacing = getTickSpacing(scale, options, DEFAULT_VERTICAL_TICK_SPACING);
   const intervals = Math.abs(scale.range.end - scale.range.start) / spacing;
   const { min, max } = scale.domain;
   let values: number[];

@@ -21,6 +21,7 @@ import { createSourceSession } from '@spectral/playground-shared/source-session'
 import {
   analysisStatus,
   channelLabel,
+  dynamicRangeSlider,
   formatFrequency,
   paletteGradient,
   sameSelection,
@@ -340,10 +341,8 @@ function PlayerDemo(props: { kind: PlotKind }) {
               <span class="technical-value">Dynamic range</span>
               <RangeSlider
                 aria-label="Dynamic range"
-                min={20}
-                max={80}
-                step={5}
-                value={Math.min(80, Math.max(20, dynamicRange()))}
+                {...dynamicRangeSlider}
+                value={controls().dynamicRangeSliderValue}
                 valueText={`${dynamicRange().toFixed(0)} dB`}
                 disabled={!intensityRange()}
                 onValueChange={(value) => setDisplayRange(c(), value)}

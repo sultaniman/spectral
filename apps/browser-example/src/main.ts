@@ -9,6 +9,14 @@ import { mountSpectrogram } from '@spectral/viewer';
 import { createWorkerAnalysisExecutor } from '@spectral/workers';
 import '@spectral/viewer/styles.css';
 
+const windowLength = 1024;
+const hopSize = windowLength / 4; // 75% overlap.
+// A full-scale bin-centered sinusoid has magnitude windowLength / 4 with a periodic Hann window.
+const fullScaleTonePower = (windowLength / 4) ** 2;
+const spectrogramFloorDb = -80;
+const bytesPerMiB = 1024 ** 2;
+const maxDenseOutputBytes = 64 * bytesPerMiB;
+
 const recording = document.querySelector<HTMLInputElement>('#recording')!;
 const status = document.querySelector<HTMLElement>('#status')!;
 const exportButton = document.querySelector<HTMLButtonElement>('#export')!;
@@ -25,14 +33,14 @@ const unmount = mountSpectrogram(
 const analyze = createWorkerAnalysisExecutor({
   output: 'power',
   stft: {
-    fftSize: 1024,
-    windowLength: 1024,
-    hopSize: 256,
+    fftSize: windowLength,
+    windowLength,
+    hopSize,
     window: 'hann-periodic',
     precision: 'float32',
   },
-  decibels: { reference: 65536, floorDb: -80 },
-  execution: { maxOutputBytes: 64 * 1024 * 1024 },
+  decibels: { reference: fullScaleTonePower, floorDb: spectrogramFloorDb },
+  execution: { maxOutputBytes: maxDenseOutputBytes },
 });
 let audioContext: AudioContext | undefined;
 

@@ -1,5 +1,8 @@
 /** Retains bounded, reusable spectrogram raster columns. */
 
+const defaultMaxCacheBytes = 16 * 1024 ** 2;
+const defaultMaxCachedColumns = 4096;
+
 /** Cumulative cache counters and current retained column size. */
 export interface SpectrogramRasterCacheSnapshot {
   readonly hits: number;
@@ -35,8 +38,8 @@ export class RasterCache implements SpectrogramRasterCache {
   private readonly maxColumns: number;
 
   constructor(options: SpectrogramRasterCacheOptions = {}) {
-    this.maxBytes = options.maxBytes ?? 16 * 1024 * 1024;
-    this.maxColumns = options.maxColumns ?? 4096;
+    this.maxBytes = options.maxBytes ?? defaultMaxCacheBytes;
+    this.maxColumns = options.maxColumns ?? defaultMaxCachedColumns;
     if (
       !Number.isSafeInteger(this.maxBytes) ||
       this.maxBytes < 0 ||

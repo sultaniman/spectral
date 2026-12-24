@@ -8,6 +8,8 @@ import {
 import { createTiledSpectrogramModel } from '@spectral/visualization';
 import type { PlotSnapshot } from './plot.js';
 
+const wheelOverviewSettleMs = 100;
+
 /** Owns the canvas raster cache and temporary overview used while navigation settles. */
 export function createSpectrogramSurface(
   canvas: HTMLCanvasElement,
@@ -51,7 +53,7 @@ export function createSpectrogramSurface(
         previewTimer = win.setTimeout(() => {
           cancelPreview();
           if (!disposed) requestDraw();
-        }, 100);
+        }, wheelOverviewSettleMs);
       }
       viewport = s.viewport;
       const useOverviewPreview =

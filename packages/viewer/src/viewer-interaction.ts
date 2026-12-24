@@ -18,6 +18,9 @@ import { bindPlotPan, type PlotDragMode } from './pan.js';
 import type { PlotHandle, PlotKind } from './plot.js';
 import { bindPlotTap } from './tap.js';
 
+const wheelLineHeightPx = 16;
+const wheelPixelsPerZoomExponent = 300;
+
 /** A captured resize gesture for one annotation, independent of playback selections. */
 export interface AnnotationResizeUpdate {
   /** Start, zero or more previews, then a terminal commit, cancel, or stationary tap. */
@@ -344,11 +347,12 @@ export function createViewerInteraction(
     if (bounds.width <= 0 || bounds.height <= 0) return;
     const units =
       event.deltaMode === WheelEvent.DOM_DELTA_LINE
-        ? 16
+        ? wheelLineHeightPx
         : event.deltaMode === WheelEvent.DOM_DELTA_PAGE
           ? bounds.height
           : 1;
-    const factor = Math.exp(Math.max(-1, Math.min(1, (-event.deltaY * units) / 300)));
+    const exponent = (-event.deltaY * units) / wheelPixelsPerZoomExponent;
+    const factor = Math.exp(Math.max(-1, Math.min(1, exponent)));
     const time = {
       factor,
       anchor: Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width)),

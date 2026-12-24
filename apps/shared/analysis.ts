@@ -9,8 +9,9 @@ import {
 import { defaultSpectrogramPlan } from './demo-audio.js';
 
 // Leave room for the decoded PCM, intermediate transforms, and the worker transfer buffers.
-const maxDenseOutputBytes = 64 * 1024 * 1024;
-const maxTileCacheBytes = 64 * 1024 * 1024;
+const bytesPerMiB = 1024 ** 2;
+const maxDenseOutputBytes = 64 * bytesPerMiB;
+const maxTileCacheBytes = 64 * bytesPerMiB;
 const maxTiles = 16;
 const preferredFramesPerTile = 256;
 

@@ -9,6 +9,7 @@ import { readStftBlocks, type AudioSource, type PcmSignal } from '@spectral/core
 import { runReduction } from './reduction-client.js';
 import { analyzeAudioSource, type ChunkedWorkerOptions } from './client.js';
 import { executeAnalysis } from './execute.js';
+import { defaultMaxInputBytes, defaultMaxOutputBytes } from './limits.js';
 import type { SpectrogramAnalysisPlan } from './protocol.js';
 
 /** Configure worker creation and bounded input for tiled analysis. */
@@ -106,20 +107,24 @@ export function createWorkerTiledAnalysisProvider(
 
       const { hopSize, windowLength, fftSize, precision } = snapshot.stft;
       const totalFrames = Math.ceil(source.frameCount / hopSize);
-      const binCount =
-        snapshot.output === 'mel' ? snapshot.mel.bandCount : fftSize / 2 + 1;
+      const stftBinCount = fftSize / 2 + 1;
+      const binCount = snapshot.output === 'mel' ? snapshot.mel.bandCount : stftBinCount;
       const Samples = precision === 'float32' ? Float32Array : Float64Array;
       const length = Math.ceil(totalFrames / framesPerBucket) * binCount;
       const bytes = length * source.channelCount * Samples.BYTES_PER_ELEMENT;
       if (!Number.isSafeInteger(bytes) || bytes > maxBytes)
         throw new RangeError('Spectrogram overview exceeds its byte budget');
 
+      const valuesPerComplexBin = 2;
       const outputFrameBytes =
-        Math.max(fftSize + 2, binCount) * source.channelCount * Samples.BYTES_PER_ELEMENT;
-      const outputBudget = snapshot.execution?.maxOutputBytes ?? 128 * 1024 * 1024;
+        Math.max(stftBinCount * valuesPerComplexBin, binCount) *
+        source.channelCount *
+        Samples.BYTES_PER_ELEMENT;
+      const outputBudget = snapshot.execution?.maxOutputBytes ?? defaultMaxOutputBytes;
+      const InputSamples = source.precision === 'float32' ? Float32Array : Float64Array;
       const inputSamples = Math.floor(
-        (settings.maxInputBytes ?? 64 * 1024 * 1024) /
-          (source.channelCount * (source.precision === 'float32' ? 4 : 8)),
+        (settings.maxInputBytes ?? defaultMaxInputBytes) /
+          (source.channelCount * InputSamples.BYTES_PER_ELEMENT),
       );
       const framesPerChunk = Math.max(
         1,

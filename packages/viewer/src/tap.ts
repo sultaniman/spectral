@@ -1,7 +1,9 @@
 /** Recognizes double taps for touch plot navigation. */
 
-const DOUBLE_TAP_INTERVAL = 350;
-const TAP_MOVEMENT = 3;
+const DOUBLE_TAP_INTERVAL_MS = 350;
+const MAX_TAP_MOVEMENT_PX = 3;
+const MAX_TOUCH_TAP_SEPARATION_PX = 24;
+const MAX_POINTER_TAP_SEPARATION_PX = 8;
 
 interface Tap {
   readonly x: number;
@@ -45,7 +47,10 @@ export function bindPlotTap(plot: HTMLElement, onDoubleTap: () => void) {
   /** Reject a tap candidate when pointer movement exceeds the threshold. */
   function move(event: PointerEvent) {
     if (pressed?.pointerId !== event.pointerId) return;
-    if (Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) > TAP_MOVEMENT) {
+    if (
+      Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) >
+      MAX_TAP_MOVEMENT_PX
+    ) {
       pressed = undefined;
       previous = undefined;
     }
@@ -60,17 +65,20 @@ export function bindPlotTap(plot: HTMLElement, onDoubleTap: () => void) {
     const tap = pressed;
     pressed = undefined;
 
-    if (event.timeStamp - tap.time > DOUBLE_TAP_INTERVAL) {
+    if (event.timeStamp - tap.time > DOUBLE_TAP_INTERVAL_MS) {
       previous = undefined;
       return;
     }
 
-    const distance = tap.pointerType === 'touch' ? 24 : 8;
+    const maxSeparation =
+      tap.pointerType === 'touch'
+        ? MAX_TOUCH_TAP_SEPARATION_PX
+        : MAX_POINTER_TAP_SEPARATION_PX;
     const isDoubleTap =
       previous &&
       previous.pointerType === tap.pointerType &&
-      event.timeStamp - previous.time <= DOUBLE_TAP_INTERVAL &&
-      Math.hypot(tap.x - previous.x, tap.y - previous.y) <= distance;
+      event.timeStamp - previous.time <= DOUBLE_TAP_INTERVAL_MS &&
+      Math.hypot(tap.x - previous.x, tap.y - previous.y) <= maxSeparation;
     if (isDoubleTap) {
       previous = undefined;
       cancelClear();
@@ -101,7 +109,7 @@ export function bindPlotTap(plot: HTMLElement, onDoubleTap: () => void) {
       clearTimer = win.setTimeout(() => {
         clearTimer = undefined;
         clear();
-      }, DOUBLE_TAP_INTERVAL);
+      }, DOUBLE_TAP_INTERVAL_MS);
     },
     dispose() {
       cancelClear();

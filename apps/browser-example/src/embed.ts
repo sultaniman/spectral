@@ -21,7 +21,7 @@ function recordingStatus(): string {
 
   const playerError = session.player.getSnapshot().sourceError;
   if (playerError) {
-    return playerError.code === 3
+    return playerError.code === MediaError.MEDIA_ERR_DECODE
       ? 'The browser could not decode this audio.'
       : 'The browser could not play this audio source.';
   }

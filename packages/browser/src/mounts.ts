@@ -98,7 +98,7 @@ export function mountPlayer(host: HTMLElement, session: BrowserSession): () => v
       : opening?.isOpening
         ? 'Opening audio'
         : opening?.error ||
-          (state.sourceError?.code === 3
+          (state.sourceError?.code === MediaError.MEDIA_ERR_DECODE
             ? 'The browser could not decode this audio.'
             : state.sourceError
               ? 'The browser could not play this audio source.'

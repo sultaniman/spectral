@@ -29,6 +29,7 @@ import {
   sameSelection,
   selectSpectrumInspector,
   selectReadout,
+  spectrumChart,
   spectrumProfile,
   type ScaleVisibility,
 } from '@spectral/playground-shared/workspace';
@@ -62,21 +63,21 @@ export function SpectrumInspector(props: { showFrequencyAxis: boolean }) {
             data-testid="custom-spectrum"
             role="img"
             aria-label="Custom spectrum profile"
-            viewBox="0 0 480 120"
+            viewBox={spectrumChart.viewBox}
             preserveAspectRatio="none"
           >
-            <For each={[24, 48, 72, 96]}>
-              {(y) => <line x1={0} x2={480} y1={y} y2={y} />}
+            <For each={spectrumChart.gridLines}>
+              {(y) => <line x1={0} x2={spectrumChart.width} y1={y} y2={y} />}
             </For>
             <For each={profile().values}>
               {(value, index) => {
-                const step = () => 480 / profile().values.length;
-                const height = Math.max(1, value * 116);
+                const step = () => spectrumChart.width / profile().values.length;
+                const height = Math.max(1, value * spectrumChart.maxBarHeight);
                 return (
                   <rect
                     x={index() * step()}
-                    y={120 - height}
-                    width={Math.max(1, step() - 3)}
+                    y={spectrumChart.height - height}
+                    width={Math.max(1, step() - spectrumChart.barGap)}
                     height={height}
                   />
                 );
@@ -104,7 +105,7 @@ export function SpectrumInspector(props: { showFrequencyAxis: boolean }) {
           aria-label="Inspect time"
           min={range()?.min ?? 0}
           max={range()?.max ?? 1}
-          step={0.01}
+          step={spectrumChart.inspectTimeStepSeconds}
           value={Math.max(range()?.min ?? 0, Math.min(range()?.max ?? 1, profile().time))}
           valueText={`${profile().time.toFixed(2)} s`}
           disabled={!range()}

@@ -7,17 +7,23 @@ import {
 import type { PcmSignal } from '@spectral/core';
 import type { SpectrogramAnalysisPlan } from '@spectral/workers';
 
+const windowLength = 1024;
+const hopSize = windowLength / 4; // 75% overlap.
+// A full-scale bin-centered sinusoid has magnitude windowLength / 4 with a periodic Hann window.
+const fullScaleTonePower = (windowLength / 4) ** 2;
+const spectrogramFloorDb = -80;
+
 /** Shared transform settings for playground sample analysis. */
 export const defaultSpectrogramPlan = {
   output: 'power',
   stft: {
-    fftSize: 1024,
-    windowLength: 1024,
-    hopSize: 256,
+    fftSize: windowLength,
+    windowLength,
+    hopSize,
     window: 'hann-periodic',
     precision: 'float32',
   },
-  decibels: { reference: 65536, floorDb: -80 },
+  decibels: { reference: fullScaleTonePower, floorDb: spectrogramFloorDb },
 } as const satisfies SpectrogramAnalysisPlan;
 
 /** Provide examples of each annotation region on the harmonic study. */

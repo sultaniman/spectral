@@ -5,6 +5,10 @@ import type { WaveformEnvelopeResult } from '@spectral/core';
 import { waveformFrameRange, type NumericRange } from '@spectral/visualization';
 import { extractWaveformEnvelope } from '@spectral/workers';
 
+const detailPixelsPerBucket = 4;
+const overviewBucketCount = 2048;
+const detailDebounceMs = 80;
+
 /** Live inputs for one waveform plot. Sources, loaders and supplied envelopes are borrowed. */
 export interface WaveformResourceInput {
   readonly source: ControllerSource | undefined;
@@ -109,7 +113,9 @@ function describe(input: WaveformResourceInput): Request | undefined {
   // PCM requests cover the visible cells. Range-readable sources use one overview for navigation.
   const range =
     source && 'channels' in source ? waveformFrameRange(source, timeRange) : undefined;
-  const bucketCount = range ? Math.max(1, Math.floor(width / 4)) : 2048;
+  const bucketCount = range
+    ? Math.max(1, Math.floor(width / detailPixelsPerBucket))
+    : overviewBucketCount;
   const inputKey = [source, sourceId, envelope, loadEnvelope];
 
   return {
@@ -354,7 +360,8 @@ export function createWaveformResource(
     // Subscribers and abort listeners may synchronously replace or cancel this request.
     if (disposed || request !== next || snapshot.status !== 'running') return;
 
-    if (!force && (cached || overview)) timer = setTimeout(() => start(next), 80);
+    if (!force && (cached || overview))
+      timer = setTimeout(() => start(next), detailDebounceMs);
     else start(next);
   }
 

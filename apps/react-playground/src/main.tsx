@@ -31,6 +31,7 @@ import {
   channelLabel,
   defaultScaleVisibility,
   displayChannelCount,
+  dynamicRangeSlider,
   formatFrequency,
   paletteGradient,
   sameSelection,
@@ -131,10 +132,10 @@ function App() {
   const {
     range: intensityRange,
     dynamicRange,
+    dynamicRangeSliderValue,
     palette,
     scale,
   } = displayControls(s.display, 'viridis');
-  const dynamicRangeValue = Math.min(80, Math.max(20, dynamicRange));
   const sampleRate = s.source?.sampleRate;
   const status = analysisStatus(s.analysis, opening);
   const annotationDisabled = opening || !s.source;
@@ -554,17 +555,15 @@ function App() {
               </span>
               <RangeSlider
                 aria-label="Dynamic range"
-                min={20}
-                max={80}
-                step={5}
-                value={dynamicRangeValue}
+                {...dynamicRangeSlider}
+                value={dynamicRangeSliderValue}
                 valueText={`${dynamicRange.toFixed(0)} dB`}
                 disabled={!intensityRange}
                 onValueChange={(value) => setDisplayRange(c, value)}
               />
               <span className={`range-label ${inspectorStyles.rangeLabel}`}>
-                <span>20 dB</span>
-                <span>80 dB</span>
+                <span>{dynamicRangeSlider.min} dB</span>
+                <span>{dynamicRangeSlider.max} dB</span>
               </span>
             </div>
           </section>

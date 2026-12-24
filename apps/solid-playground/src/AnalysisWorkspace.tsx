@@ -30,6 +30,7 @@ import {
   channelLabel,
   defaultScaleVisibility,
   displayChannelCount,
+  dynamicRangeSlider,
   paletteGradient,
   sameSelection,
   displayControls,
@@ -578,17 +579,15 @@ function WorkspaceContent(props: {
                 </span>
                 <RangeSlider
                   aria-label="Dynamic range"
-                  min={20}
-                  max={80}
-                  step={5}
-                  value={Math.min(80, Math.max(20, dynamicRange()))}
+                  {...dynamicRangeSlider}
+                  value={controls().dynamicRangeSliderValue}
                   valueText={`${dynamicRange().toFixed(0)} dB`}
                   disabled={!intensityRange()}
                   onValueChange={(value) => setDisplayRange(c(), value)}
                 />
                 <span class={`range-label ${inspectorStyles.rangeLabel}`}>
-                  <span>20 dB</span>
-                  <span>80 dB</span>
+                  <span>{dynamicRangeSlider.min} dB</span>
+                  <span>{dynamicRangeSlider.max} dB</span>
                 </span>
               </div>
             </section>

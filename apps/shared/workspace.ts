@@ -5,8 +5,37 @@ import type {
   SpectralController,
 } from '@spectral/controller';
 
+const millisecondsPerSecond = 1000;
+const millisecondsPerMinute = 60 * millisecondsPerSecond;
+const hertzPerKilohertz = 1000;
+const paletteStopCount = 9;
+const maxColorChannelValue = 255;
+const maxSpectrumBands = 48;
+
 /** Display name of the generated demonstration recording. */
 export const SAMPLE_NAME = 'Harmonic study.wav';
+
+/** Limits and increment of the playground dynamic range slider, in dB. */
+export const dynamicRangeSlider = { min: 20, max: 80, step: 5 } as const;
+
+const spectrumChartWidth = 480;
+const spectrumChartHeight = 120;
+const spectrumChartTopPadding = 4;
+const spectrumChartGridRows = 5;
+
+/** Shared SVG geometry for the React and Solid spectrum profiles. */
+export const spectrumChart = {
+  width: spectrumChartWidth,
+  height: spectrumChartHeight,
+  viewBox: `0 0 ${spectrumChartWidth} ${spectrumChartHeight}`,
+  maxBarHeight: spectrumChartHeight - spectrumChartTopPadding,
+  barGap: 3,
+  gridLines: Array.from(
+    { length: spectrumChartGridRows - 1 },
+    (_, index) => ((index + 1) * spectrumChartHeight) / spectrumChartGridRows,
+  ),
+  inspectTimeStepSeconds: 0.01,
+} as const;
 
 /** Close the URL modal before an underlying annotation popover handles Escape. */
 export function closeAudioUrlDialogOnEscape(event: KeyboardEvent): void {
@@ -147,9 +176,14 @@ export function displayControls(
 ) {
   const range = display.intensity?.options.range;
   const frequencyScale = display.viewportOptions.frequencyScale;
+  const dynamicRange = range ? range.max - range.min : dynamicRangeSlider.max;
   return {
     range,
-    dynamicRange: range ? range.max - range.min : 80,
+    dynamicRange,
+    dynamicRangeSliderValue: Math.min(
+      dynamicRangeSlider.max,
+      Math.max(dynamicRangeSlider.min, dynamicRange),
+    ),
     palette:
       typeof display.colorMapDefinition === 'string'
         ? display.colorMapDefinition
@@ -192,24 +226,30 @@ export function channelLabel(channel: number, count: number): string {
 /** Format a time in milliseconds, or a placeholder when unavailable. */
 export function formatClock(seconds: number | undefined): string {
   if (seconds === undefined || !Number.isFinite(seconds)) return '—';
-  const milliseconds = Math.max(0, Math.round(seconds * 1000));
-  const minutes = Math.floor(milliseconds / 60000);
-  const wholeSeconds = Math.floor((milliseconds % 60000) / 1000);
-  return `${String(minutes).padStart(2, '0')}:${String(wholeSeconds).padStart(2, '0')}.${String(milliseconds % 1000).padStart(3, '0')}`;
+
+  const milliseconds = Math.max(0, Math.round(seconds * millisecondsPerSecond));
+  const minutes = Math.floor(milliseconds / millisecondsPerMinute);
+  const wholeSeconds = Math.floor(
+    (milliseconds % millisecondsPerMinute) / millisecondsPerSecond,
+  );
+  const fraction = milliseconds % millisecondsPerSecond;
+  return `${String(minutes).padStart(2, '0')}:${String(wholeSeconds).padStart(2, '0')}.${String(fraction).padStart(3, '0')}`;
 }
 
 /** Format a frequency in hertz or kilohertz for display. */
 export function formatFrequency(hertz: number): string {
-  return hertz >= 1000
-    ? `${Number((hertz / 1000).toFixed(2))} kHz`
+  return hertz >= hertzPerKilohertz
+    ? `${Number((hertz / hertzPerKilohertz).toFixed(2))} kHz`
     : `${Number(hertz.toFixed(0))} Hz`;
 }
 
 /** Sample the active color map into a CSS gradient preview. */
 export function paletteGradient(snapshot: Pick<ControllerSnapshot, 'display'>): string {
-  const stops = Array.from({ length: 9 }, (_, index) => {
-    const [red, green, blue, alpha] = snapshot.display.colorMap.sample(index / 8);
-    return `rgba(${red}, ${green}, ${blue}, ${alpha / 255})`;
+  const stops = Array.from({ length: paletteStopCount }, (_, index) => {
+    const [red, green, blue, alpha] = snapshot.display.colorMap.sample(
+      index / (paletteStopCount - 1),
+    );
+    return `rgba(${red}, ${green}, ${blue}, ${alpha / maxColorChannelValue})`;
   });
   return `linear-gradient(to right, ${stops.join(', ')})`;
 }
@@ -276,7 +316,7 @@ export function spectrumProfile(snapshot: ReturnType<typeof selectSpectrumInspec
   const row = model.displayFrameAt?.(channel, frame);
   if (model.displayFrameAt && !row) return { values: [], time, frequencyMax };
 
-  const count = Math.min(48, model.frequency.count);
+  const count = Math.min(maxSpectrumBands, model.frequency.count);
   const values: number[] = [];
   for (let index = 0; index < count; index++) {
     const start = Math.floor((index * model.frequency.count) / count);

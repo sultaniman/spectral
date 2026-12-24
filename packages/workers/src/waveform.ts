@@ -11,6 +11,11 @@ import {
   type WaveformEnvelopeResult,
 } from '@spectral/core';
 import type { WorkerPerformanceSample } from './client.js';
+import {
+  defaultMaxInputBytes,
+  defaultMaxOutputBytes,
+  defaultMaxReadFrames,
+} from './limits.js';
 import { runReduction } from './reduction-client.js';
 
 /** Configure cancellation, memory limits, progress, and worker creation for envelope extraction. */
@@ -61,16 +66,16 @@ export async function extractWaveformEnvelope(
     throw new RangeError('Invalid waveform range');
   if (!isPcm && !snapshot.seekable && startFrame !== 0)
     throw new RangeError('Nonzero start requires a seekable source');
-  const maxInputBytes = execution.maxInputBytes ?? 64 * 1024 * 1024;
-  const maxReadFrames = execution.maxReadFrames ?? 65536;
-  const maxBytes = execution.maxOutputBytes ?? 128 * 1024 * 1024;
+  const maxInputBytes = execution.maxInputBytes ?? defaultMaxInputBytes;
+  const maxReadFrames = execution.maxReadFrames ?? defaultMaxReadFrames;
+  const maxBytes = execution.maxOutputBytes ?? defaultMaxOutputBytes;
   if (!integer(maxInputBytes, 1) || !integer(maxReadFrames, 1) || !integer(maxBytes, 0))
     throw new RangeError('Invalid waveform limits');
+
+  const InputSamples = snapshot.precision === 'float32' ? Float32Array : Float64Array;
   const framesPerRead = Math.min(
     maxReadFrames,
-    Math.floor(
-      maxInputBytes / (channelCount * (snapshot.precision === 'float32' ? 4 : 8)),
-    ),
+    Math.floor(maxInputBytes / (channelCount * InputSamples.BYTES_PER_ELEMENT)),
   );
   if (framesPerRead < 1) throw new RangeError('Input budget is too small');
   if (
