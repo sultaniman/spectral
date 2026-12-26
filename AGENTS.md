@@ -9,6 +9,18 @@
 - **Decisions:** `docs/adr/README.md`
 - **Tests:** Vitest for unit and numerical tests; Playwright for browser tests
 
+## Working rules
+
+- Think before coding. State assumptions that affect the outcome and surface competing
+  interpretations when they would change the implementation. Ask when ambiguity affects
+  scope or correctness. Point out simpler approaches and raise concrete concerns when
+  warranted.
+- Check relevant ADRs, plans, and guides before exploring broadly. Read applicable plans
+  in full before implementing.
+- Match existing patterns, make the smallest complete change, and preserve unrelated code
+  and working-tree changes.
+- For multi-step work, give a brief plan with verification checks.
+
 ## Layout
 
 ```text
@@ -53,5 +65,13 @@ Each implemented package should have a `src/index.ts` public entry, `package.jso
   assignments together. Use `packages/core/src/mel/filter-bank.ts` as the vertical-spacing
   reference.
 - Keep production code browser-compatible.
-- Run relevant package tests and type checks after implementation changes.
 - Do not commit unless explicitly asked.
+
+## Verification
+
+- Run relevant package tests and type checks after implementation changes. Use
+  workspace-wide checks for cross-cutting changes or when the plan or user calls for them.
+- Test observable behavior and documented invariants. Add tests for meaningful uncovered
+  regressions.
+- Fix failures related to the change. Report skipped checks and unrelated failures.
+- Format edited files with `pnpm exec oxfmt <edited-files...>`.

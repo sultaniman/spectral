@@ -1,10 +1,6 @@
 /** Own the recording and transport for a standalone player page. */
 import { createSignal, onSettled, Show, untrack } from 'solid-js';
-import {
-  PlayerProvider,
-  SpectralProvider,
-  createSpectralSelector,
-} from '@spectrals/solid';
+import { Player, createSpectralSelector } from '@spectrals/solid';
 import {
   createStandalonePlayerSession,
   type StandalonePlotKind,
@@ -27,11 +23,9 @@ export function StandalonePlayer(props: { kind: StandalonePlotKind }) {
   const session = createStandalonePlayerSession(kind);
   onSettled(() => session.dispose);
   return (
-    <SpectralProvider controller={session.controller}>
-      <PlayerProvider player={session.player}>
-        <PlayerDemo kind={kind} session={session} />
-      </PlayerProvider>
-    </SpectralProvider>
+    <Player.Root player={session.player} controller={session.controller}>
+      <PlayerDemo kind={kind} session={session} />
+    </Player.Root>
   );
 }
 

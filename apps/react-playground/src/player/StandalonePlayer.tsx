@@ -1,6 +1,6 @@
 /** Own the recording and transport for a standalone player page. */
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { PlayerProvider, SpectralProvider, useSpectralSelector } from '@spectrals/react';
+import { Player, useSpectralSelector } from '@spectrals/react';
 import {
   createStandalonePlayerSession,
   type StandalonePlotKind,
@@ -28,11 +28,9 @@ export function StandalonePlayer({ kind }: { kind: StandalonePlotKind }) {
   if (!session) return null;
 
   return (
-    <SpectralProvider controller={session.controller}>
-      <PlayerProvider player={session.player}>
-        <PlayerDemo kind={kind} session={session} />
-      </PlayerProvider>
-    </SpectralProvider>
+    <Player.Root player={session.player} controller={session.controller}>
+      <PlayerDemo kind={kind} session={session} />
+    </Player.Root>
   );
 }
 

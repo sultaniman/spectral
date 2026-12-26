@@ -1,8 +1,9 @@
-/** Verify React and Solid plot composition, part registration, reactive styling, and root disposal. */
+/** Verify React and Solid plot and player composition. */
 
 import { spawn, type ChildProcess } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
+import { audioFile } from './fixtures/playgrounds.js';
 
 const servers: ChildProcess[] = [];
 const origins = { react: 'http://127.0.0.1:5191', solid: 'http://127.0.0.1:5192' };
@@ -77,6 +78,71 @@ test('part presentation restores prior attributes and CSS priority', async ({ pa
 });
 
 for (const framework of ['react', 'solid'] as const) {
+  test(`${framework} player parts share playback and release waveform demand`, async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto(`${origins[framework]}/test/player-composition/`);
+    const play = page.getByRole('button', { name: 'Play', exact: true });
+    await expect(play).toBeDisabled();
+    await page.getByLabel('Audio file').setInputFiles({
+      name: 'waveform.wav',
+      mimeType: 'audio/wav',
+      buffer: audioFile({ frames: 64000 }),
+    });
+    await expect(play).toBeEnabled();
+
+    const waveform = page.locator('.spectral-waveform-svg');
+    const toggle = page.getByRole('button', { name: 'Toggle waveform' });
+    await expect(waveform).toHaveCount(0);
+    await toggle.click();
+    await expect(waveform.locator('rect').first()).toBeVisible();
+    await expect(page.locator('body')).toHaveAttribute('data-active-plots', '1');
+    const bounds = (await waveform.boundingBox())!;
+    await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+
+    const position = page.getByRole('slider', { name: 'Playback position' });
+    await expect
+      .poll(async () => Number(await position.getAttribute('aria-valuenow')))
+      .toBeCloseTo(4, 1);
+    await expect(page.locator('[data-layer="playback"] line')).toHaveCount(1);
+    const playhead = (await page
+      .locator('[data-spectral-part="playhead-hitbox"]')
+      .boundingBox())!;
+    await page.mouse.move(playhead.x + playhead.width / 2, bounds.y + bounds.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(bounds.x + bounds.width * 0.625, bounds.y + bounds.height / 2, {
+      steps: 4,
+    });
+    await page.mouse.up();
+    await expect
+      .poll(async () => Number(await position.getAttribute('aria-valuenow')))
+      .toBeCloseTo(5, 1);
+
+    await play.click();
+    const pause = page.getByRole('button', { name: 'Pause', exact: true });
+    await expect(pause).toBeVisible();
+    await expect
+      .poll(async () => Number(await position.getAttribute('aria-valuenow')))
+      .toBeGreaterThan(5.1);
+    await pause.click();
+
+    const volume = page.getByRole('slider', { name: 'Volume' });
+    await page.getByRole('button', { name: 'Mute', exact: true }).click();
+    await expect(volume).toHaveAttribute('aria-valuetext', '100%, muted');
+    await volume.press('ArrowLeft');
+    await expect(volume).toHaveAttribute('aria-valuetext', '99%');
+    await position.press('Home');
+    await expect(position).toHaveAttribute('aria-valuenow', '0');
+
+    await toggle.click();
+    await expect(waveform).toHaveCount(0);
+    await expect(page.locator('body')).toHaveAttribute('data-active-plots', '0');
+    await expect(play).toBeEnabled();
+    expect(errors).toEqual([]);
+  });
+
   test(`${framework} plot parts register, update, replace and clean up`, async ({
     page,
   }) => {

@@ -11,46 +11,39 @@ creates and connects the controller and player; you can also provide your own.
 For a file-backed app, follow the
 [Solid setup](https://github.com/sultaniman/spectral/blob/main/docs/solid-integration.md).
 
-## Composing a view
+## Compose a waveform player
 
-Pass the application's controller and player through providers or to individual
-components.
+Pass a session from `createBrowserSession()` to `Player.Root` and arrange the parts in
+your own layout. Open a file or URL with `session.setSource()`.
 
 ```tsx
-import type { SpectralController } from '@spectrals/controller';
-import type { SpectralPlayer } from '@spectrals/player';
-import {
-  PlayerProvider,
-  PlayPauseButton,
-  SeekSlider,
-  SpectralProvider,
-  WaveformRoot,
-  WaveformSurface,
-  TimeAxis,
-  Playhead,
-} from '@spectrals/solid';
+import { Player, type BrowserSession } from '@spectrals/solid';
 import '@spectrals/solid/styles.css';
 
-function Workspace(props: { controller: SpectralController; player: SpectralPlayer }) {
+function WaveformPlayer(props: { session: BrowserSession }) {
   return (
-    <div data-spectral-theme="light">
-      <SpectralProvider controller={props.controller}>
-        <PlayerProvider player={props.player}>
-          <PlayPauseButton />
-          <SeekSlider />
-          <WaveformRoot style={{ height: '160px' }}>
-            <WaveformSurface />
-            <TimeAxis />
-            <Playhead />
-          </WaveformRoot>
-        </PlayerProvider>
-      </SpectralProvider>
-    </div>
+    <Player.Root session={props.session}>
+      <section aria-label="Audio player">
+        <Player.PlayPauseButton />
+        <Player.Waveform aria-label="Waveform" style={{ height: '120px' }} />
+        <Player.SeekSlider />
+        <Player.MuteButton />
+        <Player.VolumeSlider />
+      </section>
+    </Player.Root>
   );
 }
 ```
 
-Use `connectPlayer` to synchronize playback with the controller.
+`Player.Root` provides context without adding a DOM element. `Player.Waveform` requests
+waveform data while mounted and seeks when the listener clicks the waveform or drags the
+playhead. Keep `Player.SeekSlider` for keyboard seeking. The application owns the session
+and calls `session.dispose()` when finished.
+
+For a transport-only player, pass `player` to `Player.Root`. For a custom source setup,
+also pass the controller you paired with the transport using `connectPlayer`.
+
+## Compose a plot
 
 `SpectrogramViewer` and `WaveformViewer` mount the default layers. Use `SpectrogramRoot`
 and `WaveformRoot` to mount each surface, axis, or overlay separately. Share a controller

@@ -1,17 +1,5 @@
 /** Compose React transport controls against the shared player context. */
-import {
-  CurrentTime,
-  Duration,
-  LoopToggle,
-  MuteButton,
-  PlaybackRateSelect,
-  PlayerStatus,
-  PlayPauseButton,
-  SeekSlider,
-  StopButton,
-  usePlayerSelector,
-  VolumeSlider,
-} from '@spectrals/react';
+import { Player, usePlayerSelector } from '@spectrals/react';
 import type { PlaybackRange } from '@spectrals/player';
 import styles from '@spectrals/playground-shared/player.module.css';
 import { formatClock } from '@spectrals/playground-shared/workspace';
@@ -33,7 +21,7 @@ export function PlayerControls({
     >
       <div className={`player-transport ${styles.transport}`}>
         <div className={`transport-buttons ${styles.buttons}`}>
-          <PlayPauseButton
+          <Player.PlayPauseButton
             className="primary transport-play"
             data-spectral-icon-only=""
             range={selection}
@@ -44,23 +32,27 @@ export function PlayerControls({
               data-spectral-part="icon"
               aria-hidden="true"
             />
-          </PlayPauseButton>
-          <StopButton className="transport-stop" data-spectral-icon-only="" title="Stop">
+          </Player.PlayPauseButton>
+          <Player.StopButton
+            className="transport-stop"
+            data-spectral-icon-only=""
+            title="Stop"
+          >
             <span
               className="icon icon-stop"
               data-spectral-part="icon"
               aria-hidden="true"
             />
-          </StopButton>
+          </Player.StopButton>
         </div>
         <div className={`player-position ${styles.position}`}>
-          <CurrentTime
+          <Player.CurrentTime
             className={`player-time current-time ${styles.time} ${styles.currentTime}`}
             data-testid="player-time"
             format={formatClock}
           />
-          <SeekSlider />
-          <Duration
+          <Player.SeekSlider />
+          <Player.Duration
             className={`player-time duration-time ${styles.time} ${styles.duration}`}
             format={formatClock}
           />
@@ -68,22 +60,22 @@ export function PlayerControls({
       </div>
       <div className={`player-settings ${styles.settings}`}>
         <div className={`volume-control ${styles.volume}`}>
-          <MuteButton className="volume-button" data-spectral-icon-only="">
+          <Player.MuteButton className="volume-button" data-spectral-icon-only="">
             <span
               className="icon icon-volume"
               data-spectral-part="icon"
               aria-hidden="true"
             />
-          </MuteButton>
-          <VolumeSlider showValue />
+          </Player.MuteButton>
+          <Player.VolumeSlider showValue />
         </div>
         <label className="control-row">
-          Speed <PlaybackRateSelect />
+          Speed <Player.PlaybackRateSelect />
         </label>
         <label className="checkbox-row">
-          <LoopToggle /> Loop
+          <Player.LoopToggle /> Loop
         </label>
-        <PlayerStatus
+        <Player.Status
           className={`player-status ${styles.status}`}
           data-testid="player-status"
         />

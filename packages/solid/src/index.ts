@@ -14,6 +14,8 @@ export { Button, Checkbox, Select } from './controls.js';
 export type { ButtonProps, CheckboxProps, ControlSize, SelectProps } from './controls.js';
 export { RangeSlider } from './range-slider.js';
 export type { RangeSliderProps } from './range-slider.js';
+export { Player } from './player-parts.js';
+export type { PlayerRootProps, PlayerWaveformProps } from './player-parts.js';
 export {
   PlayerProvider,
   usePlayer,

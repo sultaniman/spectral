@@ -55,11 +55,17 @@ Natural completion, source replacement, record removal, and temporal geometry ch
 annotation playback. Marker navigation pauses and seeks to the annotated timestamp. The
 helper borrows both stores and is disposed before its player and controller.
 
-Both React and Solid expose a separate `PlayerProvider` and a framework-native player
-snapshot hook or accessor. Applications can compose the playback provider with the
-spectral controller provider or pass a player explicitly. Each playground implements its
-own transport controls using these headless primitives. The sample fixture is encoded as a
-small PCM WAV for native playback, while uploaded files retain their original encoding.
+Both React and Solid expose `Player.Root` and the optional parts under `Player`. The root
+provides the borrowed transport and, when supplied, the controller. It accepts a connected
+browser session or separately managed stores. `Player.Waveform` requests waveform data
+from a browser session while mounted. Its default tap and playhead drag handlers seek
+through the controller, and the existing connection forwards those seeks to the player.
+The app owns the layout, source, connection for custom stores, and session disposal.
+
+`PlayerProvider`, the individual control exports, and the framework-native player
+subscriptions also support independently composed controls. Each playground assembles its
+own transport layout. The sample fixture is encoded as a small PCM WAV for native
+playback, while uploaded files retain their original encoding.
 
 ## Verification
 
