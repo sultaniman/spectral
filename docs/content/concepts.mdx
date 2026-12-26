@@ -29,11 +29,12 @@ the timeline, or the spectrogram to fit both axes. For axis shortcuts, see
 
 ## Compose linked plots
 
-1. Create one session using the [React](/docs/react/) or [Solid](/docs/solid/) setup.
-2. Call `attachPlot('waveform')` and `attachPlot('spectrogram')` on that session. Release
-   both attachments during cleanup.
-3. Render both roots under the same controller. Give their hosts equal widths and explicit
-   heights.
+1. Create one session and pass it to `Player.Root`. Follow the [React](/docs/react/) or
+   [Solid](/docs/solid/) setup.
+2. For the plot roots below, call `attachPlot('waveform')` and `attachPlot('spectrogram')`
+   on the session. Release both attachments during cleanup.
+3. Render `RecordingPlots` inside `Player.Root` in place of `Player.Waveform`. Give the
+   plot hosts equal widths and explicit heights.
 
 ```tsx
 import {

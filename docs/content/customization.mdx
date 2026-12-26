@@ -115,18 +115,28 @@ elements.
 
 ### Playback and form controls
 
-| Component or API             | Custom options                                                                                                                         |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Player controls              | `player` overrides the provider. Controls also accept host HTML attributes.                                                            |
-| `PlayPauseButton`            | `range` limits playback to a time interval.                                                                                            |
-| `CurrentTime`, `Duration`    | `format(seconds)` returns the display string. Seconds may be `undefined`.                                                              |
-| `SeekSlider`, `VolumeSlider` | `disabled`. Volume also accepts `showValue`.                                                                                           |
-| `PlaybackRateSelect`         | `rates`. Defaults to `[0.5, 0.75, 1, 1.25, 1.5, 2]`.                                                                                   |
-| `Button`                     | `variant` accepts `'primary'`, `'secondary'`, or `'ghost'`.                                                                            |
-| `Button`, `Select`           | `controlSize` accepts `'sm'`, `'md'`, or `'lg'`.                                                                                       |
-| `RangeSlider`                | `value`, `min`, `max`, `step`, `largeStep`, `disabled`, `valueText`, `onValueChange`.                                                  |
-| `createPlayer`               | `createAudio` supplies the owned media element. `onSubscriberError` handles subscriber errors.                                         |
-| `connectPlayer`              | `followPlayback` keeps the playhead in view. `followSelection` accepts a boolean or predicate for constraining playback to selections. |
+In React and Solid, compose the player with `Player.Root` and any combination of the
+`Player.*` parts. Pass a browser `session`, a standalone `player`, or a `player` and
+`controller` paired with `connectPlayer`. Put layout and theme styles on your own wrapper.
+
+`Player.Waveform` uses the root's controller and requests waveform data while mounted when
+the root receives a browser session. Give it a height and use the waveform presentation
+options above. Pass `onTimeTap` or `onPlayheadScrub` to replace the corresponding default
+seek handler. Include `Player.SeekSlider` for keyboard seeking.
+
+| Component or API                                                               | Custom options                                                                                                                         |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Player controls                                                                | `player` overrides the provider. Controls also accept host HTML attributes.                                                            |
+| `Player.PlayPauseButton`                                                       | `range` limits playback to a time interval.                                                                                            |
+| `Player.CurrentTime`, `Player.Duration`                                        | `format(seconds)` returns the display string. Seconds may be `undefined`.                                                              |
+| `Player.SeekSlider`, `Player.VolumeSlider`                                     | `disabled`. Volume also accepts `showValue`.                                                                                           |
+| `Player.PlaybackRateSelect`                                                    | `rates`. Defaults to `[0.5, 0.75, 1, 1.25, 1.5, 2]`.                                                                                   |
+| `Player.StopButton`, `Player.MuteButton`, `Player.LoopToggle`, `Player.Status` | Stop playback, toggle mute or loop, or display transport status.                                                                       |
+| `Button`                                                                       | `variant` accepts `'primary'`, `'secondary'`, or `'ghost'`.                                                                            |
+| `Button`, `Select`                                                             | `controlSize` accepts `'sm'`, `'md'`, or `'lg'`.                                                                                       |
+| `RangeSlider`                                                                  | `value`, `min`, `max`, `step`, `largeStep`, `disabled`, `valueText`, `onValueChange`.                                                  |
+| `createPlayer`                                                                 | `createAudio` supplies the owned media element. `onSubscriberError` handles subscriber errors.                                         |
+| `connectPlayer`                                                                | `followPlayback` keeps the playhead in view. `followSelection` accepts a boolean or predicate for constraining playback to selections. |
 
 ### Annotation controls
 

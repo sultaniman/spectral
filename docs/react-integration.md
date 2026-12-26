@@ -6,45 +6,27 @@ See the [installation guide](content/installation.mdx) for setup.
 
 ### Create the recording component
 
-Create `Recording.tsx`:
+Create `Recording.tsx` with a file picker, waveform, and playback controls.
 
 ```tsx
 import { useEffect, useState } from 'react';
-import {
-  createBrowserSession,
-  type BrowserSession,
-  PlayerProvider,
-  PlayPauseButton,
-  SeekSlider,
-  SpectralProvider,
-  WaveformViewer,
-} from '@spectrals/react';
+import { createBrowserSession, Player, type BrowserSession } from '@spectrals/react';
 import '@spectrals/react/styles.css';
 
-function useWaveformSession() {
+export function Recording() {
   const [session, setSession] = useState<BrowserSession>();
 
   useEffect(() => {
     const nextSession = createBrowserSession();
-    const releaseWaveform = nextSession.attachPlot('waveform');
     setSession(nextSession);
-
-    return () => {
-      releaseWaveform();
-      nextSession.dispose();
-    };
+    return () => nextSession.dispose();
   }, []);
 
-  return session;
-}
-
-export function Recording() {
-  const session = useWaveformSession();
   if (!session) return null;
 
   return (
-    <SpectralProvider controller={session.controller}>
-      <PlayerProvider player={session.player}>
+    <Player.Root session={session}>
+      <section aria-label="Audio player">
         <label>
           Audio file
           <input
@@ -56,11 +38,13 @@ export function Recording() {
             }}
           />
         </label>
-        <PlayPauseButton />
-        <SeekSlider />
-        <WaveformViewer aria-label="Waveform" style={{ height: 160 }} />
-      </PlayerProvider>
-    </SpectralProvider>
+        <Player.PlayPauseButton />
+        <Player.Waveform aria-label="Waveform" style={{ height: 160 }} />
+        <Player.SeekSlider />
+        <Player.MuteButton />
+        <Player.VolumeSlider showValue />
+      </section>
+    </Player.Root>
   );
 }
 ```
@@ -80,15 +64,19 @@ export default function App() {
 
 ### Open a recording
 
-Choose a file and press **Play**. The session shares one recording and playhead between
-the waveform and player. `attachPlot('waveform')` requests decoded samples. The effect
-releases the plot attachment and disposes the session when the component unmounts.
+Choose a file and press **Play**. Click the waveform or drag its playhead to seek. Use the
+playback position slider to seek with the keyboard.
+
+`Player.Root` shares the session with its descendants without adding a DOM element.
+Arrange the parts in your own layout. `Player.Waveform` requests decoded samples while
+mounted. The effect disposes the session when `Recording` unmounts.
 
 ### Show a spectrogram
 
-Replace `WaveformViewer` with `SpectrogramViewer` and pass `'spectrogram'` to `attachPlot`
-in the effect. To display both plots, register both kinds on the same session and release
-both attachments in cleanup.
+Import `SpectrogramViewer` from `@spectrals/react` and render it inside `Player.Root` with
+an explicit height. In the effect, call `nextSession.attachPlot('spectrogram')` and call
+its returned release function before disposing the session. Keep `Player.Waveform` in the
+layout to show both plots.
 
 ### Report loading and errors
 

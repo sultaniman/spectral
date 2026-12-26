@@ -6,38 +6,21 @@ See the [installation guide](content/installation.mdx) for setup.
 
 ### Create the recording component
 
-Create `Recording.tsx` in your client-rendered Solid app:
+Create `Recording.tsx` in your client-rendered Solid app with a file picker, waveform, and
+playback controls.
 
 ```tsx
 import { onCleanup } from 'solid-js';
-import {
-  createBrowserSession,
-  PlayerProvider,
-  PlayPauseButton,
-  SeekSlider,
-  SpectralProvider,
-  WaveformViewer,
-} from '@spectrals/solid';
+import { createBrowserSession, Player } from '@spectrals/solid';
 import '@spectrals/solid/styles.css';
 
-function createWaveformSession() {
-  const session = createBrowserSession();
-  const releaseWaveform = session.attachPlot('waveform');
-
-  onCleanup(() => {
-    releaseWaveform();
-    session.dispose();
-  });
-
-  return session;
-}
-
 export function Recording() {
-  const session = createWaveformSession();
+  const session = createBrowserSession();
+  onCleanup(() => session.dispose());
 
   return (
-    <SpectralProvider controller={session.controller}>
-      <PlayerProvider player={session.player}>
+    <Player.Root session={session}>
+      <section aria-label="Audio player">
         <label>
           Audio file
           <input
@@ -49,11 +32,13 @@ export function Recording() {
             }}
           />
         </label>
-        <PlayPauseButton />
-        <SeekSlider />
-        <WaveformViewer aria-label="Waveform" style={{ height: '160px' }} />
-      </PlayerProvider>
-    </SpectralProvider>
+        <Player.PlayPauseButton />
+        <Player.Waveform aria-label="Waveform" style={{ height: '160px' }} />
+        <Player.SeekSlider />
+        <Player.MuteButton />
+        <Player.VolumeSlider showValue />
+      </section>
+    </Player.Root>
   );
 }
 ```
@@ -73,16 +58,19 @@ export default function App() {
 
 ### Open a recording
 
-Choose a file and press **Play**. The session shares one recording and playhead between
-the waveform and player. Call `createWaveformSession` inside the component so `onCleanup`
-releases the plot attachment and disposes the session when the component unmounts.
-`attachPlot('waveform')` requests decoded samples.
+Choose a file and press **Play**. Click the waveform or drag its playhead to seek. Use the
+playback position slider to seek with the keyboard.
+
+`Player.Root` shares the session with its descendants without adding a DOM element.
+Arrange the parts in your own layout. `Player.Waveform` requests decoded samples while
+mounted. `onCleanup` disposes the session when `Recording` unmounts.
 
 ### Show a spectrogram
 
-Replace `WaveformViewer` with `SpectrogramViewer` and change the session's registration to
-`attachPlot('spectrogram')`. To display both plots, register both kinds on the same
-session and release both attachments in `onCleanup`.
+Import `SpectrogramViewer` from `@spectrals/solid` and render it inside `Player.Root` with
+an explicit height. Call `session.attachPlot('spectrogram')` in `Recording` and call its
+returned release function before disposing the session in `onCleanup`. Keep
+`Player.Waveform` in the layout to show both plots.
 
 ### Report loading and errors
 
