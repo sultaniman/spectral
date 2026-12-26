@@ -5,6 +5,7 @@
   "packageManager": "pnpm@10.28.2",
   "scripts": {
     "build": "pnpm --recursive --if-present run build",
+    "docs:serve": "pnpm --filter @spectrals/docs dev --hostname 127.0.0.1",
     "format": "pnpm exec oxfmt .",
     "format:check": "pnpm exec oxfmt --check .",
     "lint": "oxlint --deny-warnings -W unicorn/no-useless-spread",

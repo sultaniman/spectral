@@ -253,6 +253,21 @@
   cursor: pointer;
 }
 
+.spectral-demo-volume {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-self: end;
+  align-items: center;
+  gap: 0.5rem;
+  inline-size: min(100%, 12rem);
+}
+
+.spectral-demo-volume
+  [data-spectral-component='volume-slider'][data-spectral-part='root'] {
+  flex: 1;
+  min-inline-size: 0;
+}
+
 .spectral-demo-navigation,
 .spectral-demo-selection {
   border-block-start: 1px solid var(--demo-border);

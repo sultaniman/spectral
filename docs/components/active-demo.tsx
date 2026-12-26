@@ -1,23 +1,17 @@
 'use client';
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { createBrowserSession, type BrowserSession } from '@spectrals/browser';
 import {
   Button,
   Checkbox,
-  CurrentTime,
-  Duration,
-  LoopToggle,
-  PlayerProvider,
-  PlayPauseButton,
+  createBrowserSession,
+  Player,
   PlotNavigation,
-  SeekSlider,
   Select,
-  SpectralProvider,
   SpectrogramViewer,
-  WaveformViewer,
   usePlayerSelector,
   useSpectralSelector,
+  type BrowserSession,
 } from '@spectrals/react';
 import type { BuiltinColorMapName } from '@spectrals/visualization';
 import {
@@ -113,9 +107,7 @@ export function ActiveDemo({ kind, sampleUrl }: DemoProps) {
       void session.setSource(source);
     }
     const releaseWaveform =
-      kind === 'waveform' || kind === 'composition'
-        ? session.attachPlot('waveform')
-        : undefined;
+      kind === 'composition' ? session.attachPlot('waveform') : undefined;
     const releaseSpectrogram =
       kind !== 'waveform' ? session.attachPlot('spectrogram') : undefined;
     const annotations =
@@ -146,11 +138,9 @@ export function ActiveDemo({ kind, sampleUrl }: DemoProps) {
     );
 
   return (
-    <SpectralProvider controller={demo.session.controller}>
-      <PlayerProvider player={demo.session.player}>
-        <DemoControls kind={kind} sampleUrl={sampleUrl} {...demo} />
-      </PlayerProvider>
-    </SpectralProvider>
+    <Player.Root session={demo.session}>
+      <DemoControls kind={kind} sampleUrl={sampleUrl} {...demo} />
+    </Player.Root>
   );
 }
 
@@ -304,26 +294,34 @@ function DemoControls({
           onError={(error) => setPlotError(message(error))}
         />
       ) : (
-        <WaveformViewer
+        <Player.Waveform
           aria-label="Waveform"
           className="spectral-demo-plot"
           axes={{ time: showAxes, vertical: showAxes }}
           onTimeTap={playWaveformPosition}
-          onPlayheadScrub={!isOpening && canSeek ? session.player.seek : undefined}
+          onPlayheadScrub={(timeSeconds) => {
+            if (!isOpening && canSeek) session.player.seek(timeSeconds);
+          }}
           onError={(error) => setPlotError(message(error))}
         />
       )}
       <div className="spectral-demo-transport" aria-label="Playback" role="group">
-        <PlayPauseButton range={selection?.timeSeconds} />
+        <Player.PlayPauseButton range={selection?.timeSeconds} />
         <div className="spectral-demo-time">
-          <CurrentTime format={formatTime} aria-label="Playback time" />
+          <Player.CurrentTime format={formatTime} aria-label="Playback time" />
           <span aria-hidden="true">/</span>
-          <Duration format={formatTime} aria-label="Duration" />
+          <Player.Duration format={formatTime} aria-label="Duration" />
         </div>
-        <SeekSlider className="spectral-demo-seek" />
+        <Player.SeekSlider className="spectral-demo-seek" />
         <label className="spectral-demo-loop">
-          <LoopToggle /> Loop
+          <Player.LoopToggle /> Loop
         </label>
+        {kind === 'waveform' && (
+          <div className="spectral-demo-volume" aria-label="Volume controls" role="group">
+            <Player.MuteButton />
+            <Player.VolumeSlider showValue />
+          </div>
+        )}
       </div>
       {spectrogram && (
         <div className="spectral-demo-navigation">
