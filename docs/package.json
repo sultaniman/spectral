@@ -10,7 +10,6 @@
   },
   "dependencies": {
     "@ark-ui/react": "catalog:",
-    "@spectrals/browser": "workspace:*",
     "@spectrals/playground-shared": "workspace:*",
     "@spectrals/react": "workspace:*",
     "@spectrals/visualization": "workspace:*",

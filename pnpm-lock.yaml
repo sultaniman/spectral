@@ -245,9 +245,6 @@ importers:
       '@ark-ui/react':
         specifier: 'catalog:'
         version: 5.40.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@spectrals/browser':
-        specifier: workspace:*
-        version: link:../packages/browser
       '@spectrals/playground-shared':
         specifier: workspace:*
         version: link:../apps/shared
